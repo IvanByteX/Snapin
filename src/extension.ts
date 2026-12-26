@@ -32,9 +32,10 @@ import {
     windowFrames,
 } from './platform/gnome50.js';
 import {translator} from './i18n/index.js';
-import {crop, type Frame, type Rect} from './capture/geometry.js';
+import {crop, selectionMonitor, type Frame, type Rect} from './capture/geometry.js';
 import {select, type SelectionResult, type SelectionSession} from './selection/view.js';
-import {PinManager, type PinSnapshot} from './pin/manager.js';
+import {pinEditorRect} from './pin/model.js';
+import {PinManager, type PinEdit, type PinSnapshot} from './pin/manager.js';
 import {
     type ShortcutSettingKey,
     formatAcceleratorLabel,
@@ -81,6 +82,7 @@ export default class Snapin extends Extension {
         const pins = this.pins = new PinManager(
             () => this.translate(),
             (bytes, box) => this.extractPin(bytes, box),
+            source => void this.start(source),
             settings,
             () => this.indicator?.refresh(),
             restored,
@@ -240,7 +242,7 @@ export default class Snapin extends Extension {
         }
     }
 
-    private async start() {
+    private async start(pin?: PinEdit) {
         if (this.state !== 'idle') return;
         const settings = this.settings ?? this.getSettings();
         const tr = this.translate();
@@ -249,32 +251,46 @@ export default class Snapin extends Extension {
         const fail = () => {
             if (id !== this.generation) return;
             this.stop();
-            Main.notifyError('Snapin', tr('Capture failed. Try again or use Print.'));
+            Main.notifyError('Snapin', pin ? tr('Could not edit this pin. The original is unchanged.') :
+                tr('Capture failed. Try again or use Print.'));
         };
         try {
             const hadVisiblePins = this.pins?.hideForCapture() ?? false;
-            if (hadVisiblePins) {
+            if (hadVisiblePins && !pin) {
                 this.cancel = new Gio.Cancellable();
                 await nextFrame(this.cancel);
                 if (id !== this.generation) return;
                 this.cancel = undefined;
             }
-            const windows = windowFrames();
-            const snapshot = await freeze();
+            // Editing uses only the flattened pin. Never capture the desktop for this path.
+            const windows = pin ? [] : windowFrames();
+            const snapshot = pin ? null : await freeze();
             if (id !== this.generation) return;
             if (Number(Main.actionMode) !== Shell.ActionMode.NORMAL) {
                 this.stop();
                 return;
             }
-            const frame = geometry(snapshot);
+            const bounds = stageBounds();
+            const frame: Frame = snapshot ? geometry(snapshot) : {
+                bounds, monitors: monitorsInfo(), width: bounds.width, height: bounds.height, scale: 1,
+            };
+            const pinRect = pin && pinEditorRect(pin.width, pin.height, selectionMonitor(pin.box, frame.monitors));
             const root = (this.overlay = new St.Widget({
                 reactive: true,
                 can_focus: true,
-                content: snapshot.content,
+                ...(snapshot ? {content: snapshot.content} : {}),
                 width: frame.bounds.width,
                 height: frame.bounds.height,
-                accessible_name: tr('Capture'),
+                accessible_name: pin ? tr('Edit Pin') : tr('Capture'),
             }));
+            if (pin && pinRect) {
+                root.add_style_class_name('snapin-pin-editor');
+                root.add_child(new St.Widget({
+                    ...pinRect,
+                    content: pin.content,
+                    content_gravity: Clutter.ContentGravity.RESIZE_FILL,
+                }));
+            }
 
             const editText = async (initialText: string): Promise<string | null> => {
                 if (this.state !== 'selecting' || id !== this.generation || !this.grab) return null;
@@ -318,6 +334,20 @@ export default class Snapin extends Extension {
                     if (!region) return;
                     this.state = 'exporting';
                     this.cancel = new Gio.Cancellable();
+                    if (pin) {
+                        if (annotations.length) {
+                            const png = await runRenderWorker(this.path, {
+                                inputMime: pin.mime, annotations,
+                                selectionWidth: rect.width, selectionHeight: rect.height,
+                                scaleX: pin.width / rect.width, scaleY: pin.height / rect.height,
+                            }, pin.bytes, this.cancel);
+                            if (id !== this.generation) return;
+                            if (!pin.apply(png)) throw Error('Pin replacement rejected');
+                        }
+                        this.stop();
+                        return;
+                    }
+                    if (!snapshot) throw Error('Missing capture');
                     const bytes = await this.encodeSelection(snapshot, frame, rect, annotations, this.cancel);
                     if (id !== this.generation || !bytes) return;
 
@@ -363,7 +393,10 @@ export default class Snapin extends Extension {
                     }
                 } catch {
                     if (id !== this.generation) return;
-                    if (action === 'save' && this.state === 'dialog') {
+                    if (pin) {
+                        this.state = 'selecting';
+                        this.session?.showError(tr('Could not edit this pin. The original is unchanged.'));
+                    } else if (action === 'save' && this.state === 'dialog') {
                         this.grab = resumeOverlay(root);
                         this.state = 'selecting';
                         Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
@@ -386,20 +419,21 @@ export default class Snapin extends Extension {
                     strokeWidth: settings.get_int('default-stroke-width'),
                     fontSize: settings.get_int('default-font-size'),
                     mosaicBlock: settings.get_int('default-mosaic-block'),
-                    snapshotContent: snapshot.content,
+                    snapshotContent: snapshot?.content,
+                    pinRect,
                     windows,
                 },
                 {
                     submit,
                     extract: async (rect, annotations, language, job) => {
                         const region = crop(rect, frame);
-                        if (!region || id !== this.generation) return {status: 'failed'};
+                        if (!snapshot || !region || id !== this.generation) return {status: 'failed'};
                         if (region.pixels.width * region.pixels.height > 16_000_000) return {status: 'large'};
                         // Use the same flattened image as Copy and Pin, including any opaque redactions.
                         return recognize(() => this.encodeSelection(snapshot, frame, rect, annotations, job), language, job);
                     },
                     editText,
-                    pickColor: (px, py) => pickColorFromSnapshot(snapshot, frame, px, py),
+                    pickColor: async (px, py) => snapshot ? pickColorFromSnapshot(snapshot, frame, px, py) : null,
                     copyText,
                     stop: () => this.stop(),
                     fail,

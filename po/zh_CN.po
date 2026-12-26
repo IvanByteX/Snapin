@@ -352,3 +352,15 @@ msgstr "无法检测 Tesseract，请重试。"
 
 msgid "Available languages · %1"
 msgstr "可用语言 · %1"
+
+msgid "Edit Pin"
+msgstr "编辑贴图"
+
+msgid "Edit Pin   ·   Enter to apply   ·   Esc to cancel"
+msgstr "编辑贴图   ·   Enter 应用   ·   Esc 取消"
+
+msgid "Apply"
+msgstr "应用"
+
+msgid "Could not edit this pin. The original is unchanged."
+msgstr "无法应用标注，原贴图已保留。"

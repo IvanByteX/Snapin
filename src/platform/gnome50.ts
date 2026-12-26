@@ -120,11 +120,11 @@ function frameBinaryJson(spec: unknown, body: Uint8Array): Uint8Array {
 export async function runRenderWorker(
     extPath: string,
     spec: RenderJobSpec,
-    basePng: GLib.Bytes,
+    baseImage: GLib.Bytes,
     cancel?: Gio.Cancellable,
 ): Promise<GLib.Bytes> {
-    const raw = basePng.get_data();
-    if (!raw || raw.length === 0) throw Error('Empty base PNG');
+    const raw = baseImage.get_data();
+    if (!raw || raw.length === 0) throw Error('Empty base image');
     const payload = frameWorkerPayload(spec, raw);
     const {exitCode, stdout} = await communicateSubprocess(
         ['gjs', '-m', `${extPath}/helpers/render-worker.js`],

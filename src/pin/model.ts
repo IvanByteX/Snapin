@@ -78,6 +78,20 @@ export function checkPinBudget(
     return {ok: true};
 }
 
+// Reserve a caption above and room for both toolbar rows below the image.
+export function pinEditorRect(width: number, height: number, monitor: Rect): Rect {
+    const availableHeight = Math.max(1, monitor.height - 240);
+    const scale = Math.min(1, Math.max(1, monitor.width - 64) / width, availableHeight / height);
+    const w = Math.max(1, Math.round(width * scale));
+    const h = Math.max(1, Math.round(height * scale));
+    return {
+        x: monitor.x + Math.round((monitor.width - w) / 2),
+        y: monitor.y + 68 + Math.round((availableHeight - h) / 2),
+        width: w,
+        height: h,
+    };
+}
+
 export function pinSize(baseWidth: number, baseHeight: number, zoom: number): {width: number; height: number} {
     const width = Math.max(1, Math.round(baseWidth * zoom));
     const height = Math.max(1, Math.round(baseHeight * zoom));

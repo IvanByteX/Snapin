@@ -23,15 +23,16 @@ function readStdinAll(): Uint8Array {
     return bytes.get_data() ?? new Uint8Array(0);
 }
 
-function decodePng(pngBytes: Uint8Array): GdkPixbuf.Pixbuf {
-    const loader = GdkPixbuf.PixbufLoader.new_with_mime_type('image/png');
+function decodeBase(bytes: Uint8Array, mime = 'image/png'): GdkPixbuf.Pixbuf {
+    const loader = GdkPixbuf.PixbufLoader.new_with_mime_type(mime);
     try {
-        for (let offset = 0; offset < pngBytes.length; offset += 65536) {
-            loader.write(pngBytes.subarray(offset, Math.min(offset + 65536, pngBytes.length)));
+        for (let offset = 0; offset < bytes.length; offset += 65536) {
+            loader.write(bytes.subarray(offset, Math.min(offset + 65536, bytes.length)));
         }
         loader.close();
-        const pb = loader.get_pixbuf();
-        if (!pb) throw Error('Failed to decode base PNG');
+        const decoded = loader.get_pixbuf();
+        if (!decoded) throw Error('Failed to decode image');
+        const pb = decoded.apply_embedded_orientation() ?? decoded;
         return pb.get_has_alpha() ? pb : (pb.add_alpha(false, 0, 0, 0) ?? pb);
     } catch (e) {
         try {
@@ -45,7 +46,7 @@ function decodePng(pngBytes: Uint8Array): GdkPixbuf.Pixbuf {
 
 const input = readStdinAll();
 const {spec, pngBytes} = parseWorkerPayload(input);
-const base = decodePng(pngBytes);
+const base = decodeBase(pngBytes, spec.inputMime);
 const width = base.width;
 const height = base.height;
 

@@ -44,7 +44,8 @@ export interface SelectionOptions {
     strokeWidth: number;
     fontSize: number;
     mosaicBlock: number;
-    snapshotContent: Clutter.Content;
+    snapshotContent?: Clutter.Content;
+    pinRect?: Rect;
     windows: Rect[];
 }
 
@@ -65,6 +66,7 @@ export interface SelectionSession {
     readonly canvas: St.DrawingArea;
     readonly magnifier: St.Widget;
     readonly lastPickedHex: string | null;
+    showError(message: string): void;
     setTool(tool: ToolKind): void;
     setColor(color: string): void;
     addAnnotation(ann: Omit<Annotation, 'id'>): number;
@@ -155,7 +157,8 @@ export function select(
     let ocr: ReturnType<typeof openOcrPanel> | undefined;
     let contextMenu: St.BoxLayout | undefined;
 
-    let r: Rect = {x: 0, y: 0, width: 0, height: 0};
+    const editingPin = !!options.pinRect;
+    let r: Rect = options.pinRect ?? {x: 0, y: 0, width: 0, height: 0};
     let drag: {r: Rect; mode: Mode; from: Point; window: Rect | null} | undefined;
     const [px, py] = global.get_pointer();
     let pointer: Point = {x: px, y: py};
@@ -193,7 +196,7 @@ export function select(
         clip_to_allocation: true,
     });
     const magImage = new St.Widget({
-        content: options.snapshotContent,
+        ...(options.snapshotContent ? {content: options.snapshotContent} : {}),
         width: bounds.width * MAG_ZOOM,
         height: bounds.height * MAG_ZOOM,
     });
@@ -236,6 +239,7 @@ export function select(
     }
 
     const controls = createToolbar(root, monitors, tr, {
+        editingPin,
         invoke(action) {
             if (busy || ocr) return;
             closeContextMenu();
@@ -277,7 +281,12 @@ export function select(
             vertical: true,
             reactive: true,
         });
-        const items: [string, () => void][] = [
+        const items: [string, () => void][] = editingPin ? [
+            [tr('Apply'), () => triggerExport('pin')],
+            [tr('Undo'), doUndo],
+            [tr('Redo'), doRedo],
+            [tr('Cancel'), stop],
+        ] : [
             [tr('Copy'), () => triggerExport('copy')],
             [tr('Save As'), () => triggerExport('save')],
             [tr('Pin to Screen'), () => triggerExport('pin')],
@@ -394,7 +403,7 @@ export function select(
     }
 
     function extractText() {
-        if (ocr || busy || editor || drag || draft || movingAnn || !r.width || !r.height || !crop(r, frame)) return;
+        if (editingPin || ocr || busy || editor || drag || draft || movingAnn || !r.width || !r.height || !crop(r, frame)) return;
         closeContextMenu();
         sampleId++;
         controls.hide();
@@ -568,11 +577,12 @@ export function select(
         place(canvas, x, y, full ? w : 0, h);
         handles.forEach((handle, i) => {
             const a = anchor(r, handle);
-            place(dots[i], Math.round(a.x) - 4, Math.round(a.y) - 4, full ? 9 : 0, 9);
+            place(dots[i], Math.round(a.x) - 4, Math.round(a.y) - 4, full && !editingPin ? 9 : 0, 9);
         });
 
         const region = crop(r, frame);
         if (editor) label.text = tr('Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor');
+        else if (editingPin) label.text = tr('Edit Pin   ·   Enter to apply   ·   Esc to cancel');
         else if (preview) label.text = tr('Click to select window   ·   Drag to select area   ·   Esc to cancel');
         else if (!full) label.text = tr('Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel');
         else if (!region) label.text = tr('Select an area on a display');
@@ -711,7 +721,7 @@ export function select(
             return;
         }
 
-        const mode = hit(r, pointer);
+        const mode = editingPin ? 'move' : hit(r, pointer);
         if (tool === 'select' && mode === 'move' && insideSelection(pointer)) {
             const hitAnn = hitAnnotation(history.items, local);
             if (hitAnn) {
@@ -734,7 +744,7 @@ export function select(
             selectedId = null;
         }
 
-        if (mode === 'new' && history.items.length > 0) {
+        if (editingPin || (mode === 'new' && history.items.length > 0)) {
             selectedId = null;
             repaint();
             return;
@@ -793,7 +803,7 @@ export function select(
         if (tool !== 'select' && (insideSelection(pointer) || tool === 'picker')) {
             root.set_cursor_type(tool === 'text' ? Clutter.CursorType.TEXT : Clutter.CursorType.CROSSHAIR);
         } else {
-            root.set_cursor_type(cursors[drag?.mode ?? hit(r, pointer)]);
+            root.set_cursor_type(editingPin ? Clutter.CursorType.DEFAULT : cursors[drag?.mode ?? hit(r, pointer)]);
         }
 
         if (!drag) {
@@ -876,7 +886,7 @@ export function select(
             extractText();
             return;
         }
-        if (!ctrl && !shift && (k === Clutter.KEY_c || k === Clutter.KEY_C)) {
+        if (!editingPin && !ctrl && !shift && (k === Clutter.KEY_c || k === Clutter.KEY_C)) {
             void sampleColorAt(pointer.x, pointer.y);
             return;
         }
@@ -903,13 +913,18 @@ export function select(
                     history.commit(history.items.map(a => (a.id === selectedId ? moved : a)));
                     repaint();
                 }
-            } else {
+            } else if (!editingPin) {
                 r = adjust(r, 'move', {x: 0, y: 0}, delta, bounds);
                 draw();
             }
             return;
         }
 
+        if (editingPin) {
+            if (k === Clutter.KEY_Return || k === Clutter.KEY_KP_Enter ||
+                (k === Clutter.KEY_F3 && !(state & pinModifiers))) triggerExport('pin');
+            return;
+        }
         if (k === Clutter.KEY_Return || k === Clutter.KEY_KP_Enter || (ctrl && (k === Clutter.KEY_c || k === Clutter.KEY_C))) {
             triggerExport('copy');
             return;
@@ -925,7 +940,7 @@ export function select(
         }
     });
 
-    root.set_cursor_type(Clutter.CursorType.CROSSHAIR);
+    root.set_cursor_type(editingPin ? Clutter.CursorType.DEFAULT : Clutter.CursorType.CROSSHAIR);
     draw();
 
     return {
@@ -939,6 +954,12 @@ export function select(
         toolbar,
         canvas,
         magnifier,
+        showError(message) {
+            label.text = message;
+            const m = selectionMonitor(r, monitors);
+            const [, lw] = label.get_preferred_width(-1);
+            label.set_position(Math.round(clamp(label.x, m.x, m.x + m.width - lw)), label.y);
+        },
         setTool,
         setColor,
         addAnnotation(annSpec) {

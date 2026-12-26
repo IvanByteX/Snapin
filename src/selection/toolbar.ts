@@ -20,6 +20,7 @@ interface State {
 }
 
 interface Actions {
+    editingPin: boolean;
     invoke: (action: () => void) => void;
     tool: (kind: ToolKind) => void;
     color: (hex: string) => void;
@@ -127,10 +128,16 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
     divider(primary);
     const undo = add(primary, iconButton('undo', tr('Undo') + '  Ctrl+Z'), actions.undo);
     divider(primary);
-    add(primary, iconButton('ocr', tr('Extract Text') + '  O', tr('Extract Text')), actions.extract);
-    add(primary, iconButton('pin', tr('Pin to Screen') + '  F3', tr('Pin') + '  F3'), actions.pin);
-    const copy = add(primary, iconButton('copy', tr('Copy') + '  Enter', tr('Copy')), actions.copy);
-    copy.add_style_class_name('snapin-primary-btn');
+    if (actions.editingPin) {
+        add(primary, iconButton('close', tr('Cancel') + '  Esc', tr('Cancel')), actions.cancel);
+        const apply = add(primary, iconButton('check', tr('Apply') + '  Enter', tr('Apply')), actions.pin);
+        apply.add_style_class_name('snapin-primary-btn');
+    } else {
+        add(primary, iconButton('ocr', tr('Extract Text') + '  O', tr('Extract Text')), actions.extract);
+        add(primary, iconButton('pin', tr('Pin to Screen') + '  F3', tr('Pin') + '  F3'), actions.pin);
+        const copy = add(primary, iconButton('copy', tr('Copy') + '  Enter', tr('Copy')), actions.copy);
+        copy.add_style_class_name('snapin-primary-btn');
+    }
 
     const row = () => {
         const box = new St.BoxLayout({style_class: 'snapin-toolbar-row'});
@@ -145,12 +152,14 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
     addTool(first, 'step', tr('Steps'));
     addTool(second, 'redact', tr('Redact'));
     addTool(second, 'mosaic', tr('Mosaic'));
-    addTool(second, 'picker', tr('Color Picker'));
+    if (!actions.editingPin) addTool(second, 'picker', tr('Color Picker'));
     const redo = add(last, iconButton('redo', tr('Redo') + '  Ctrl+Y'), actions.redo);
     const remove = add(last, iconButton('delete', tr('Delete') + '  Del'), actions.remove);
-    divider(last);
-    add(last, iconButton('save', tr('Save As') + '  Ctrl+S', tr('Save As')), actions.save).x_expand = true;
-    add(last, iconButton('close', tr('Cancel') + '  Esc', tr('Cancel')), actions.cancel).x_expand = true;
+    if (!actions.editingPin) {
+        divider(last);
+        add(last, iconButton('save', tr('Save As') + '  Ctrl+S', tr('Save As')), actions.save).x_expand = true;
+        add(last, iconButton('close', tr('Cancel') + '  Esc', tr('Cancel')), actions.cancel).x_expand = true;
+    }
 
     const colors = PALETTE.map((hex) => {
         const button = new St.Button({

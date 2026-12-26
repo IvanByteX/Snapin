@@ -32,7 +32,13 @@ Choose a drawing or text tool to see its color, stroke or font controls. Use Sel
 
 ![Annotation toolbar](../testing/v1.1.0-alpha.2/toolbar-dark.png)
 
-Hover over a pin to zoom, copy or close it. Click the percentage to restore 100% zoom. Recover click-through pins with Ctrl+Shift+F3 first.
+Hover over a pin to zoom, edit, extract text, copy or close it. Click the percentage to restore 100% zoom. Recover click-through pins with Ctrl+Shift+F3 first.
+
+## Annotate an existing pin
+
+For an existing pin, click the edit icon on its hover strip, choose **Edit Pin** in the context menu, or click the pin and press **E**. The editor opens the pin's original image with locked bounds without capturing the desktop, so annotations render at full source resolution even when the pin is scaled down or translucent. Draw arrows, shapes, pen, highlighter, steps, inline text, mosaic or solid redaction with undo/redo. Click **Apply** or press Enter / F3 to replace the pin in place while preserving its position, zoom, opacity and the clipboard; press Esc to cancel without modifying the pin. Confirmed redactions remain flattened in the base image and cannot be undone on a later edit.
+
+![Pin annotation editor](../testing/v1.1.0-alpha.5/pin-edit-dark.png)
 
 Choose **Text** and click in the selection to type or edit an existing label. In Select mode, double-click a label to edit it. Enter adds a line. Click outside the editor or press Ctrl+Enter to confirm. Esc cancels the current edit. F3 commits the text and pins the result.
 
@@ -69,9 +75,11 @@ Run `pnpm desktop` to show a test chart on each screen. Press F1, select the ora
 | Focused Pin | `Wheel` | Zoom centered on pointer |
 | Focused Pin | `Ctrl+Wheel` | Adjust opacity (`20%`–`100%`) |
 | Focused Pin | `1` | Reset zoom to 100% |
+| Focused Pin | `E` | Edit pin (annotate at original resolution in place) |
+| Focused Pin | `O` | Extract text offline from pin |
 | Focused Pin | `Ctrl+C` | Copy pin image to clipboard |
 | Focused Pin | `Double-click` / `Esc` | Close pin |
-| Focused Pin | `Right-click` | Open pin menu (Copy, Reset Zoom, Click Through, Hide, Close) |
+| Focused Pin | `Right-click` | Open pin menu (Copy, Edit Pin, Extract Text, Reset Zoom, Click Through, Hide, Close) |
 
 ## Preferences
 

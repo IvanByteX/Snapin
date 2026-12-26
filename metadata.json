@@ -5,8 +5,8 @@
   "shell-version": [
     "50"
   ],
-  "version": 13,
-  "version-name": "1.1.0-alpha.4",
+  "version": 14,
+  "version-name": "1.1.0-alpha.5",
   "settings-schema": "org.gnome.shell.extensions.snapin",
   "gettext-domain": "snapin",
   "url": "https://github.com/IvanByteX/Snapin"

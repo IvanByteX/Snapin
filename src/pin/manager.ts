@@ -50,6 +50,16 @@ export interface PinSnapshot {
     clickThrough?: boolean;
 }
 
+export interface PinEdit {
+    bytes: GLib.Bytes;
+    mime: 'image/png' | 'image/jpeg';
+    content: Clutter.Content;
+    width: number;
+    height: number;
+    box: ReturnType<typeof pinBox>;
+    apply: (png: GLib.Bytes) => boolean;
+}
+
 interface PinItem {
     id: number;
     mime: 'image/png' | 'image/jpeg';
@@ -94,6 +104,7 @@ export class PinManager {
     constructor(
         private readonly translate: () => Translator,
         private readonly extract: (bytes: GLib.Bytes, box: ReturnType<typeof pinBox>) => void,
+        private readonly edit: (source: PinEdit) => void,
         private readonly settings?: Gio.Settings,
         private readonly onClickThroughChange?: (count: number) => void,
         restored: PinSnapshot[] = [],
@@ -108,6 +119,7 @@ export class PinManager {
                     zoomPinAt(pin.geom, step, {x: r.x + r.width / 2, y: r.y + r.height / 2});
                 this.applyGeometry(pin);
             },
+            p => this.editPin(p),
             p => this.extractPin(p),
             p => copy(p.bytes, p.mime),
             p => this.closePin(p, true),
@@ -352,6 +364,14 @@ export class PinManager {
     restoreAfterCapture(): void {
         this.capturing = false;
         this.syncVisibility();
+        // Restoring reactivity/opacity without hiding keeps allocation stable,
+        // so request a relayout to refresh the stage input region and pointer hover.
+        for (const pin of this.pins) {
+            if (!pin.actor.visible || !pin.actor.reactive) continue;
+            pin.actor.queue_relayout();
+            pin.actor.sync_hover();
+            if (pin.actor.hover) this.toolbar.schedule(pin);
+        }
     }
 
     hideForLock(): void {
@@ -485,15 +505,49 @@ export class PinManager {
         this.toolbar.update(pin);
     }
 
-    private extractPin(pin: PinItem): void {
+    private preparePin(pin: PinItem): boolean {
         if (this.disposed || this.capturing || this.locked || this.inOverview ||
-            this.drag || !pin.actor.visible || pin.clickThrough) return;
+            this.drag || !pin.actor.visible || pin.clickThrough) return false;
         this.invalidateRead();
         this.closeContextMenu();
         this.toolbar.hide();
         pin.lastClick = undefined;
         raisePinChrome(pin.actor);
-        this.extract(pin.bytes, pinBox(pin.geom));
+        return true;
+    }
+
+    private extractPin(pin: PinItem): void {
+        if (this.preparePin(pin)) this.extract(pin.bytes, pinBox(pin.geom));
+    }
+
+    private editPin(pin: PinItem): void {
+        const content = pin.image.content;
+        if (!content || !this.preparePin(pin)) return;
+        const original = pin.bytes;
+        this.edit({
+            bytes: original,
+            mime: pin.mime,
+            content,
+            width: pin.imageWidth,
+            height: pin.imageHeight,
+            box: pinBox(pin.geom),
+            apply: png => {
+                if (this.disposed || this.locked || !this.pins.includes(pin) || pin.bytes !== original)
+                    return false;
+                // Validate the replacement before changing the actor or its clipboard source.
+                const size = png.get_size();
+                const otherPixels = this.totalPixels - pin.imageWidth * pin.imageHeight;
+                const decoded = decodeImage(png, 'image/png', (w, h) =>
+                    checkPinBudget(otherPixels, this.pins.length - 1, w, h, size));
+                if (decoded.status !== 'ok' || decoded.width !== pin.imageWidth ||
+                    decoded.height !== pin.imageHeight) return false;
+                pin.image.content = decoded.content;
+                pin.bytes = png;
+                pin.mime = 'image/png';
+                pin.size = size;
+                return true;
+            },
+        });
     }
 
     private openContextMenu(pin: PinItem, x: number, y: number): void {
@@ -506,6 +560,7 @@ export class PinManager {
         });
         const items: [string, () => void][] = [
             [tr('Copy'), () => copy(pin.bytes, pin.mime)],
+            [tr('Edit Pin'), () => this.editPin(pin)],
             [tr('Extract Text'), () => this.extractPin(pin)],
             [
                 tr('Reset Zoom'),
@@ -661,9 +716,15 @@ export class PinManager {
                 return Clutter.EVENT_STOP;
             }
             if (!ctrl && !alt && !(state & (Clutter.ModifierType.SHIFT_MASK | Clutter.ModifierType.SUPER_MASK))
-                && (k === Clutter.KEY_o || k === Clutter.KEY_O)) {
-                this.extractPin(pin);
-                return Clutter.EVENT_STOP;
+            ) {
+                if (k === Clutter.KEY_o || k === Clutter.KEY_O) {
+                    this.extractPin(pin);
+                    return Clutter.EVENT_STOP;
+                }
+                if (k === Clutter.KEY_e || k === Clutter.KEY_E) {
+                    this.editPin(pin);
+                    return Clutter.EVENT_STOP;
+                }
             }
             if (!ctrl && !alt && (k === Clutter.KEY_1 || k === Clutter.KEY_KP_1)) {
                 pin.geom = resetPinZoom(pin.geom, stageBounds());

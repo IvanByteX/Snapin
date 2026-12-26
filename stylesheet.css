@@ -190,3 +190,6 @@
 }
 .snapin-pin-actions .snapin-tool-btn { min-height: 28px; padding: 0 5px; }
 .snapin-pin-actions .snapin-zoom { min-width: 44px; }
+
+.snapin-pin-editor { background-color: #252b37; }
+.snapin-pin-editor.snapin-light { background-color: #edf1f7; }

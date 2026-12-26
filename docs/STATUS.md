@@ -1,10 +1,10 @@
 # Snapin 当前进度与交接
 
-更新于 2026-12-27，适用于 1.1.0-alpha.4（扩展版本 13）。[开发计划](PLAN.md) · [验收记录](testing/report.md) · [使用手册](guides/zh-CN.md) · [构建与测试](../CONTRIBUTING.md)
+更新于 2026-12-27，适用于 1.1.0-alpha.5（扩展版本 14）。[开发计划](PLAN.md) · [验收记录](testing/report.md) · [使用手册](guides/zh-CN.md) · [构建与测试](../CONTRIBUTING.md)
 
 ## 从这里接手
 
-开发分支为 `feature/ocr`，稳定基线为 `main` 的 1.0.4。alpha.3 是开发包。先核对本地改动和三个版本，再决定测试对象。以下命令只读取状态。
+开发分支为 `feature/ocr`，稳定基线为 `main` 的 1.0.4。先核对本地改动和三个版本，再决定测试对象。以下命令只读取状态。
 
 ```bash
 git status -sb
@@ -28,17 +28,19 @@ gnome-extensions info snapin@ivanbyte.local
 | alpha.3 | 贴图悬浮按钮、右键或聚焦按 O 提取文字 | `src/pin/manager.ts` → `Snapin.extractPin` → 共用校对面板。使用贴图原始成品字节，F3 返回原贴图。悬浮栏隐藏时释放按钮，扩展停用时销毁容器 |
 | alpha.3 | F1 悬停预览、单击按窗口边界选取、拖动自由框选 | `windowFrames` → `windowAt` → `src/selection/view.ts`。只保存本次冻结时的几何信息。导出可见桌面矩形，遮挡物会一并截入。手动拖动优先 |
 | alpha.4 | OCR 状态、刷新语言包与独立的识别语言偏好 | `src/prefs.ts`、`src/platform/ocr.ts`、`src/ocr/model.ts`。共用 `ocr-language`，临时选择可用语言不改偏好 |
+| alpha.5 | 贴图二次标注（原图分辨率、原位替换、取消无损） | `src/pin/manager.ts` → `Snapin.start(pin)` → 共用 `select()` 与 `render-worker`。悬浮笔图标、右键「编辑贴图」或聚焦按 E 进入。锁定图片边界，跳过桌面截图，按原始像素（含 JPEG）输出扁平 PNG 并保留位置、缩放与透明度；恢复时调用 `queue_relayout()` 刷新舞台输入区 |
 
 ## 本轮验证
 
-T04 已实现。2026-12-27 通过类型检查、32 项单测和一次针对选区、贴图与双语设置的 [隔离 OCR 验证](testing/v1.1.0-alpha.4/verification.log)。实机已确认 alpha.3 运行和两个测试窗口的屏幕映射。覆盖安装后磁盘为 alpha.4，会话仍报 alpha.3，接手时重新核对。
+T07 已实现。2026-12-27 通过类型检查、33 项单测，以及隔离 GNOME Shell 50.1 下的深浅色贴图二次标注、常规双屏回归、OCR 回归与发布验证（含静检、校验和、由 alpha.4 升级/回退与 30 次虚拟基准），详见 [alpha.5 验证记录](testing/v1.1.0-alpha.5/verification.log)。当前工作区为 `1.1.0-alpha.5`（14），用户重新登录后实机磁盘与运行会话均为 `1.1.0-alpha.4`（13），本轮未覆盖用户扩展目录也未在实机桌面复测。
 
 ## 下一步
 
-优先推进 [T07 贴图二次标注](PLAN.md)，按本轮改动做针对性检查。T02 样本集和 T03 多轮压力验证留待发布验收，本轮没有执行。以下为 T01 待确认的实体桌面行为。仅使用专用测试图，注意系统剪贴板历史。不要发布真实桌面、个人目录或识别正文。
+优先按 [开发计划](PLAN.md) 推进实体桌面验证（T01）或下一项增量 **T08 重复上次选区**。T02 样本集、T03 多轮压力验证和 T05 无障碍/手抖细检仍待发布验收。以下为 T01 待确认的实体桌面行为。仅使用专用测试图，注意系统剪贴板历史。不要发布真实桌面、个人目录或识别正文。
 
-- [ ] 核实新会话运行 alpha.4 或更新版本。记录 GNOME、Wayland、显示器实际位置和缩放。参考布局为左侧 4K 150% 主屏、右侧 1080p 100% 副屏。
+- [ ] 如需实机验证，先安装 `dist/v1.1.0-alpha.5/snapin@ivanbyte.local.shell-extension.zip` 并由用户自行注销重新登录，核实新会话运行 alpha.5（14）。记录 GNOME、Wayland、显示器实际位置和缩放。参考布局为左侧 4K 150% 主屏、右侧 1080p 100% 副屏。
 - [ ] 用测试窗口验证单击、自由拖动、反向框选、跨屏和空洞。按 F3 后核对图片、剪贴板和下一次 F1 隐藏贴图。核对系统 Print。
+- [ ] 对缩放且半透明的贴图测试二次标注（悬浮按钮、右键、E 键、取消、空确认、箭/文字/遮挡/马赛克应用），确认位置/缩放/透明度与剪贴板不变，返回后贴图仍可直接拖动和右键。
 - [ ] 在专用中英文样图上分别做选区 OCR 和贴图 OCR。缩小贴图、调透明度，核对识别文字。验证取消、重试和 Ctrl+Enter 复制。
 - [ ] 在标注与校对里输入 nihao，检查候选框、数字选词、空格、Esc、Enter 以及组词中 F3。记录输入法后端与主题。
 - [ ] 检查锁屏、概览、热插拔、休眠恢复、穿透恢复及长时间负载。性能记录分开报告物理呈现与虚拟会话数据。
@@ -51,6 +53,8 @@ T04 已实现。2026-12-27 通过类型检查、32 项单测和一次针对选�
 bash tests/session.sh
 SNAPIN_REVERSED=1 bash tests/session.sh
 SNAPIN_TEST_DARK=1 bash tests/session.sh
+SNAPIN_EDIT=1 SNAPIN_TEST_DARK=1 bash tests/session.sh
+SNAPIN_EDIT=1 bash tests/session.sh
 SNAPIN_OCR=1 bash tests/session.sh
 SNAPIN_OCR=1 SNAPIN_FCITX=1 SNAPIN_REVERSED=1 bash tests/session.sh
 bash tests/release-verify.sh

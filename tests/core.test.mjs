@@ -15,6 +15,7 @@ import {
     hideAllForLock,
     isDoubleClick,
     pinBox,
+    pinEditorRect,
     placePin,
     resetPinZoom,
     toggleDesiredVisibility,
@@ -94,6 +95,9 @@ test('language modes and fallback',()=>{
     assert.equal(translator('zh_CN',system)('Save As'),'另存为');
     assert.equal(translator('zh_CN',system)('Mosaic'),'马赛克');
     assert.equal(translator('zh_CN',system)('Redact'),'遮挡');
+    assert.equal(translator('zh_CN',system)('Edit Pin'),'编辑贴图');
+    assert.equal(translator('zh_CN',system)('Apply'),'应用');
+    assert.equal(translator('zh_CN',system)('Could not edit this pin. The original is unchanged.'),'无法应用标注，原贴图已保留。');
     assert.equal(translator('zh_CN',system)('Missing'),'Missing');
     assert.equal(translator('en',system)('Capture'),'Capture');
     assert.equal(translator('system',system)('Capture'),'automatic');
@@ -284,6 +288,7 @@ test('chunked mosaic tile averaging computes exact RGBA averages',()=>{
 
 test('worker payload framing preserves bilingual multiline text and binary PNG bytes',()=>{
     const spec={
+        inputMime:'image/jpeg',
         annotations:[{id:1,type:'text',x:12,y:24,text:'训练轮次 Epoch 20，学习率 1e-4\n第二行',color:'#ffffff',fontSize:18}],
         selectionWidth:400,
         selectionHeight:200,
@@ -364,4 +369,24 @@ test('window preview stays in logical coordinates across monitors and preserves 
         scale: 1.5, width: 6720, height: 2160};
     const box = windowAt([rect(2400, 1000, 300, 500)], {x: 2420, y: 1030}, bounds);
     assert.deepEqual(crop(box, frame).visible, [rect(3600,1500,240,660), rect(3840,1500,210,120)]);
+});
+
+test('pin editor rect centers small images at 1:1 and scales large images inside monitor margins', () => {
+    const left = rect(0, 0, 1920, 1080);
+    const right = rect(1920, 0, 2560, 1440);
+
+    const small = pinEditorRect(660, 300, left);
+    assert.deepEqual(small, rect(630, 338, 660, 300));
+
+    const large = pinEditorRect(2100, 1050, left);
+    assert.equal(large.width, 1680);
+    assert.equal(large.height, 840);
+    assert.equal(large.x, 120);
+    assert.equal(large.y, 68);
+    assert.ok(large.y + large.height <= left.height - 172);
+
+    const onRight = pinEditorRect(3840, 2160, right);
+    assert.ok(onRight.x >= right.x + 32 && onRight.x + onRight.width <= right.x + right.width - 32);
+    assert.ok(onRight.y >= right.y + 68 && onRight.y + onRight.height <= right.y + right.height - 172);
+    assert.ok(Math.abs(onRight.width / onRight.height - 3840 / 2160) < 0.01);
 });

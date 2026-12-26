@@ -2,6 +2,13 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.1.0-alpha.5] - Development branch
+
+- Annotate existing floating pins at original resolution via the hover strip, context menu or E key.
+- Lock image bounds during pin editing, skip desktop capture, apply flattened PNG in place preserving position, zoom and opacity, and keep cancel/no-op edits lossless.
+- Support JPEG pins in the render worker with EXIF orientation and retain prior redactions on subsequent edits.
+- Refresh restored pin layout after capture or edit modals close so pointer hover and right-click immediately target the pin again.
+
 ## [1.1.0-alpha.4] - Development branch
 
 - Check local Tesseract language packs and refresh their status in Capture preferences.

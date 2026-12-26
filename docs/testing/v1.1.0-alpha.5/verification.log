@@ -1,0 +1,42 @@
+=== unit ===
+ℹ pass 33
+ℹ fail 0
+ℹ skipped 0
+=== pin-edit dark ===
+GNOME Shell-Message: 01:28:42.468: SNAPIN_PIN_EDIT_OK
+GNOME Shell-Message: 01:28:42.468: SNAPIN_PASS
+=== pin-edit light ===
+GNOME Shell-Message: 01:28:48.920: SNAPIN_PIN_EDIT_OK
+GNOME Shell-Message: 01:28:48.920: SNAPIN_PASS
+=== dual-monitor regression ===
+GNOME Shell-Message: 01:28:54.702: SNAPIN_WINDOW_CLICK_DRAG_OK
+GNOME Shell-Message: 01:28:57.968: SNAPIN_PIN_TOOLS_OK
+GNOME Shell-Message: 01:28:59.737: SNAPIN_CAPTURE_EXCLUDE_OK
+GNOME Shell-Message: 01:28:59.863: SNAPIN_VISIBILITY_LOCK_OK
+GNOME Shell-Message: 01:29:03.232: SNAPIN_20_ROUNDS_OK
+GNOME Shell-Message: 01:29:03.511: SNAPIN_5X1080_BUDGET_OK
+GNOME Shell-Message: 01:29:05.122: SNAPIN_TOOLBAR_STYLES_OK
+GNOME Shell-Message: 01:29:08.003: SNAPIN_DIRECT_F3_OK
+GNOME Shell-Message: 01:29:16.700: SNAPIN_V04_10X_LIFECYCLE_OK
+GNOME Shell-Message: 01:29:17.669: SNAPIN_V04_PREFS_OK
+GNOME Shell-Message: 01:29:17.669: SNAPIN_PASS
+=== ocr ===
+GNOME Shell-Message: 01:29:23.562: SNAPIN_OCR_REDACTION_OK
+GNOME Shell-Message: 01:29:23.855: SNAPIN_OCR_COPY_OK
+GNOME Shell-Message: 01:29:24.879: SNAPIN_OCR_CANCEL_PIN_OK
+GNOME Shell-Message: 01:29:26.079: SNAPIN_OCR_LANGUAGE_OK
+GNOME Shell-Message: 01:29:26.090: SNAPIN_PIN_OCR_OK
+SNAPIN_OCR_PREFERENCES_OK en
+SNAPIN_OCR_PREFERENCES_OK zh_CN
+SNAPIN_PREFS_OK 13
+GNOME Shell-Message: 01:29:27.064: SNAPIN_V04_PREFS_OK
+GNOME Shell-Message: 01:29:27.064: SNAPIN_PASS
+=== release verification ===
+PRIVACY_AUDIT_PASS
+INSTALL_PASS
+LIFECYCLE_ROLLBACK_PASS (1.1.0-alpha.4)
+  Version: 1.1.0-alpha.5 (14)
+  Enabled: Yes
+  State: ACTIVE
+LIVE_UNINSTALL_PASS
+GNOME Shell-Message: 01:29:38.358: SNAPIN_BENCH_JSON {"frameBoundary":"after-paint (virtual displays)","captureReadiness":{"coldMs":31.03,"count":30,"minMs":16.46,"medianMs":16.75,"p95Ms":17.2,"maxMs":17.38},"copy1200x900":{"coldMs":35.7,"count":30,"minMs":18.97,"medianMs":19.42,"p95Ms":20.14,"maxMs":24.84},"pin1080p":{"coldMs":18.6,"count":30,"minMs":14.95,"medianMs":16.53,"p95Ms":18.08,"maxMs":58.47},"memory":{"startKiB":707480,"captureBatches":[{"cycle":25,"rssKiB":707472},{"cycle":50,"rssKiB":707672},{"cycle":75,"rssKiB":707892},{"cycle":100,"rssKiB":708236}],"pinBatches":[{"cycle":10,"rssKiB":740192},{"cycle":20,"rssKiB":748412},{"cycle":30,"rssKiB":706952},{"cycle":40,"rssKiB":737372},{"cycle":50,"rssKiB":694872}],"beforeGcKiB":694872,"endKiB":686776,"deltaKiB":-20704},"idleClean":true}

@@ -135,6 +135,110 @@ export async function probe(ext){
         console.log('SNAPIN_V04_PREFS_OK');
     }
 
+    if (GLib.getenv('SNAPIN_EDIT') === '1') {
+        ext.getSettings().set_string('language', 'zh_CN');
+        const pins = ext.pins;
+        const activate = async button => {
+            assert(button?.mapped, 'mapped action');
+            const [x, y] = button.get_transformed_position();
+            await click(x + button.width / 2, y + button.height / 2);
+        };
+        await start();
+        await drag(100, 100, 540, 300);
+        await close(Clutter.KEY_F3);
+        const pin = pins.pins[0];
+        board.hide();
+        Object.assign(pin.geom, {x: 540, y: 310, zoom: 0.65, opacity: 0.45});
+        pins.applyGeometry(pin);
+        pins.syncVisibility();
+        const original = pin.bytes, geometryBefore = JSON.stringify(pin.geom);
+        const [px, py] = [565, 335];
+        await click(px, py);
+        key(Clutter.KEY_e);
+        await until(() => ext.session?.toolbar.mapped, 'pin editor via E');
+        const r = ext.session.rect;
+        await drag(r.x - 30, r.y - 30, r.x + 40, r.y + 20);
+        assert(JSON.stringify(ext.session.rect) === JSON.stringify(r), 'pin bounds locked');
+        ext.session.setTool('arrow');
+        await drag(r.x+40, r.y+70, r.x+180, r.y+130);
+        assert(ext.session.history.items.length === 1, 'arrow drawn');
+        await close(Clutter.KEY_Escape);
+        assert(pin.bytes === original && pin.actor.visible, 'cancel keeps bytes');
+
+        const strip = () => Main.uiGroup.get_children().find(a => a.name === 'snapin-pin-actions');
+        await delay(60);
+        move(px, py);
+        await until(() => strip()?.mapped, 'pin hover after cancel');
+        await delay(60);
+        await activate(strip().get_children().find(b => b.name === 'snapin-pen'));
+        await until(() => ext.session?.toolbar.mapped, 'pin editor via hover');
+        const action = name => ext.session.toolbar.get_first_child().get_children().find(b => b.name === name);
+        await delay(70);
+        await activate(action('snapin-arrow'));
+        await drag(r.x+370, r.y+190, r.x+220, r.y+115);
+        keyCombo(Clutter.KEY_Control_L, Clutter.KEY_z);
+        await until(() => ext.session.history.items.length === 0, 'undo');
+        keyCombo(Clutter.KEY_Control_L, Clutter.KEY_y);
+        await until(() => ext.session.history.items.length === 1, 'redo');
+        ext.session.addAnnotation({type:'redact', x:30, y:30, width:70, height:50, color:'#11161f'});
+        await activate(action('snapin-text'));
+        await click(r.x+240, r.y+65);
+        const editor = ext.overlay.get_children().find(a => a instanceof St.Entry);
+        assert(editor, 'inline text');
+        editor.set_text('贴图标注 2026');
+        keyCombo(Clutter.KEY_Control_L, Clutter.KEY_Return);
+        await until(() => ext.session.history.items.length === 3, 'text committed');
+        await delay(100);
+        const shot = await freeze();
+        const area = {x: Math.round((r.x-65)*shot.scale), y: Math.round((r.y-75)*shot.scale),
+            width: Math.round((r.width+130)*shot.scale), height: Math.round((r.height+230)*shot.scale)};
+        save('pin-edit', await encode(shot, area, [area], new Gio.Cancellable()));
+        await activate(action('snapin-check'));
+        await until(() => ext.state === 'idle', 'apply');
+        assert(pins.count === 1 && pins.pins[0] === pin && pin.bytes !== original &&
+            JSON.stringify(pin.geom) === geometryBefore, 'replace in place');
+        const pb = decodePngBytes(pin.bytes);
+        assert(pb.width === 660 && pb.height === 300 && samplePixel(pb,55,55)[0] === 17, 'original pixels and redaction');
+        await click(px, py, 3);
+        await until(() => pins.contextMenu?.mapped, 'pin context');
+        await delay(60);
+        await activate(pins.contextMenu.get_children().find(b => b.label === '编辑贴图'));
+        await until(() => ext.session?.toolbar.mapped, 'edit from menu');
+        assert(!ext.session.history.canUndo && !ext.session.history.items.length, 'no past layers');
+        const beforeNoop = pin.bytes;
+        await close(Clutter.KEY_Return);
+        assert(pin.bytes === beforeNoop, 'empty apply keeps bytes');
+        await delay(60);
+        await click(px, py, 3);
+        await until(() => pins.contextMenu?.mapped, 'pin context second');
+        await delay(60);
+        await activate(pins.contextMenu.get_children().find(b => b.label === '编辑贴图'));
+        await until(() => ext.session?.toolbar.mapped, 'edit from menu second');
+        ext.session.addAnnotation({type:'mosaic', x:120, y:30, width:60, height:40, blockSize:10});
+        ext.session.addAnnotation({type:'step',x:300,y:220,number:1,radius:14,color:'#ff0000'});
+        await close(Clutter.KEY_Return);
+        assert(pin.bytes !== beforeNoop && samplePixel(decodePngBytes(pin.bytes),55,55)[0] === 17, 'prior redaction retained');
+        pins.closeAllPins();
+
+        const jpeg = makeEncodedImage(2100, 1050, 0xffffffFF, 'jpeg');
+        assert(pins.pinFromBytes(jpeg, 'image/jpeg'), 'JPEG pin');
+        const large = pins.pins[0];
+        pins.editPin(large);
+        await until(() => ext.session?.toolbar.mapped, 'JPEG editor');
+        const box = ext.session.rect;
+        assert(box.width < 2100 && box.height < 1050, 'large image scaled for editing');
+        ext.session.addAnnotation({type:'redact', x:box.width/2, y:box.height/2, width:70, height:50, color:'#11161f'});
+        await close(Clutter.KEY_F3);
+        const result = decodePngBytes(large.bytes);
+        assert(large.mime === 'image/png' && result.width === 2100 && result.height === 1050 &&
+            samplePixel(result,1060,535)[0] === 17, 'JPEG retains source dimensions');
+        const text = await new Promise(resolve => clipboard.get_text(type, (_, t) => resolve(t)));
+        assert(text === 'sentinel', 'clipboard preserved');
+        console.log('SNAPIN_PIN_EDIT_OK');
+        console.log('SNAPIN_PASS');
+        return;
+    }
+
     if (GLib.getenv('SNAPIN_OCR') === '1') {
         const {testOcr} = await import('./ocr.js');
         await testOcr({ext, board, move, click, key, keyCombo, start, drag, delay, until, assert, sample});

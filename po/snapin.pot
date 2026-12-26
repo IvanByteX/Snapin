@@ -8,6 +8,9 @@ msgstr ""
 msgid "Add Text"
 msgstr ""
 
+msgid "Apply"
+msgstr ""
+
 msgid "Arrow"
 msgstr ""
 
@@ -77,6 +80,9 @@ msgstr ""
 msgid "Could not check Tesseract. Try again."
 msgstr ""
 
+msgid "Could not edit this pin. The original is unchanged."
+msgstr ""
+
 msgid "Could not read this image. Retry or change the selection."
 msgstr ""
 
@@ -111,6 +117,12 @@ msgid "Display a zoomed loupe and pixel color readout near the pointer"
 msgstr ""
 
 msgid "Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel"
+msgstr ""
+
+msgid "Edit Pin"
+msgstr ""
+
+msgid "Edit Pin   ·   Enter to apply   ·   Esc to cancel"
 msgstr ""
 
 msgid "Ellipse"

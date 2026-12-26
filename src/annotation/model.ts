@@ -141,6 +141,7 @@ export interface MosaicTile {
 }
 
 export interface RenderJobSpec {
+    inputMime?: 'image/png' | 'image/jpeg';
     /** Monitor union relative to the crop, in output pixels. */
     visible?: Rect[];
     annotations: Annotation[];
