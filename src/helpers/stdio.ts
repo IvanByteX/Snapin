@@ -47,3 +47,14 @@ export async function writeStdoutText(text: string): Promise<void> {
     if (encoded.length > 0) stdout.write_all(encoded, null);
     stdout.flush(null);
 }
+
+export async function createStdoutWriter(): Promise<(line: string) => void> {
+    const {Output} = await unixStreams();
+    const stdout = new Output({fd: 1, close_fd: false}) as Gio.OutputStream;
+    const encoder = new TextEncoder();
+    return (line: string) => {
+        const encoded = encoder.encode(line + '\n');
+        stdout.write_all(encoded, null);
+        stdout.flush(null);
+    };
+}

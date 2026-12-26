@@ -16,6 +16,8 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
+import type {ExportFormat} from '../export/model.js';
 import {type Rect, type Frame, crop, validFrame} from '../capture/geometry.js';
 import {
     type MosaicAnnotation,
@@ -177,17 +179,24 @@ export async function runTextDialog(
     return raw ? new TextDecoder().decode(raw) : '';
 }
 
+export type SaveDialogOutcome =
+    | {status: 'ok'; path: string}
+    | {status: 'canceled'}
+    | {status: 'unsupported_format'};
+
 export async function runSaveDialog(
     extPath: string,
     spec: {
         title: string;
         defaultName: string;
         filterName: string;
+        format?: ExportFormat;
+        filterNames?: {png: string; jpeg: string; webp: string};
         initialFolder?: string;
     },
     pngBytes: GLib.Bytes,
     cancel?: Gio.Cancellable,
-): Promise<string | null> {
+): Promise<SaveDialogOutcome> {
     const raw = pngBytes.get_data();
     if (!raw || raw.length === 0) throw Error('Empty PNG to save');
     const payload = frameBinaryJson(spec, raw);
@@ -196,10 +205,42 @@ export async function runSaveDialog(
         GLib.Bytes.new(payload),
         cancel,
     );
-    if (exitCode === 10) return null;
+    if (exitCode === 10) return {status: 'canceled'};
+    if (exitCode === 11) return {status: 'unsupported_format'};
     if (exitCode !== 0) throw Error('Save dialog failed');
     const out = stdout?.get_data();
-    return out ? new TextDecoder().decode(out).trim() : '';
+    return {status: 'ok', path: out ? new TextDecoder().decode(out).trim() : ''};
+}
+
+export function notifySavedWithOpenFolder(
+    title: string,
+    body: string,
+    openFolderLabel: string,
+    filePath: string,
+): void {
+    const dirPath = GLib.path_get_dirname(filePath);
+    try {
+        const source = MessageTray.getSystemSource();
+        const notification = new MessageTray.Notification({
+            source,
+            title,
+            body,
+            isTransient: true,
+        });
+        if (dirPath) {
+            notification.addAction(openFolderLabel, () => {
+                try {
+                    const uri = GLib.filename_to_uri(dirPath, null);
+                    Gio.AppInfo.launch_default_for_uri(uri, null);
+                } catch {
+                    // Ignore when desktop file manager portal is unavailable.
+                }
+            });
+        }
+        source.addNotification(notification);
+    } catch {
+        Main.notify(title, body);
+    }
 }
 
 export async function encode(

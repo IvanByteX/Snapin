@@ -10,7 +10,25 @@ import {
     resolvedAutoLabel,
     visibleOcrOptions,
 } from './ocr/model.js';
-import {readAiConfig, runAiCleanup} from './platform/ai.js';
+import {
+    AI_MAX_CUSTOM_PRESETS,
+    AI_MAX_PROFILES,
+    profileDisplayName,
+    type AiCustomPreset,
+} from './ocr/ai.js';
+import {
+    readAiConfig,
+    readAiSettings,
+    runAiCleanup,
+    saveAiCustomPresets,
+    saveAiProfiles,
+} from './platform/ai.js';
+import {
+    EXPORT_FORMATS,
+    formatExportFilename,
+    normalizeExportFormat,
+    type ExportFormat,
+} from './export/model.js';
 import {probeOcr} from './platform/ocr.js';
 import Gtk from 'gi://Gtk?version=4.0';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
@@ -30,6 +48,13 @@ export default class SnapinPreferences extends ExtensionPreferences {
         const tr = translator(settings.get_string('language'), s => this.gettext(s));
         window.set_default_size(640, 560);
         window.set_search_enabled(true);
+        const settingsSignals: number[] = [];
+        const onSetting = (signal: string, cb: () => void) => {
+            settingsSignals.push(settings.connect(signal, cb));
+        };
+        window.connect('destroy', () => {
+            for (const id of settingsSignals.splice(0)) settings.disconnect(id);
+        });
 
         // --- Page 1: General ---
         const generalPage = new Adw.PreferencesPage({
@@ -60,7 +85,7 @@ export default class SnapinPreferences extends ExtensionPreferences {
             if (settings.get_string('language') !== next)
                 settings.set_string('language', next);
         });
-        settings.connect('changed::language', syncLangRow);
+        onSetting('changed::language', syncLangRow);
         langGroup.add(langRow);
         generalPage.add(langGroup);
 
@@ -120,7 +145,7 @@ export default class SnapinPreferences extends ExtensionPreferences {
                 badge.label = formatAcceleratorLabel(settings.get_string(key));
             };
             syncBadge();
-            settings.connect(`changed::${key}`, syncBadge);
+            onSetting(`changed::${key}`, syncBadge);
 
             const changeBtn = new Gtk.Button({
                 label: tr('Change'),
@@ -209,7 +234,7 @@ export default class SnapinPreferences extends ExtensionPreferences {
             if (next && settings.get_string('ocr-language') !== next)
                 settings.set_string('ocr-language', next);
         });
-        settings.connect('changed::ocr-language', syncLanguage);
+        onSetting('changed::ocr-language', syncLanguage);
         const checkEngine = async () => {
             if (probe) return;
             const job = probe = new Gio.Cancellable();
@@ -256,21 +281,98 @@ export default class SnapinPreferences extends ExtensionPreferences {
             title: tr('Enable AI Text Cleanup'),
         });
         settings.bind('ai-enabled', aiEnableRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+
+        let syncingAi = false;
+        const aiProfileRow = new Adw.ComboRow({
+            name: 'snapin-ai-profile',
+            title: tr('Active Profile'),
+        });
+        const aiProfileNameRow = new Adw.EntryRow({
+            name: 'snapin-ai-profile-name',
+            title: tr('Profile Name'),
+        });
         const aiUrlRow = new Adw.EntryRow({
             name: 'snapin-ai-url',
             title: tr('API Base URL'),
         });
-        settings.bind('ai-base-url', aiUrlRow, 'text', Gio.SettingsBindFlags.DEFAULT);
         const aiModelRow = new Adw.EntryRow({
             name: 'snapin-ai-model',
             title: tr('Model'),
         });
-        settings.bind('ai-model', aiModelRow, 'text', Gio.SettingsBindFlags.DEFAULT);
         const aiKeyRow = new Adw.PasswordEntryRow({
             name: 'snapin-ai-key',
             title: tr('API Key (optional for local AI)'),
         });
-        settings.bind('ai-api-key', aiKeyRow, 'text', Gio.SettingsBindFlags.DEFAULT);
+
+        let lastProfileLabelsKey = '';
+        const refreshAiRows = () => {
+            syncingAi = true;
+            try {
+                const state = readAiSettings(settings);
+                const labels = Array.from({length: AI_MAX_PROFILES}, (_, i) => {
+                    const slot = state.profiles[i];
+                    const name = profileDisplayName(slot, i, tr('Profile %1'));
+                    return slot.model.trim() && slot.name.trim() ? `${name} · ${slot.model.trim()}` : name;
+                });
+                const labelsKey = labels.join('\0');
+                if (labelsKey !== lastProfileLabelsKey) {
+                    lastProfileLabelsKey = labelsKey;
+                    aiProfileRow.model = Gtk.StringList.new(labels);
+                }
+                if (aiProfileRow.selected !== state.activeIndex) {
+                    aiProfileRow.selected = state.activeIndex;
+                }
+                const active = state.profiles[state.activeIndex];
+                if (aiProfileNameRow.text !== active.name) aiProfileNameRow.text = active.name;
+                if (aiUrlRow.text !== active.baseUrl) aiUrlRow.text = active.baseUrl;
+                if (aiModelRow.text !== active.model) aiModelRow.text = active.model;
+                if (aiKeyRow.text !== active.apiKey) aiKeyRow.text = active.apiKey;
+            } finally {
+                syncingAi = false;
+            }
+        };
+        refreshAiRows();
+
+        const commitActiveProfileFields = () => {
+            if (syncingAi) return;
+            syncingAi = true;
+            try {
+                const state = readAiSettings(settings);
+                const idx = state.activeIndex;
+                state.profiles[idx] = {
+                    name: aiProfileNameRow.text,
+                    baseUrl: aiUrlRow.text,
+                    model: aiModelRow.text,
+                    apiKey: aiKeyRow.text,
+                };
+                saveAiProfiles(settings, state.profiles, idx);
+            } finally {
+                syncingAi = false;
+            }
+            refreshAiRows();
+        };
+
+        aiProfileRow.connect('notify::selected', () => {
+            if (syncingAi) return;
+            const nextIdx = Math.max(0, Math.min(AI_MAX_PROFILES - 1, aiProfileRow.selected));
+            const state = readAiSettings(settings);
+            if (nextIdx !== state.activeIndex) {
+                syncingAi = true;
+                try {
+                    saveAiProfiles(settings, state.profiles, nextIdx);
+                } finally {
+                    syncingAi = false;
+                }
+                refreshAiRows();
+            }
+        });
+        aiProfileNameRow.connect('notify::text', commitActiveProfileFields);
+        aiUrlRow.connect('notify::text', commitActiveProfileFields);
+        aiModelRow.connect('notify::text', commitActiveProfileFields);
+        aiKeyRow.connect('notify::text', commitActiveProfileFields);
+        onSetting('changed::ai-profiles', () => { if (!syncingAi) refreshAiRows(); });
+        onSetting('changed::ai-active-profile', () => { if (!syncingAi) refreshAiRows(); });
+
         const aiTestRow = new Adw.ActionRow({
             name: 'snapin-ai-test',
             title: tr('Connection'),
@@ -313,12 +415,157 @@ export default class SnapinPreferences extends ExtensionPreferences {
             aiProbe = undefined;
         });
         aiTestRow.add_suffix(aiTestBtn);
+
+        const customPresetsExpander = new Adw.ExpanderRow({
+            name: 'snapin-ai-presets',
+            title: tr('Custom Prompt Presets'),
+            subtitle: tr('Add up to 4 custom AI instructions for OCR review.'),
+        });
+        const presetLabelRow = new Adw.EntryRow({
+            name: 'snapin-ai-preset-label',
+            title: tr('Preset Label'),
+        });
+        const presetPromptRow = new Adw.EntryRow({
+            name: 'snapin-ai-preset-prompt',
+            title: tr('Instruction Prompt'),
+        });
+        const addPresetRow = new Adw.ActionRow({
+            title: tr('Add Custom Preset'),
+        });
+        const addPresetBtn = new Gtk.Button({
+            label: tr('Add'),
+            valign: Gtk.Align.CENTER,
+            css_classes: ['suggested-action'],
+        });
+        addPresetRow.add_suffix(addPresetBtn);
+        customPresetsExpander.add_row(presetLabelRow);
+        customPresetsExpander.add_row(presetPromptRow);
+        customPresetsExpander.add_row(addPresetRow);
+
+        const renderedPresetRows: Adw.ActionRow[] = [];
+        const refreshCustomPresets = () => {
+            for (const row of renderedPresetRows.splice(0)) {
+                customPresetsExpander.remove(row);
+            }
+            const presets = readAiSettings(settings).customPresets;
+            addPresetBtn.sensitive = presets.length < AI_MAX_CUSTOM_PRESETS;
+            for (const preset of presets) {
+                const row = new Adw.ActionRow({
+                    title: preset.label,
+                    subtitle: preset.prompt,
+                });
+                const delBtn = new Gtk.Button({
+                    icon_name: 'user-trash-symbolic',
+                    tooltip_text: tr('Delete'),
+                    valign: Gtk.Align.CENTER,
+                    css_classes: ['flat'],
+                });
+                delBtn.connect('clicked', () => {
+                    const next = readAiSettings(settings).customPresets.filter(p => p.id !== preset.id);
+                    saveAiCustomPresets(settings, next);
+                });
+                row.add_suffix(delBtn);
+                customPresetsExpander.add_row(row);
+                renderedPresetRows.push(row);
+            }
+        };
+        addPresetBtn.connect('clicked', () => {
+            const label = presetLabelRow.text.trim();
+            const prompt = presetPromptRow.text.trim();
+            if (!label || !prompt) return;
+            const current = readAiSettings(settings).customPresets;
+            if (current.length >= AI_MAX_CUSTOM_PRESETS) return;
+            const next: AiCustomPreset[] = [
+                ...current,
+                {id: `p${Date.now().toString(36)}`, label, prompt},
+            ];
+            saveAiCustomPresets(settings, next);
+            presetLabelRow.text = '';
+            presetPromptRow.text = '';
+        });
+        onSetting('changed::ai-custom-presets', refreshCustomPresets);
+        refreshCustomPresets();
+
         aiGroup.add(aiEnableRow);
+        aiGroup.add(aiProfileRow);
+        aiGroup.add(aiProfileNameRow);
         aiGroup.add(aiUrlRow);
         aiGroup.add(aiModelRow);
         aiGroup.add(aiKeyRow);
         aiGroup.add(aiTestRow);
+        aiGroup.add(customPresetsExpander);
         capturePage.add(aiGroup);
+
+        const exportGroup = new Adw.PreferencesGroup({
+            title: tr('Export and Saving'),
+            description: tr('Files are only written when you confirm Save As.'),
+        });
+        const formatLabels: Record<ExportFormat, string> = {
+            png: tr('PNG Image'),
+            jpeg: tr('JPEG Image'),
+            webp: tr('WebP Image'),
+        };
+        const formatRow = new Adw.ComboRow({
+            name: 'snapin-export-format',
+            title: tr('Default Export Format'),
+            model: Gtk.StringList.new(EXPORT_FORMATS.map(f => formatLabels[f])),
+        });
+        const syncFormatRow = () => {
+            const cur = normalizeExportFormat(settings.get_string('export-format'));
+            const idx = EXPORT_FORMATS.indexOf(cur);
+            formatRow.selected = idx >= 0 ? idx : 0;
+        };
+        syncFormatRow();
+        formatRow.connect('notify::selected', () => {
+            const next = EXPORT_FORMATS[formatRow.selected] ?? 'png';
+            if (settings.get_string('export-format') !== next) settings.set_string('export-format', next);
+        });
+        onSetting('changed::export-format', syncFormatRow);
+        exportGroup.add(formatRow);
+
+        const templateRow = new Adw.EntryRow({
+            name: 'snapin-filename-template',
+            title: tr('Filename Template'),
+        });
+        settings.bind('filename-template', templateRow, 'text', Gio.SettingsBindFlags.DEFAULT);
+        const previewRow = new Adw.ActionRow({
+            name: 'snapin-filename-preview',
+            title: tr('Filename Preview'),
+        });
+        const syncFilenamePreview = () => {
+            const fmt = normalizeExportFormat(settings.get_string('export-format'));
+            const tpl = settings.get_string('filename-template');
+            const sample = formatExportFilename(tpl, {width: 1920, height: 1080, format: fmt});
+            previewRow.subtitle = `${sample}   ({date} {time} {w} {h})`;
+        };
+        syncFilenamePreview();
+        onSetting('changed::filename-template', syncFilenamePreview);
+        onSetting('changed::export-format', syncFilenamePreview);
+        exportGroup.add(templateRow);
+        exportGroup.add(previewRow);
+
+        const saveDirRow = new Adw.EntryRow({
+            title: tr('Default Save Directory'),
+        });
+        settings.bind('save-directory', saveDirRow, 'text', Gio.SettingsBindFlags.DEFAULT);
+        exportGroup.add(saveDirRow);
+
+        const copyPathRow = new Adw.SwitchRow({
+            name: 'snapin-save-copy-path',
+            title: tr('Copy File Path After Saving'),
+            subtitle: tr('Copy the saved file path to the clipboard when Save As succeeds.'),
+        });
+        settings.bind('save-copy-path', copyPathRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        exportGroup.add(copyPathRow);
+
+        const openFolderRow = new Adw.SwitchRow({
+            name: 'snapin-save-notify-folder',
+            title: tr('Show "Open Folder" Notification'),
+            subtitle: tr('Show a notification button to open the containing folder after saving.'),
+        });
+        settings.bind('save-notify-open-folder', openFolderRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        exportGroup.add(openFolderRow);
+        capturePage.add(exportGroup);
 
         const captureGroup = new Adw.PreferencesGroup({
             title: tr('Capture and Annotations'),
@@ -351,12 +598,6 @@ export default class SnapinPreferences extends ExtensionPreferences {
         });
         settings.bind('default-mosaic-block', mosaicRow, 'value', Gio.SettingsBindFlags.DEFAULT);
         captureGroup.add(mosaicRow);
-
-        const saveDirRow = new Adw.EntryRow({
-            title: tr('Default Save Directory'),
-        });
-        settings.bind('save-directory', saveDirRow, 'text', Gio.SettingsBindFlags.DEFAULT);
-        captureGroup.add(saveDirRow);
 
         capturePage.add(captureGroup);
         window.add(capturePage);

@@ -61,9 +61,9 @@ export function languageLabel(language: OcrLanguage, tr: Translator): string {
 }
 
 export type OcrResult =
-    | {status: 'ok'; text: string}
+    | {status: 'ok'; text: string; packs?: OcrLanguage[]}
     | {status: 'languages'; packs: OcrLanguage[]}
-    | {status: 'missing' | 'timeout' | 'empty' | 'large' | 'failed'};
+    | {status: 'missing' | 'timeout' | 'empty' | 'large' | 'failed'; packs?: OcrLanguage[]};
 
 export function languages(report: string): ConcreteOcrLanguage[] {
     const names = new Set(report.split(/\s+/));
@@ -139,6 +139,14 @@ export function visibleOcrOptions(packs: readonly OcrLanguage[], selected: OcrLa
     }
     if (selected !== 'auto' && !options.includes(selected)) options.push(selected);
     return options;
+}
+
+export function ocrQuickSwitchOptions(packs: readonly OcrLanguage[], selected: OcrLanguage, limit = 5): OcrLanguage[] {
+    const all = visibleOcrOptions(packs, selected);
+    if (all.length <= limit) return all;
+    const picked = all.slice(0, limit);
+    if (!picked.includes(selected)) picked[picked.length - 1] = selected;
+    return picked;
 }
 
 export function availableLanguagesLabel(packs: readonly OcrLanguage[], tr: Translator): string {

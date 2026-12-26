@@ -7,5 +7,6 @@ src/platform/panel.ts
 src/prefs.ts
 src/scroll/session.ts
 src/selection/ocr-panel.ts
+src/selection/qr-panel.ts
 src/selection/toolbar.ts
 src/selection/view.ts

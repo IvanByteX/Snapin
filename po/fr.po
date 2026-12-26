@@ -583,3 +583,132 @@ msgstr "Auteur"
 
 msgid "GitHub"
 msgstr "Dépôt GitHub"
+
+msgid "AI Code / Table"
+msgstr "IA Code / Tableau"
+
+msgid "AI Translate"
+msgstr "IA Traduire"
+
+msgid "AI thinking… (%1 chars)"
+msgstr "L’IA réfléchit… (%1 car.)"
+
+msgid "Active Profile"
+msgstr "Profil actif"
+
+msgid "Add"
+msgstr "Ajouter"
+
+msgid "Add Custom Preset"
+msgstr "Ajouter un préréglage"
+
+msgid "Add up to 4 custom AI instructions for OCR review."
+msgstr "Ajoutez jusqu’à 4 instructions IA personnalisées pour la révision OCR."
+
+msgid "Copy All"
+msgstr "Tout copier"
+
+msgid "Copy File Path After Saving"
+msgstr "Copier le chemin du fichier après enregistrement"
+
+msgid "Copy the saved file path to the clipboard when Save As succeeds."
+msgstr "Copie le chemin du fichier enregistré dans le presse-papiers après succès."
+
+msgid "Could not scan this image."
+msgstr "Impossible d’analyser cette image."
+
+msgid "Custom Prompt Presets"
+msgstr "Préréglages d’instructions personnalisés"
+
+msgid "Dashed Arrow"
+msgstr "Flèche pointillée"
+
+msgid "Default Export Format"
+msgstr "Format d’export par défaut"
+
+msgid "Double Arrow"
+msgstr "Double flèche"
+
+msgid "Export and Saving"
+msgstr "Export et enregistrement"
+
+msgid "Filename Preview"
+msgstr "Aperçu du nom de fichier"
+
+msgid "Filename Template"
+msgstr "Modèle de nom de fichier"
+
+msgid "Files are only written when you confirm Save As."
+msgstr "Les fichiers ne sont écrits qu’après confirmation de « Enregistrer sous »."
+
+msgid "Found %1 code(s)"
+msgstr "%1 code(s) détecté(s)"
+
+msgid "Instruction Prompt"
+msgstr "Instruction"
+
+msgid "JPEG Image"
+msgstr "Image JPEG"
+
+msgid "No QR code or barcode found in this area."
+msgstr "Aucun code QR ou code-barres détecté dans cette zone."
+
+msgid "Open Folder"
+msgstr "Ouvrir le dossier"
+
+msgid "Organizing with AI… (%1 chars)"
+msgstr "Organisation avec l’IA… (%1 car.)"
+
+msgid "Plain text only — links are never opened automatically."
+msgstr "Texte brut uniquement — les liens ne sont jamais ouverts automatiquement."
+
+msgid "Preset Label"
+msgstr "Nom du préréglage"
+
+msgid "Profile %1"
+msgstr "Profil %1"
+
+msgid "Profile Name"
+msgstr "Nom du profil"
+
+msgid "Profile · %1"
+msgstr "Profil · %1"
+
+msgid "QR / Barcode"
+msgstr "QR / Code-barres"
+
+msgid "Recent Style"
+msgstr "Style récent"
+
+msgid "Saved · %1"
+msgstr "Enregistré · %1"
+
+msgid "Scan QR / Barcode"
+msgstr "Scanner QR / Code-barres"
+
+msgid "Scan timed out. Try a smaller selection."
+msgstr "Délai d’analyse dépassé. Essayez une sélection plus petite."
+
+msgid "Scanning locally…"
+msgstr "Analyse locale en cours…"
+
+msgid "Selected image format is not supported on this system."
+msgstr "Le format d’image sélectionné n’est pas pris en charge sur ce système."
+
+msgid "Show \"Open Folder\" Notification"
+msgstr "Afficher la notification « Ouvrir le dossier »"
+
+msgid "Show a notification button to open the containing folder after saving."
+msgstr "Affiche une notification avec un bouton pour ouvrir le dossier après enregistrement."
+
+msgid "Solid Arrow"
+msgstr "Flèche pleine"
+
+msgid "Spotlight"
+msgstr "Projecteur"
+
+msgid "Step Note"
+msgstr "Note d’étape"
+
+msgid "WebP Image"
+msgstr "Image WebP"

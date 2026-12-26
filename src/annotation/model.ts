@@ -8,11 +8,21 @@ export type ToolKind =
     | 'arrow'
     | 'pen'
     | 'highlighter'
+    | 'spotlight'
     | 'step'
     | 'text'
     | 'mosaic'
     | 'redact'
     | 'picker';
+
+export type ArrowStyle = 'solid' | 'dashed' | 'double';
+export const ARROW_STYLES: readonly ArrowStyle[] = ['solid', 'dashed', 'double'] as const;
+
+export interface StylePreset {
+    color: string;
+    strokeWidth: number;
+}
+export const MAX_RECENT_STYLES = 3;
 
 export const PALETTE = [
     '#ff3b30',
@@ -60,6 +70,7 @@ export interface ArrowAnnotation {
     y2: number;
     color: string;
     strokeWidth: number;
+    style?: ArrowStyle;
 }
 
 export interface PenAnnotation {
@@ -86,6 +97,17 @@ export interface StepAnnotation {
     number: number;
     radius: number;
     color: string;
+    note?: string;
+}
+
+export interface SpotlightAnnotation {
+    id: number;
+    type: 'spotlight';
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    dimOpacity?: number;
 }
 
 export interface TextAnnotation {
@@ -124,6 +146,7 @@ export type Annotation =
     | ArrowAnnotation
     | PenAnnotation
     | HighlighterAnnotation
+    | SpotlightAnnotation
     | StepAnnotation
     | TextAnnotation
     | MosaicAnnotation
@@ -282,6 +305,61 @@ export function arrowHead(
     };
 }
 
+export function recordRecentStyle(
+    recent: readonly StylePreset[],
+    next: StylePreset,
+    limit = MAX_RECENT_STYLES,
+): StylePreset[] {
+    const color = next.color.toLowerCase();
+    const strokeWidth = clamp(Math.round(next.strokeWidth), 1, 16);
+    if (!/^#[0-9a-f]{6}$/.test(color)) return recent.slice(0, limit);
+    const filtered = recent.filter(item => !(item.color.toLowerCase() === color && item.strokeWidth === strokeWidth));
+    return [{color, strokeWidth}, ...filtered].slice(0, limit);
+}
+
+export function parseRecentStyles(raw: string, limit = MAX_RECENT_STYLES): StylePreset[] {
+    if (!raw.trim()) return [];
+    try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        const out: StylePreset[] = [];
+        for (const item of parsed) {
+            if (out.length >= limit) break;
+            if (!item || typeof item !== 'object') continue;
+            const rec = item as {color?: unknown; strokeWidth?: unknown};
+            const color = typeof rec.color === 'string' ? rec.color.trim().toLowerCase() : '';
+            const strokeWidth = typeof rec.strokeWidth === 'number' && Number.isFinite(rec.strokeWidth)
+                ? clamp(Math.round(rec.strokeWidth), 1, 16)
+                : 0;
+            if (!/^#[0-9a-f]{6}$/.test(color) || !strokeWidth) continue;
+            if (!out.some(p => p.color === color && p.strokeWidth === strokeWidth)) out.push({color, strokeWidth});
+        }
+        return out;
+    } catch {
+        return [];
+    }
+}
+
+export function serializeRecentStyles(list: readonly StylePreset[]): string {
+    return JSON.stringify(list.slice(0, MAX_RECENT_STYLES));
+}
+
+export function stepCalloutRect(ann: StepAnnotation): Rect | null {
+    const text = ann.note?.trim();
+    if (!text) return null;
+    const fontSize = Math.max(12, Math.round(ann.radius * 0.92));
+    let units = 0;
+    for (const ch of text) units += ch.charCodeAt(0) > 0xff ? 1 : 0.62;
+    const width = Math.max(36, Math.ceil(units * fontSize * 1.02) + 18);
+    const height = Math.max(ann.radius * 2 - 2, Math.ceil(fontSize * 1.6) + 6);
+    return {
+        x: Math.round(ann.x + ann.radius + 6),
+        y: Math.round(ann.y - height / 2),
+        width,
+        height,
+    };
+}
+
 export function estimateTextBounds(ann: TextAnnotation): Rect {
     const lines = ann.text.split('\n');
     let maxUnits = 1;
@@ -301,14 +379,21 @@ export function annotationBounds(ann: Annotation): Rect {
         case 'ellipse':
         case 'mosaic':
         case 'redact':
+        case 'spotlight':
             return {x: ann.x, y: ann.y, width: ann.width, height: ann.height};
-        case 'step':
-            return {
-                x: ann.x - ann.radius,
-                y: ann.y - ann.radius,
-                width: ann.radius * 2,
-                height: ann.radius * 2,
-            };
+        case 'step': {
+            const left = ann.x - ann.radius;
+            const top = ann.y - ann.radius;
+            const right = ann.x + ann.radius;
+            const bottom = ann.y + ann.radius;
+            const pill = stepCalloutRect(ann);
+            if (!pill) return {x: left, y: top, width: ann.radius * 2, height: ann.radius * 2};
+            const x0 = Math.min(left, pill.x);
+            const y0 = Math.min(top, pill.y);
+            const x1 = Math.max(right, pill.x + pill.width);
+            const y1 = Math.max(bottom, pill.y + pill.height);
+            return {x: x0, y: y0, width: x1 - x0, height: y1 - y0};
+        }
         case 'arrow': {
             const x = Math.min(ann.x1, ann.x2);
             const y = Math.min(ann.y1, ann.y2);
@@ -378,10 +463,20 @@ export function hitTestAnnotation(ann: Annotation, p: Point, tolerance = 8): boo
             const nyIn = (p.y - cy) / iry;
             return nxIn * nxIn + nyIn * nyIn >= 1;
         }
-        case 'step':
-            return Math.hypot(p.x - ann.x, p.y - ann.y) <= ann.radius + 4;
+        case 'step': {
+            if (Math.hypot(p.x - ann.x, p.y - ann.y) <= ann.radius + 4) return true;
+            const pill = stepCalloutRect(ann);
+            return Boolean(
+                pill &&
+                    p.x >= pill.x - 3 &&
+                    p.x <= pill.x + pill.width + 3 &&
+                    p.y >= pill.y - 3 &&
+                    p.y <= pill.y + pill.height + 3,
+            );
+        }
         case 'mosaic':
         case 'redact':
+        case 'spotlight':
             return (
                 p.x >= ann.x - 2 &&
                 p.x <= ann.x + ann.width + 2 &&
@@ -434,6 +529,7 @@ export function moveAnnotation(ann: Annotation, dx: number, dy: number, bounds?:
         case 'ellipse':
         case 'mosaic':
         case 'redact':
+        case 'spotlight':
         case 'text':
         case 'step':
             return {...ann, x: ann.x + clampedDx, y: ann.y + clampedDy};
@@ -455,7 +551,7 @@ export function moveAnnotation(ann: Annotation, dx: number, dy: number, bounds?:
 }
 
 export function recolorAnnotation(ann: Annotation, color: string): Annotation {
-    if (ann.type === 'mosaic') return ann;
+    if (ann.type === 'mosaic' || ann.type === 'spotlight') return ann;
     return {...ann, color};
 }
 
@@ -474,7 +570,13 @@ export function annotationHandles(ann: Annotation): AnnotationHandle[] {
             {id: 'end', x: ann.x2, y: ann.y2},
         ];
     }
-    if (ann.type === 'rect' || ann.type === 'ellipse' || ann.type === 'mosaic' || ann.type === 'redact') {
+    if (
+        ann.type === 'rect' ||
+        ann.type === 'ellipse' ||
+        ann.type === 'mosaic' ||
+        ann.type === 'redact' ||
+        ann.type === 'spotlight'
+    ) {
         return [
             {id: 'nw', x: ann.x, y: ann.y},
             {id: 'ne', x: ann.x + ann.width, y: ann.y},
@@ -505,7 +607,13 @@ export function resizeAnnotationHandle(
         if (handle === 'end') return {...ann, x2: tx, y2: ty};
         return ann;
     }
-    if (ann.type === 'rect' || ann.type === 'ellipse' || ann.type === 'mosaic' || ann.type === 'redact') {
+    if (
+        ann.type === 'rect' ||
+        ann.type === 'ellipse' ||
+        ann.type === 'mosaic' ||
+        ann.type === 'redact' ||
+        ann.type === 'spotlight'
+    ) {
         const left = ann.x;
         const right = ann.x + ann.width;
         const top = ann.y;

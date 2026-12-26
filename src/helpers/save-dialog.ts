@@ -1,13 +1,21 @@
+import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
 import System from 'system';
+import {
+    normalizeExportFormat,
+    resolveExportFormatFromPath,
+    type ExportFormat,
+} from '../export/model.js';
 import {readStdinBytes, writeStdoutText} from './stdio.js';
 
 interface SaveDialogSpec {
     title: string;
     defaultName: string;
     filterName: string;
+    format?: ExportFormat;
+    filterNames?: {png: string; jpeg: string; webp: string};
     initialFolder?: string;
 }
 
@@ -19,6 +27,74 @@ async function readPayload(): Promise<{spec: SaveDialogSpec; pngBytes: Uint8Arra
     const jsonStr = new TextDecoder().decode(buf.subarray(4, 4 + jsonLen));
     const spec = JSON.parse(jsonStr) as SaveDialogSpec;
     return {spec, pngBytes: buf.subarray(4 + jsonLen)};
+}
+
+function isFormatWritable(format: ExportFormat): boolean {
+    if (format === 'png') return true;
+    try {
+        return GdkPixbuf.Pixbuf.get_formats().some(
+            f => f.get_name() === format && f.is_writable(),
+        );
+    } catch {
+        return false;
+    }
+}
+
+function transcodePng(pngBytes: Uint8Array, format: ExportFormat): GLib.Bytes | null {
+    if (format === 'png') return GLib.Bytes.new(pngBytes);
+    if (!isFormatWritable(format)) return null;
+    const loader = GdkPixbuf.PixbufLoader.new_with_mime_type('image/png');
+    let closed = false;
+    try {
+        for (let offset = 0; offset < pngBytes.length; offset += 65536) {
+            loader.write(pngBytes.subarray(offset, Math.min(offset + 65536, pngBytes.length)));
+        }
+        loader.close();
+        closed = true;
+        const decoded = loader.get_pixbuf();
+        if (!decoded) return null;
+        let outPixbuf = decoded;
+        if (format === 'jpeg' && decoded.get_has_alpha()) {
+            // Flatten alpha against white so transparent monitor gaps never encode as black/garbage in JPEG.
+            const bg = GdkPixbuf.Pixbuf.new(
+                GdkPixbuf.Colorspace.RGB,
+                false,
+                8,
+                decoded.width,
+                decoded.height,
+            );
+            bg.fill(0xffffffff);
+            decoded.composite(
+                bg,
+                0,
+                0,
+                decoded.width,
+                decoded.height,
+                0,
+                0,
+                1,
+                1,
+                GdkPixbuf.InterpType.NEAREST,
+                255,
+            );
+            outPixbuf = bg;
+        }
+        const stream = Gio.MemoryOutputStream.new_resizable();
+        const quality = format === 'jpeg' ? '92' : '90';
+        outPixbuf.save_to_streamv(stream, format, ['quality'], [quality], null);
+        stream.close(null);
+        return stream.steal_as_bytes();
+    } catch {
+        return null;
+    } finally {
+        if (!closed) {
+            try {
+                loader.close();
+            } catch {
+                // Ignore cleanup close error.
+            }
+        }
+    }
 }
 
 const {spec, pngBytes} = await readPayload();
@@ -37,20 +113,34 @@ const win = new Gtk.Window({
 });
 win.present();
 
+const defaultFormat = normalizeExportFormat(spec.format ?? 'png');
 const dialog = new Gtk.FileDialog({
     title: spec.title,
     initial_name: spec.defaultName,
     modal: true,
 });
 
-const filter = new Gtk.FileFilter();
-filter.set_name(spec.filterName);
-filter.add_mime_type('image/png');
-filter.add_pattern('*.png');
+const mkFilter = (name: string, mime: string, patterns: string[]) => {
+    const f = new Gtk.FileFilter();
+    f.set_name(name);
+    f.add_mime_type(mime);
+    for (const p of patterns) f.add_pattern(p);
+    return f;
+};
+const pngFilter = mkFilter(spec.filterNames?.png ?? spec.filterName, 'image/png', ['*.png']);
+const jpegFilter = mkFilter(spec.filterNames?.jpeg ?? 'JPEG Image', 'image/jpeg', ['*.jpg', '*.jpeg']);
+const webpFilter = mkFilter(spec.filterNames?.webp ?? 'WebP Image', 'image/webp', ['*.webp']);
+
 const filters = Gio.ListStore.new(Gtk.FileFilter.$gtype);
-filters.append(filter);
+const orderedFilters =
+    defaultFormat === 'jpeg'
+        ? [jpegFilter, pngFilter, webpFilter]
+        : defaultFormat === 'webp'
+          ? [webpFilter, pngFilter, jpegFilter]
+          : [pngFilter, jpegFilter, webpFilter];
+for (const f of orderedFilters) filters.append(f);
 dialog.set_filters(filters);
-dialog.set_default_filter(filter);
+dialog.set_default_filter(orderedFilters[0]);
 
 if (spec.initialFolder) {
     const dir = Gio.File.new_for_path(spec.initialFolder);
@@ -75,7 +165,15 @@ dialog.save(win, null, (_, res) => {
         return;
     }
     const targetFile = file;
-    const bytes = GLib.Bytes.new(pngBytes);
+    const chosenPath = targetFile.get_path() ?? spec.defaultName;
+    const targetFormat = resolveExportFormatFromPath(chosenPath, defaultFormat);
+    const bytes = transcodePng(pngBytes, targetFormat);
+    if (!bytes) {
+        exitCode = 11;
+        win.close();
+        loop.quit();
+        return;
+    }
     targetFile.replace_contents_bytes_async(
         bytes,
         null,

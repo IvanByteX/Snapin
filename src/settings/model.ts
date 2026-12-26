@@ -17,6 +17,14 @@ export const SNAPIN_SETTING_KEYS = [
     'ai-base-url',
     'ai-model',
     'ai-api-key',
+    'ai-profiles',
+    'ai-active-profile',
+    'ai-custom-presets',
+    'recent-styles',
+    'export-format',
+    'filename-template',
+    'save-copy-path',
+    'save-notify-open-folder',
 ] as const;
 
 export type ShortcutSettingKey =

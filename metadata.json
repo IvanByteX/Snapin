@@ -9,8 +9,8 @@
     "49",
     "50"
   ],
-  "version": 27,
-  "version-name": "1.2.1",
+  "version": 28,
+  "version-name": "1.3.0",
   "settings-schema": "org.gnome.shell.extensions.snapin",
   "gettext-domain": "snapin",
   "url": "https://github.com/IvanByteX/Snapin"
