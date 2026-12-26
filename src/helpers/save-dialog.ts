@@ -1,8 +1,8 @@
 import Gio from 'gi://Gio';
-import GioUnix from 'gi://GioUnix';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
 import System from 'system';
+import {readStdinBytes, writeStdoutText} from './stdio.js';
 
 interface SaveDialogSpec {
     title: string;
@@ -11,12 +11,8 @@ interface SaveDialogSpec {
     initialFolder?: string;
 }
 
-function readPayload(): {spec: SaveDialogSpec; pngBytes: Uint8Array} {
-    const stdin = new GioUnix.InputStream({fd: 0, close_fd: false});
-    const mem = Gio.MemoryOutputStream.new_resizable();
-    mem.splice(stdin, Gio.OutputStreamSpliceFlags.NONE, null);
-    mem.close(null);
-    const buf = mem.steal_as_bytes().get_data() ?? new Uint8Array(0);
+async function readPayload(): Promise<{spec: SaveDialogSpec; pngBytes: Uint8Array}> {
+    const buf = await readStdinBytes();
     if (buf.length < 4) throw Error('Invalid save payload');
     const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     const jsonLen = view.getUint32(0, false);
@@ -25,14 +21,7 @@ function readPayload(): {spec: SaveDialogSpec; pngBytes: Uint8Array} {
     return {spec, pngBytes: buf.subarray(4 + jsonLen)};
 }
 
-function writeStdout(text: string): void {
-    const stdout = new GioUnix.OutputStream({fd: 1, close_fd: false});
-    const encoded = new TextEncoder().encode(text);
-    if (encoded.length > 0) stdout.write_all(encoded, null);
-    stdout.flush(null);
-}
-
-const {spec, pngBytes} = readPayload();
+const {spec, pngBytes} = await readPayload();
 Gtk.init();
 
 const loop = new GLib.MainLoop(null, false);
@@ -108,5 +97,5 @@ dialog.save(win, null, (_, res) => {
 });
 
 loop.run();
-if (exitCode === 0 && savedPath) writeStdout(savedPath);
+if (exitCode === 0 && savedPath) await writeStdoutText(savedPath);
 System.exit(exitCode);

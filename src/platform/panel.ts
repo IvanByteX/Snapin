@@ -19,6 +19,7 @@ export interface PanelClipItem {
 
 export interface PanelClipboard {
     readonly items: readonly PanelClipItem[];
+    openPanel(): void;
     copy(id: number): void;
     pin(id: number): void;
     remove(id: number): void;
@@ -32,6 +33,7 @@ export function createPanel(
     clips: PanelClipboard,
     shortcut: (key: ShortcutSettingKey) => string,
     capture: () => void,
+    captureDelayed: (seconds: number) => void,
     preferences: () => void,
 ) {
     const button = new PanelMenu.Button(0.5, 'Snapin');
@@ -67,6 +69,8 @@ export function createPanel(
     }
     menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem('Snapin'));
     const shot = item(capture, 'shortcut-capture');
+    const delay3 = item(() => captureDelayed(3));
+    const delay5 = item(() => captureDelayed(5));
     const pin = item(() => void pins.pinFromClipboard(), 'shortcut-pin');
     const history = new PopupMenu.PopupSubMenuMenuItem('');
     const historyHint = new St.Label({
@@ -76,6 +80,7 @@ export function createPanel(
     history.insert_child_at_index(historyHint, Math.max(0, history.get_n_children() - 1));
     menu.addMenuItem(history);
     const toggle = item(() => pins.toggleAll(), 'shortcut-toggle-pins');
+    const arrange = item(() => pins.arrangeVisiblePins());
     const restore = item(() => pins.restoreAllClickThrough(), 'shortcut-restore-clickthrough');
     menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
     const prefs = item(preferences);
@@ -87,6 +92,13 @@ export function createPanel(
             : tr('Screenshot Clipboard');
         historyHint.text = formatAcceleratorLabel(shortcut('shortcut-clipboard'));
         history.menu.removeAll();
+        const openPanelItem = new PopupMenu.PopupMenuItem(tr('Open Panel'));
+        openPanelItem.connect('activate', () => {
+            menu.close(0);
+            clips.openPanel();
+        });
+        history.menu.addMenuItem(openPanelItem);
+        history.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         if (!list.length) {
             const empty = new PopupMenu.PopupMenuItem(tr('No screenshots yet'), {reactive: false});
             empty.setSensitive(false);
@@ -165,10 +177,14 @@ export function createPanel(
     function refresh() {
         const tr = translate();
         shot.update(tr('Capture'));
+        delay3.update(tr('Capture in %1 s').replace('%1', '3'));
+        delay5.update(tr('Capture in %1 s').replace('%1', '5'));
         pin.update(tr('Pin to Screen'));
         refreshHistory(tr);
         toggle.update(pins.anyShown ? tr('Hide All Pins') : tr('Show All Pins'));
         toggle.row.setSensitive(pins.count > 0);
+        arrange.update(tr('Arrange Side-by-Side'));
+        arrange.row.visible = pins.visibleCount >= 2;
         restore.update(tr('Restore Click-Through Pins'));
         restore.row.visible = pins.clickThroughCount > 0;
         prefs.update(tr('Preferences'));

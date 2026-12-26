@@ -5,12 +5,16 @@ import {clamp, type Rect} from '../capture/geometry.js';
 import Pango from 'gi://Pango';
 import type {Translator} from '../i18n/index.js';
 import {showCandidates} from '../platform/candidates.js';
+import {getScrollVAdjustment, setScrollViewChild} from '../platform/compat.js';
+import {hasPreedit} from '../platform/gnome50.js';
 import {fallbackLanguage, languageLabel, placeResult, resultMonitor, type OcrLanguage, type OcrResult} from '../ocr/model.js';
 import {formatMarkdown, formatParagraphs} from '../ocr/format.js';
+import type {AiResult} from '../ocr/ai.js';
 
 interface Actions {
     language: OcrLanguage;
     read: (language: OcrLanguage, job: Gio.Cancellable) => Promise<OcrResult>;
+    ai?: (mode: 'tidy' | 'markdown', text: string, job: Gio.Cancellable) => Promise<AiResult>;
     copy: (text: string) => void;
     close: () => void;
     pin: () => void;
@@ -58,9 +62,10 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     });
     const box = new St.BoxLayout({vertical: true});
     box.add_child(entry);
-    scroll.set_child(box);
+    setScrollViewChild(scroll, box);
 
     let job: Gio.Cancellable | undefined;
+    let aiJob: Gio.Cancellable | undefined;
     let language = actions.language;
     let alternative: OcrLanguage | undefined;
     let original = '';
@@ -75,15 +80,21 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
             style_class: 'snapin-ocr-button',
         });
         b.connect('clicked', () => {
-            if (!input.has_preedit()) action();
+            if (!hasPreedit(input)) action();
         });
         return b;
     };
-    const tools = row();
-    tools.name = 'snapin-ocr-tools';
-    tools.add_style_class_name('snapin-ocr-tools');
+    const tools = new St.BoxLayout({
+        name: 'snapin-ocr-tools',
+        vertical: true,
+        style_class: 'snapin-ocr-tools-wrap',
+    });
+    const localRow = row();
+    localRow.add_style_class_name('snapin-ocr-tools');
+    const aiRow = row();
+    aiRow.add_style_class_name('snapin-ocr-tools');
     const applyFormat = (transform: (text: string) => string) => {
-        if (job || pending || input.has_preedit()) return;
+        if (job || aiJob || pending || hasPreedit(input)) return;
         const current = entry.get_text();
         if (!current.trim()) return;
         const next = transform(current);
@@ -98,7 +109,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         input.grab_key_focus();
     };
     const undoFormat = () => {
-        if (job || pending || input.has_preedit() || !undoStack.length) return;
+        if (job || aiJob || pending || hasPreedit(input) || !undoStack.length) return;
         const prev = undoStack.pop()!;
         entry.set_text(prev);
         input.set_cursor_position(0);
@@ -108,15 +119,94 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         layout();
         input.grab_key_focus();
     };
+    const aiMessages = (result: Exclude<AiResult, {status: 'ok'}>): string => {
+        switch (result.status) {
+            case 'unconfigured':
+                return tr('Enable and configure AI in Preferences → Capture → AI Text Cleanup.');
+            case 'invalid_url':
+                return tr('Invalid AI API URL. Check Preferences → Capture.');
+            case 'too_large':
+                return tr('Text is too long for AI cleanup.');
+            case 'auth':
+                return tr('AI authentication failed. Check your API key.');
+            case 'timeout':
+                return tr('AI request timed out. Try again.');
+            case 'http_error':
+                return tr('AI request failed (HTTP %1).').replace('%1', String(result.code ?? ''));
+            case 'empty':
+                return tr('AI returned empty output.');
+            default:
+                return tr('AI request failed. Check the endpoint and model.');
+        }
+    };
+    const cancelAi = () => {
+        if (!aiJob) return;
+        aiJob.cancel();
+        aiJob = undefined;
+        entry.reactive = input.reactive = true;
+        info.text = languageLabel(language, tr);
+        updateTools();
+        updateCopy();
+        layout();
+        input.grab_key_focus();
+    };
+    const runAi = (mode: 'tidy' | 'markdown') => {
+        if (!actions.ai || job || aiJob || pending || hasPreedit(input)) return;
+        const current = entry.get_text();
+        if (!current.trim()) return;
+        const currentJob = (aiJob = new Gio.Cancellable());
+        entry.reactive = input.reactive = false;
+        root.grab_key_focus();
+        info.text = tr('Organizing with AI…');
+        updateTools();
+        updateCopy();
+        layout();
+        void actions
+            .ai(mode, current, currentJob)
+            .catch((): AiResult => ({status: 'failed'}))
+            .then(result => {
+                if (disposed || aiJob !== currentJob) return;
+                aiJob = undefined;
+                entry.reactive = input.reactive = true;
+                if (result.status === 'ok') {
+                    if (result.text !== current) {
+                        undoStack.push(current);
+                        entry.set_text(result.text);
+                        input.set_cursor_position(0);
+                        input.set_selection_bound(0);
+                    }
+                    info.text = mode === 'markdown' ? tr('AI Markdown') : tr('AI Tidy');
+                } else {
+                    info.text = aiMessages(result);
+                }
+                updateTools();
+                updateCopy();
+                layout();
+                input.grab_key_focus();
+            });
+    };
     const cleanBtn = button(tr('Clean Paragraphs'), () => applyFormat(formatParagraphs));
     const mdBtn = button(tr('Markdown'), () => applyFormat(formatMarkdown));
     const undoBtn = button(tr('Undo Format'), undoFormat);
+    const aiTidyBtn = button(tr('AI Tidy'), () => runAi('tidy'));
+    const aiMdBtn = button(tr('AI Markdown'), () => runAi('markdown'));
     for (const b of [cleanBtn, mdBtn, undoBtn]) {
         b.add_style_class_name('snapin-ocr-tool');
-        tools.add_child(b);
+        localRow.add_child(b);
     }
+    for (const b of [aiTidyBtn, aiMdBtn]) {
+        b.add_style_class_name('snapin-ocr-tool');
+        aiRow.add_child(b);
+    }
+    tools.add_child(localRow);
+    if (actions.ai) tools.add_child(aiRow);
     const updateTools = () => {
-        undoBtn.reactive = undoStack.length > 0;
+        const busy = Boolean(job || aiJob);
+        for (const b of [cleanBtn, mdBtn, aiTidyBtn, aiMdBtn]) {
+            b.reactive = !busy;
+            b.opacity = b.reactive ? 255 : 110;
+        }
+        undoBtn.reactive = !busy && undoStack.length > 0;
         undoBtn.opacity = undoBtn.reactive ? 255 : 110;
     };
     const back = button(tr('Back'), () => request(actions.close));
@@ -161,6 +251,8 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         disposed = true;
         job?.cancel();
         job = undefined;
+        aiJob?.cancel();
+        aiJob = undefined;
     });
 
     function layout() {
@@ -173,14 +265,18 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         panel.set_position(p.x, p.y);
     }
     function updateCopy() {
-        copy.reactive = !job && !!entry.get_text().trim();
+        copy.reactive = !job && !aiJob && !!entry.get_text().trim();
         copy.opacity = copy.reactive ? 255 : 110;
     }
     function commit() {
-        if (!job && !pending && !input.has_preedit() && entry.get_text().trim()) actions.copy(entry.get_text());
+        if (!job && !aiJob && !pending && !hasPreedit(input) && entry.get_text().trim()) actions.copy(entry.get_text());
     }
     function request(action: () => void) {
-        if (input.has_preedit()) return;
+        if (hasPreedit(input)) return;
+        if (aiJob) {
+            cancelAi();
+            return;
+        }
         if (entry.get_text() !== original) {
             pending = action;
             tools.hide();
@@ -259,7 +355,8 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     input.connect('cursor-changed', () => {
         if (!scroll.visible) return;
         const cursor = input.get_cursor_rect();
-        const adj = scroll.vadjustment;
+        const adj = getScrollVAdjustment(scroll);
+        if (!adj) return;
         const top = cursor.get_y(),
             end = top + cursor.get_height() + 22;
         if (top < adj.value) adj.value = top;
@@ -269,12 +366,13 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     function key(e: Clutter.Event) {
         const k = e.get_key_symbol();
         const enter = k === Clutter.KEY_Return || k === Clutter.KEY_KP_Enter;
-        if (input.has_preedit()) {
+        if (hasPreedit(input)) {
             if (k === Clutter.KEY_F3 || (enter && !hasCandidates())) return Clutter.EVENT_STOP;
             return Clutter.EVENT_PROPAGATE;
         }
         if (k === Clutter.KEY_Escape) {
-            if (pending) keepEditing();
+            if (aiJob) cancelAi();
+            else if (pending) keepEditing();
             else request(actions.close);
         } else if (
             k === Clutter.KEY_F3 &&

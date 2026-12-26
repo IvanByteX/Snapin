@@ -449,6 +449,75 @@ msgstr "繰り返し行が検出されました。通過してから再試行し
 msgid "Height limit reached. Copy or pin the result."
 msgstr "最大高さに達しました。コピーまたはピン留めしてください。"
 
+msgid "AI Text Cleanup"
+msgstr "AI テキスト整形"
+
+msgid "Optional. Runs only when you click an AI button in OCR review. Works with local Ollama or any OpenAI-compatible API."
+msgstr "オプション機能。OCR 確認画面で AI ボタンをクリックしたときのみ実行します。ローカル Ollama や OpenAI 互換 API に対応。"
+
+msgid "Enable AI Text Cleanup"
+msgstr "AI テキスト整形を有効にする"
+
+msgid "API Base URL"
+msgstr "API ベース URL"
+
+msgid "Model"
+msgstr "モデル名"
+
+msgid "API Key (optional for local AI)"
+msgstr "API キー（ローカル AI は空欄可）"
+
+msgid "Connection"
+msgstr "接続確認"
+
+msgid "Example: local Ollama or OpenAI-compatible /v1 endpoint"
+msgstr "例：ローカル Ollama または OpenAI 互換 /v1 エンドポイント"
+
+msgid "Test Connection"
+msgstr "接続テスト"
+
+msgid "Testing connection…"
+msgstr "接続をテスト中…"
+
+msgid "Connected · %1"
+msgstr "接続成功 · %1"
+
+msgid "Enter API Base URL and Model first."
+msgstr "先に API ベース URL とモデル名を入力してください。"
+
+msgid "Enable and configure AI in Preferences → Capture → AI Text Cleanup."
+msgstr "「設定 → キャプチャ → AI テキスト整形」で有効にして設定してください。"
+
+msgid "Invalid AI API URL. Check Preferences → Capture."
+msgstr "AI API URL が無効です。「設定 → キャプチャ」を確認してください。"
+
+msgid "Text is too long for AI cleanup."
+msgstr "テキストが長すぎるため AI 整形できません。"
+
+msgid "AI authentication failed. Check your API key."
+msgstr "AI 認証に失敗しました。API キーを確認してください。"
+
+msgid "AI request timed out. Try again."
+msgstr "AI リクエストがタイムアウトしました。再試行してください。"
+
+msgid "AI request failed (HTTP %1)."
+msgstr "AI リクエストに失敗しました (HTTP %1)。"
+
+msgid "AI returned empty output."
+msgstr "AI から空の応答が返されました。"
+
+msgid "AI request failed. Check the endpoint and model."
+msgstr "AI リクエストに失敗しました。エンドポイントとモデルを確認してください。"
+
+msgid "Organizing with AI…"
+msgstr "AI で整形中…"
+
+msgid "AI Tidy"
+msgstr "AI 整形"
+
+msgid "AI Markdown"
+msgstr "AI Markdown"
+
 msgid "Version"
 msgstr "バージョン"
 
@@ -457,3 +526,48 @@ msgstr "拡大"
 
 msgid "Zoom out"
 msgstr "縮小"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
+msgstr "1–8 コピー · Enter コピー · F3 ピン · E 編集 · O OCR · S 保存 · Del 削除 · Esc 閉じる"
+
+msgid "Add Frame"
+msgstr "フレーム追加"
+
+msgid "Annotate Image"
+msgstr "画像に注釈"
+
+msgid "Annotate Image   ·   Enter to copy   ·   F3 to pin   ·   Esc to cancel"
+msgstr "画像に注釈   ·   Enter でコピー   ·   F3 でピン留め   ·   Esc でキャンセル"
+
+msgid "Clear All"
+msgstr "すべて消去"
+
+msgid "Open Panel"
+msgstr "パネルを開く"
+
+msgid "Undid last frame · %1 frames · %2 px"
+msgstr "直前のフレームを取り消しました · %1 フレーム · %2 px"
+
+msgid "Undo Frame"
+msgstr "直前のフレームを戻す"
+
+msgid "Arrange Side-by-Side"
+msgstr "並べて整列"
+
+msgid "Flip Horizontal"
+msgstr "左右反転"
+
+msgid "Flip Vertical"
+msgstr "上下反転"
+
+msgid "Hide This Pin"
+msgstr "このピンを隠す"
+
+msgid "Rotate 90°"
+msgstr "90°回転"
+
+msgid "Capture in %1 s"
+msgstr "%1 秒後にキャプチャ"
+
+msgid "Capturing in %1 s"
+msgstr "%1 秒後に撮影"

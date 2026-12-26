@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.md) · [使用手册](docs/guides/zh-CN.md) · [版本记录](CHANGELOG.md)
 
-面向 GNOME Shell 50 和 Wayland 的截图、标注与贴图工具。
+面向 GNOME Shell 46–50（Ubuntu 24.04–26.04）和 Wayland 的截图、标注与贴图工具。
 
 **按 F1 框选，松开鼠标后按 F3。** 选区和标注一起置顶，原剪贴板内容保持不变。需要复制时按 Enter，需要保存 PNG 时按 Ctrl+S。
 
@@ -16,7 +16,7 @@ Snapin 在本地运行，按需读取剪贴板图片，主动保存时才写入�
 
 ## 从源码安装
 
-目标环境为 Ubuntu 26.04、GNOME Shell 50 和 Wayland。构建需要 Node.js 24、pnpm 12.31.0、Git、`glib-compile-schemas` 和 `zip`。后两项由 Ubuntu 的 `libglib2.0-bin` 和 `zip` 软件包提供。
+目标环境为 Ubuntu 24.04–26.04、GNOME Shell 46–50 和 Wayland（GNOME 50.1 已在隔离会话实测验证，GNOME 46–49 兼容层已通过单测覆盖）。构建需要 Node.js 24、pnpm 12.31.0、Git、`glib-compile-schemas` 和 `zip`。后两项由 Ubuntu 的 `libglib2.0-bin` 和 `zip` 软件包提供。
 
 ```bash
 git clone https://github.com/IvanByteX/Snapin.git
@@ -37,8 +37,8 @@ gnome-extensions info snapin@ivanbyte.local
 
 ## 当前进度
 
-- **1.1.0** 新增选区与贴图[离线文字提取](docs/guides/zh-CN.md#离线文字提取)及段落整理 / Markdown 输出、9 种界面语言与 21 项 OCR 语言选项、单击选窗与桌面空白处单击全屏（带 4 px 防抖）、重复上次选区（`R`）、[贴图二次标注](docs/guides/zh-CN.md#贴图二次标注)、内存级截图剪贴板（`Alt+F3`）、Wayland 手动滚动长截图原型（更多 → 滚动长截图）、深浅色与高对比度工具栏及贴图悬浮操作。OCR 依赖本机 Tesseract 5 与语言包。
-- 自动化测试已覆盖单元测试、隐私静态审计、打包升降级及隔离 GNOME Shell 50.1 Wayland 双屏会话；实体桌面复测清单见 [当前进度](docs/STATUS.md)，下一阶段规划见 [1.2 开发计划](docs/roadmap/v1.2/README.md)。
+- **1.2.0** 扩展支持 **GNOME Shell 46–50（Ubuntu 24.04–26.04）**，新增可选 **AI 文字整理**（本地 Ollama 或 OpenAI 兼容接口，`AI 整理` / `AI Markdown`）、`Alt+F3` 独立浮动**截图剪贴板卡片面板**（`1–8` 快速复制及贴图/标注/识字/保存）、**滚动长截图正式化**（自适应采样、手动补帧与回退上一帧、直进标注/保存）、**贴图工作台增强**（`Ctrl+S` 保存、`R` 90° 旋转、`H`/`V` 翻转、多贴图磁吸对齐与并排整理）、**实时马赛克预览 / 标注手柄重调 / `Tab` 多格式取色（HEX/RGB/HSL）**、**延时 3 s / 5 s 截图**，以及 60 样本 OCR 基准与故障注入护栏。
+- 自动化测试已覆盖 46 项单元与故障注入测试、60 样本 OCR 精度基准、隐私静态审计、打包升降级及隔离 GNOME Shell 50.1 Wayland 双屏会话；实体桌面与 Ubuntu 24.04 复测清单见 [当前进度](docs/STATUS.md)。
 
 [浅色工具栏](docs/testing/v1.1.0-alpha.2/toolbar-light.png) · [深色工具栏](docs/testing/v1.1.0-alpha.2/toolbar-dark.png) · [贴图编辑](docs/testing/v1.1.0-alpha.5/pin-edit-dark.png) · [文字提取](docs/testing/v1.1.0-alpha.2/ocr.png) · [当前进度](docs/STATUS.md) · [1.2 计划](docs/roadmap/v1.2/README.md)
 

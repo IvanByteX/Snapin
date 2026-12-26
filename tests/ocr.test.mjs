@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
+import {execFile} from 'node:child_process';
 import {
     availableLanguagesLabel,
     decodeResult,
@@ -11,6 +13,7 @@ import {
     resultMonitor,
 } from '../build/ocr/model.js';
 import {formatMarkdown, formatParagraphs} from '../build/ocr/format.js';
+import {buildChatEndpoint, buildChatPayload, extractChatContent, isAiConfigured} from '../build/ocr/ai.js';
 
 test('OCR requires exact language names and offers only installed options', () => {
     assert.deepEqual(languages('List of available languages (2):\neng\nchi_sim\n'), [
@@ -89,4 +92,92 @@ test('OCR paragraph cleanup fixes Chinese/English wraps and keeps code indentati
     assert.ok(md.includes('https://example.com/a/b') && !md.includes('[https://example.com/a/b]'));
     // Repeated Markdown formatting stays idempotent.
     assert.equal(formatMarkdown(md), md);
+});
+
+test('AI endpoint normalization, config validation and response extraction handle local and cloud providers', () => {
+    assert.equal(buildChatEndpoint('http://127.0.0.1:11434'), 'http://127.0.0.1:11434/v1/chat/completions');
+    assert.equal(buildChatEndpoint('http://127.0.0.1:11434/v1/'), 'http://127.0.0.1:11434/v1/chat/completions');
+    assert.equal(
+        buildChatEndpoint('https://dashscope.aliyuncs.com/compatible-mode/v1'),
+        'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+    );
+    assert.equal(
+        buildChatEndpoint('https://example.local/custom/chat/completions'),
+        'https://example.local/custom/chat/completions',
+    );
+    assert.equal(buildChatEndpoint('file:///etc/passwd'), null);
+    assert.equal(buildChatEndpoint(''), null);
+
+    assert.equal(isAiConfigured({enabled: true, baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b', apiKey: ''}), true);
+    assert.equal(isAiConfigured({enabled: false, baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b', apiKey: ''}), false);
+    assert.equal(isAiConfigured({enabled: true, baseUrl: 'http://127.0.0.1:11434/v1', model: '  ', apiKey: ''}), false);
+
+    assert.equal(
+        extractChatContent(JSON.stringify({choices: [{message: {content: '<think>plan</think>\n整理后的正文'}}]}), 'tidy'),
+        '整理后的正文',
+    );
+    assert.equal(
+        extractChatContent(
+            JSON.stringify({choices: [{message: {content: '```markdown\n| A | B |\n| --- | --- |\n| 1 | 2 |\n```'}}]}),
+            'markdown',
+        ),
+        '| A | B |\n| --- | --- |\n| 1 | 2 |',
+    );
+    assert.equal(buildChatPayload('qwen2.5', 'test', 'ping').max_tokens, 16);
+});
+
+test('ai-worker subprocess talks OpenAI chat completions over Soup 3.0 to a local loopback server', async () => {
+    let lastAuth = '';
+    let lastModel = '';
+    const server = http.createServer((req, res) => {
+        lastAuth = req.headers.authorization ?? '';
+        let body = '';
+        req.on('data', chunk => { body += chunk; });
+        req.on('end', () => {
+            const parsed = JSON.parse(body);
+            lastModel = parsed.model;
+            if (lastAuth === 'Bearer bad-key') {
+                res.writeHead(401, {'Content-Type': 'application/json'});
+                res.end(JSON.stringify({error: 'unauthorized'}));
+                return;
+            }
+            res.writeHead(200, {'Content-Type': 'application/json'});
+            res.end(JSON.stringify({choices: [{message: {content: '# 整理结果\n\n第一段完整文字。'}}]}));
+        });
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const {port} = server.address();
+    const runWorker = spec =>
+        new Promise((resolve, reject) => {
+            const child = execFile('gjs', ['-m', 'build/helpers/ai-worker.js'], (err, stdout) => {
+                if (err) reject(err);
+                else resolve(JSON.parse(stdout));
+            });
+            child.stdin.end(JSON.stringify(spec));
+        });
+    try {
+        const ok = await runWorker({
+            endpoint: `http://127.0.0.1:${port}/v1/chat/completions`,
+            model: 'local-test-model',
+            apiKey: 'secret-token',
+            mode: 'markdown',
+            text: '原 始 断 行\n文字',
+            timeoutMs: 5000,
+        });
+        assert.deepEqual(ok, {status: 'ok', text: '# 整理结果\n\n第一段完整文字。'});
+        assert.equal(lastAuth, 'Bearer secret-token');
+        assert.equal(lastModel, 'local-test-model');
+
+        const authErr = await runWorker({
+            endpoint: `http://127.0.0.1:${port}/v1/chat/completions`,
+            model: 'local-test-model',
+            apiKey: 'bad-key',
+            mode: 'tidy',
+            text: 'hello',
+            timeoutMs: 5000,
+        });
+        assert.deepEqual(authErr, {status: 'auth', code: 401});
+    } finally {
+        server.close();
+    }
 });

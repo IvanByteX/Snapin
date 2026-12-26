@@ -1,12 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {
+    getScrollVAdjustment,
+    isTextPreediting,
+    resolveEventActor,
+    setActorCursor,
+    setImageContentBytes,
+    setScrollViewChild,
+} from '../build/platform/compat.js';
 import {crop,mapAxis,validFrame} from '../build/capture/geometry.js';
 import {adjust,anchor,handles,hit,hoverTarget,isClickJitter,resolveLastSelection,windowAt} from '../build/selection/model.js';
-import {ClipHistory,thumbSize} from '../build/clipboard/model.js';
+import {ClipHistory,formatClipSize,gridColumns,moveGridSelection,thumbSize} from '../build/clipboard/model.js';
 import {INTERFACE_LANGUAGES,translator} from '../build/i18n/index.js';
 import {
     PIN_LIMITS,
     adjustPinOpacity,
+    arrangePinsGrid,
     checkImageDimensions,
     checkInputSize,
     checkPinBudget,
@@ -19,22 +29,29 @@ import {
     pinEditorRect,
     placePin,
     resetPinZoom,
+    rotatePinGeometry,
+    snapPinPosition,
     toggleDesiredVisibility,
     zoomPinAt,
 } from '../build/pin/model.js';
 import {
     AnnotationHistory,
+    annotationHandles,
     arrowHead,
     computeMosaicTiles,
+    formatColor,
     formatHexColor,
     frameWorkerPayload,
     hitAnnotation,
+    hitAnnotationHandle,
     moveAnnotation,
+    nextColorFormat,
     nextStepNumber,
     parseWorkerPayload,
     placeMagnifier,
     placeToolbar,
     recolorAnnotation,
+    resizeAnnotationHandle,
 } from '../build/annotation/model.js';
 import {
     DEFAULT_SHORTCUTS,
@@ -441,4 +458,164 @@ test('screenshot clipboard enforces count and byte budgets and removes/clears cl
     assert.equal(h.totalBytes, 0);
     assert.deepEqual(thumbSize(1920, 1080, 56, 36), {width: 56, height: 32});
     assert.equal(DEFAULT_SHORTCUTS['shortcut-clipboard'], '<Alt>F3');
+    assert.equal(gridColumns(1), 1);
+    assert.equal(gridColumns(3), 3);
+    assert.equal(gridColumns(8), 4);
+    assert.equal(moveGridSelection(0, 6, 4, 'right'), 1);
+    assert.equal(moveGridSelection(0, 6, 4, 'left'), 5);
+    assert.equal(moveGridSelection(1, 6, 4, 'down'), 5);
+    assert.equal(moveGridSelection(5, 6, 4, 'up'), 1);
+    assert.equal(formatClipSize(500), '<1 KB');
+    assert.equal(formatClipSize(128 * 1024), '128 KB');
+    assert.equal(formatClipSize(1.5 * 1024 * 1024), '1.5 MB');
+});
+
+test('GNOME Shell 46–50 compatibility shims dispatch cleanly across versions', () => {
+    const meta = JSON.parse(readFileSync('metadata.json', 'utf8'));
+    assert.deepEqual(meta['shell-version'], ['46', '47', '48', '49', '50']);
+
+    // Cursor: GNOME 49–50 actor.set_cursor_type vs GNOME 46–48 display.set_cursor
+    const actorCalls = [];
+    const displayCalls = [];
+    assert.equal(
+        setActorCursor(
+            {set_cursor_type: c => actorCalls.push(c)},
+            {set_cursor: c => displayCalls.push(c)},
+            'crosshair',
+            {CROSSHAIR: 7},
+            {CROSSHAIR: 99},
+        ),
+        'actor',
+    );
+    assert.deepEqual(actorCalls, [7]);
+    assert.deepEqual(displayCalls, []);
+
+    assert.equal(
+        setActorCursor(
+            {},
+            {set_cursor: c => displayCalls.push(c)},
+            'move',
+            undefined,
+            {MOVE_OR_RESIZE_WINDOW: 12, DEFAULT: 1},
+        ),
+        'display',
+    );
+    assert.deepEqual(displayCalls, [12]);
+
+    // Event actor: GNOME 48–50 stage.get_event_actor vs GNOME 46–47 event.get_source
+    const a1 = {name: 'a1'};
+    const a2 = {name: 'a2'};
+    assert.equal(resolveEventActor({get_event_actor: () => a1}, {get_source: () => a2}), a1);
+    assert.equal(resolveEventActor({}, {get_source: () => a2}), a2);
+
+    // ImageContent.set_bytes: GNOME 49–50 6-arg vs GNOME 46–48 5-arg
+    const calls6 = [];
+    const ok6 = setImageContentBytes(
+        {set_bytes: (...args) => { calls6.push(args); return true; }},
+        {context: {get_backend: () => ({get_cogl_context: () => 'cogl'})}},
+        'px', 1, 10, 20, 40,
+    );
+    assert.equal(ok6, true);
+    assert.deepEqual(calls6, [['cogl', 'px', 1, 10, 20, 40]]);
+
+    const calls5 = [];
+    const ok5 = setImageContentBytes(
+        {set_bytes: (...args) => { calls5.push(args); return true; }},
+        {},
+        'px', 1, 10, 20, 40,
+    );
+    assert.equal(ok5, true);
+    assert.deepEqual(calls5, [['px', 1, 10, 20, 40]]);
+
+    // Fallback from 6-arg throwing TypeError to 5-arg
+    const callsFallback = [];
+    const okFallback = setImageContentBytes(
+        {set_bytes: (...args) => { if (args.length === 6) throw new TypeError('arity'); callsFallback.push(args); return true; }},
+        {context: {get_backend: () => ({get_cogl_context: () => 'cogl'})}},
+        'px', 1, 10, 20, 40,
+    );
+    assert.equal(okFallback, true);
+    assert.deepEqual(callsFallback, [['px', 1, 10, 20, 40]]);
+
+    // IME preedit: GNOME 47–50 has_preedit() vs GNOME 46 layout text diff
+    assert.equal(isTextPreediting({has_preedit: () => true}), true);
+    assert.equal(isTextPreediting({has_preedit: () => false}), false);
+    assert.equal(isTextPreediting({get_text: () => 'hi', get_layout: () => ({get_text: () => 'hinihao'})}), true);
+    assert.equal(isTextPreediting({get_text: () => 'hi', get_layout: () => ({get_text: () => 'hi'})}), false);
+
+    // ScrollView child & vadjustment: GNOME 48–50 set_child/vadjustment vs GNOME 46–47 add_child/vscroll_bar
+    let added = null;
+    assert.equal(setScrollViewChild({set_child: c => { added = ['set', c]; }}, 'box'), 'set_child');
+    assert.deepEqual(added, ['set', 'box']);
+    assert.equal(setScrollViewChild({add_child: c => { added = ['add', c]; }}, 'box'), 'add_child');
+    assert.deepEqual(added, ['add', 'box']);
+    const adj1 = {value: 1};
+    const adj2 = {value: 2};
+    assert.equal(getScrollVAdjustment({vadjustment: adj1}), adj1);
+    assert.equal(getScrollVAdjustment({get_vscroll_bar: () => ({adjustment: adj2})}), adj2);
+});
+
+test('pin workbench: rotate geometry preserves center, magnetic snap aligns edges/centers, arrange tiles cleanly', () => {
+    const rotated = rotatePinGeometry({x: 100, y: 200, baseWidth: 400, baseHeight: 200, zoom: 0.5, opacity: 1});
+    // Old visual box: 200x100 at (100,200) -> center (200,250). New visual box: 100x200 -> (150,150).
+    assert.equal(rotated.baseWidth, 200);
+    assert.equal(rotated.baseHeight, 400);
+    assert.equal(rotated.x, 150);
+    assert.equal(rotated.y, 150);
+
+    const other = {x: 300, y: 120, width: 200, height: 150};
+    // Moving box left edge near other's right edge (500) and top near other's top (120).
+    const snapped = snapPinPosition({x: 506, y: 114, width: 160, height: 150}, [other], 10);
+    assert.equal(snapped.x, 500);
+    assert.equal(snapped.y, 120);
+    assert.equal(snapped.guides.length, 2);
+
+    // Beyond threshold -> no snap.
+    const free = snapPinPosition({x: 620, y: 400, width: 160, height: 150}, [other], 10);
+    assert.equal(free.x, 620);
+    assert.equal(free.y, 400);
+    assert.equal(free.guides.length, 0);
+
+    // Side-by-side arrangement wraps cleanly across rows inside monitor.
+    const mon = {x: 0, y: 0, width: 600, height: 500};
+    const arranged = arrangePinsGrid(
+        [
+            {x: 0, y: 0, width: 260, height: 140},
+            {x: 0, y: 0, width: 260, height: 180},
+            {x: 0, y: 0, width: 260, height: 120},
+        ],
+        mon,
+        12,
+    );
+    assert.deepEqual(arranged[0], {x: 16, y: 44});
+    assert.deepEqual(arranged[1], {x: 288, y: 44});
+    assert.deepEqual(arranged[2], {x: 16, y: 236});
+});
+
+test('annotation handles resize boxes and arrow endpoints and color picker formats HEX/RGB/HSL', () => {
+    const rectAnn = {id: 1, type: 'rect', x: 50, y: 40, width: 100, height: 80, color: '#ff3b30', strokeWidth: 3};
+    assert.equal(annotationHandles(rectAnn).length, 4);
+    assert.equal(hitAnnotationHandle(rectAnn, {x: 151, y: 118}), 'se');
+    assert.equal(hitAnnotationHandle(rectAnn, {x: 100, y: 80}), null);
+
+    const grown = resizeAnnotationHandle(rectAnn, 'se', {x: 210, y: 170}, {width: 400, height: 300});
+    assert.deepEqual({x: grown.x, y: grown.y, width: grown.width, height: grown.height}, {x: 50, y: 40, width: 160, height: 130});
+    // Dragging NW past SE flips cleanly with non-negative dimensions.
+    const flipped = resizeAnnotationHandle(rectAnn, 'nw', {x: 200, y: 160}, {width: 400, height: 300});
+    assert.deepEqual({x: flipped.x, y: flipped.y, width: flipped.width, height: flipped.height}, {x: 150, y: 120, width: 50, height: 40});
+
+    const arrowAnn = {id: 2, type: 'arrow', x1: 20, y1: 30, x2: 140, y2: 90, color: '#34c759', strokeWidth: 3};
+    assert.equal(hitAnnotationHandle(arrowAnn, {x: 22, y: 28}), 'start');
+    assert.equal(hitAnnotationHandle(arrowAnn, {x: 138, y: 92}), 'end');
+    const movedTip = resizeAnnotationHandle(arrowAnn, 'end', {x: 220, y: 45}, {width: 400, height: 300});
+    assert.deepEqual({x1: movedTip.x1, y1: movedTip.y1, x2: movedTip.x2, y2: movedTip.y2}, {x1: 20, y1: 30, x2: 220, y2: 45});
+
+    assert.equal(nextColorFormat('hex'), 'rgb');
+    assert.equal(nextColorFormat('rgb'), 'hsl');
+    assert.equal(nextColorFormat('hsl'), 'hex');
+    assert.equal(formatColor('#FA982E', 'hex'), '#FA982E');
+    assert.equal(formatColor('#FA982E', 'rgb'), 'rgb(250, 152, 46)');
+    assert.equal(formatColor('#FA982E', 'hsl'), 'hsl(31, 95%, 58%)');
+    assert.equal(formatColor('#000000', 'hsl'), 'hsl(0, 0%, 0%)');
+    assert.equal(formatColor('#FFFFFF', 'hsl'), 'hsl(0, 0%, 100%)');
 });

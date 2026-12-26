@@ -1,0 +1,15 @@
+=== unit + loopback ai-worker ===
+ℹ pass 41
+ℹ fail 0
+ℹ skipped 0
+=== privacy static check ===
+PRIVACY_STATIC_OK
+=== preferences (18 keys) & smoke ===
+SNAPIN_OCR_PREFERENCES_OK en
+SNAPIN_OCR_PREFERENCES_OK zh_CN
+SNAPIN_OCR_PREFERENCES_OK ja
+SNAPIN_PREFS_OK 18
+GNOME Shell-Message: 02:18:25.891: SNAPIN_V04_PREFS_OK
+GNOME Shell-Message: 02:18:25.891: SNAPIN_CLIPBOARD_OK
+GNOME Shell-Message: 02:18:25.891: SNAPIN_REPEAT_OK
+GNOME Shell-Message: 02:18:25.891: SNAPIN_PASS

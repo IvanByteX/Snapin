@@ -157,9 +157,46 @@ export function cloneAnnotation(ann: Annotation): Annotation {
     return {...ann};
 }
 
+export type ColorFormat = 'hex' | 'rgb' | 'hsl';
+
+export function nextColorFormat(format: ColorFormat): ColorFormat {
+    if (format === 'hex') return 'rgb';
+    if (format === 'rgb') return 'hsl';
+    return 'hex';
+}
+
 export function formatHexColor(r: number, g: number, b: number): string {
     const hex = (v: number) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0').toUpperCase();
     return `#${hex(r)}${hex(g)}${hex(b)}`;
+}
+
+export function formatColor(hex: string, format: ColorFormat): string {
+    const clean = hex.replace('#', '');
+    if (clean.length !== 6) return hex.toUpperCase();
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) return hex.toUpperCase();
+    if (format === 'hex') return formatHexColor(r, g, b);
+    if (format === 'rgb') return `rgb(${r}, ${g}, ${b})`;
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const d = max - min;
+    const l = (max + min) / 2;
+    let h = 0;
+    let s = 0;
+    if (d !== 0) {
+        s = d / (1 - Math.abs(2 * l - 1));
+        if (max === rn) h = ((gn - bn) / d) % 6;
+        else if (max === gn) h = (bn - rn) / d + 2;
+        else h = (rn - gn) / d + 4;
+        h *= 60;
+        if (h < 0) h += 360;
+    }
+    return `hsl(${Math.round(h)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
 }
 
 export function nextStepNumber(list: Annotation[]): number {
@@ -420,6 +457,77 @@ export function moveAnnotation(ann: Annotation, dx: number, dy: number, bounds?:
 export function recolorAnnotation(ann: Annotation, color: string): Annotation {
     if (ann.type === 'mosaic') return ann;
     return {...ann, color};
+}
+
+export type AnnotationHandleId = 'nw' | 'ne' | 'sw' | 'se' | 'start' | 'end';
+
+export interface AnnotationHandle {
+    id: AnnotationHandleId;
+    x: number;
+    y: number;
+}
+
+export function annotationHandles(ann: Annotation): AnnotationHandle[] {
+    if (ann.type === 'arrow') {
+        return [
+            {id: 'start', x: ann.x1, y: ann.y1},
+            {id: 'end', x: ann.x2, y: ann.y2},
+        ];
+    }
+    if (ann.type === 'rect' || ann.type === 'ellipse' || ann.type === 'mosaic' || ann.type === 'redact') {
+        return [
+            {id: 'nw', x: ann.x, y: ann.y},
+            {id: 'ne', x: ann.x + ann.width, y: ann.y},
+            {id: 'sw', x: ann.x, y: ann.y + ann.height},
+            {id: 'se', x: ann.x + ann.width, y: ann.y + ann.height},
+        ];
+    }
+    return [];
+}
+
+export function hitAnnotationHandle(ann: Annotation, p: Point, radius = 9): AnnotationHandleId | null {
+    for (const h of annotationHandles(ann)) {
+        if (Math.hypot(p.x - h.x, p.y - h.y) <= radius) return h.id;
+    }
+    return null;
+}
+
+export function resizeAnnotationHandle(
+    ann: Annotation,
+    handle: AnnotationHandleId,
+    target: Point,
+    bounds: {width: number; height: number},
+): Annotation {
+    const tx = clamp(target.x, 0, bounds.width);
+    const ty = clamp(target.y, 0, bounds.height);
+    if (ann.type === 'arrow') {
+        if (handle === 'start') return {...ann, x1: tx, y1: ty};
+        if (handle === 'end') return {...ann, x2: tx, y2: ty};
+        return ann;
+    }
+    if (ann.type === 'rect' || ann.type === 'ellipse' || ann.type === 'mosaic' || ann.type === 'redact') {
+        const left = ann.x;
+        const right = ann.x + ann.width;
+        const top = ann.y;
+        const bottom = ann.y + ann.height;
+        const anchor: Point =
+            handle === 'nw'
+                ? {x: right, y: bottom}
+                : handle === 'ne'
+                  ? {x: left, y: bottom}
+                  : handle === 'sw'
+                    ? {x: right, y: top}
+                    : {x: left, y: top};
+        const nr = normalizeRect(anchor, {x: tx, y: ty}, bounds);
+        return {
+            ...ann,
+            x: nr.x,
+            y: nr.y,
+            width: Math.max(4, nr.width),
+            height: Math.max(4, nr.height),
+        };
+    }
+    return ann;
 }
 
 export class AnnotationHistory {

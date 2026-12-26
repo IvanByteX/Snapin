@@ -1,7 +1,8 @@
 import {ocrLanguage} from './ocr/model.js';
+import {readAiConfig, runAiCleanup} from './platform/ai.js';
 import {recognize} from './platform/ocr.js';
 import {openOcrPanel} from './selection/ocr-panel.js';
-import {surfaceTheme} from './platform/controls.js';
+import {iconButton, surfaceTheme} from './platform/controls.js';
 import {createPanel} from './platform/panel.js';
 import Shell from 'gi://Shell';
 import Clutter from 'gi://Clutter';
@@ -11,9 +12,12 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {
+    addPinChrome,
     bind,
     copy,
     copyText,
+    decodeImage,
+    decodeRgbaForMosaic,
     decodeThumbnail,
     encode,
     freeze,
@@ -24,20 +28,26 @@ import {
     nextFrame,
     pickColorFromSnapshot,
     present,
+    raisePinChrome,
     release,
+    removePinChrome,
     resumeOverlay,
     runRenderWorker,
     runSaveDialog,
     runTextDialog,
+    sampleRgbaMosaic,
+    sampleSnapshotMosaic,
     suspendOverlay,
+    transformPinImage,
     windowFrames,
 } from './platform/gnome50.js';
 import {translator} from './i18n/index.js';
 import {crop, selectionMonitor, type Frame, type Rect} from './capture/geometry.js';
 import {ClipHistory, formatClipTime, type ClipMeta} from './clipboard/model.js';
+import {openClipboardPanel, type ClipboardPanelHandle} from './clipboard/panel.js';
 import {resolveLastSelection, type SavedSelection} from './selection/model.js';
 import {select, type SelectionResult, type SelectionSession} from './selection/view.js';
-import {pinEditorRect} from './pin/model.js';
+import {findMonitor, pinEditorRect} from './pin/model.js';
 import {PinManager, type PinEdit, type PinSnapshot} from './pin/manager.js';
 import {ScrollSession} from './scroll/session.js';
 import {
@@ -67,14 +77,16 @@ interface ClipEntry extends ClipMeta {
 
 export default class Snapin extends Extension {
     private generation = 0;
-    private state: 'idle' | 'capturing' | 'selecting' | 'dialog' | 'exporting' | 'pin-ocr' = 'idle';
+    private state: 'idle' | 'capturing' | 'selecting' | 'dialog' | 'exporting' | 'pin-ocr' | 'clipboard' = 'idle';
     private cleanup: (() => void)[] = [];
     private overlay?: St.Widget;
     private grab?: Clutter.Grab;
     private cancel?: Gio.Cancellable;
     private pins?: PinManager;
     private session?: SelectionSession;
+    private clipboardPanel?: ClipboardPanelHandle;
     private scroll?: ScrollSession;
+    private countdown?: {timerId: number; pill: St.BoxLayout; remaining: number};
     private lastSelection: SavedSelection | null = null;
     private clips = new ClipHistory<ClipEntry>();
     private nextClipId = 1;
@@ -97,6 +109,10 @@ export default class Snapin extends Extension {
             () => this.translate(),
             (bytes, box) => this.extractPin(bytes, box),
             source => void this.start(source),
+            (bytes, mime) => {
+                const png = mime === 'image/png' ? bytes : transformPinImage(bytes, mime, 'none')?.bytes;
+                if (png) void this.saveImageBytes(png);
+            },
             settings,
             () => this.indicator?.refresh(),
             restored,
@@ -115,6 +131,7 @@ export default class Snapin extends Extension {
                         thumbnail: item.thumbnail,
                     }));
                 },
+                openPanel: () => this.toggleClipboardPanel(),
                 copy: id => {
                     const entry = this.clips.get(id);
                     if (entry) copy(entry.bytes, 'image/png');
@@ -132,6 +149,7 @@ export default class Snapin extends Extension {
             },
             key => this.bindings.get(key)?.accel ?? '',
             () => void this.start(),
+            seconds => this.startDelayed(seconds),
             () => this.openPreferences(),
         );
 
@@ -140,7 +158,7 @@ export default class Snapin extends Extension {
             'shortcut-pin': () => void this.pins?.pinFromClipboard(),
             'shortcut-toggle-pins': () => this.pins?.toggleAll(),
             'shortcut-restore-clickthrough': () => void this.pins?.restoreAllClickThrough(),
-            'shortcut-clipboard': () => this.indicator?.toggleClipboard(),
+            'shortcut-clipboard': () => this.toggleClipboardPanel(),
         };
 
         const cleanups: (() => void)[] = [];
@@ -166,6 +184,7 @@ export default class Snapin extends Extension {
             this.stop();
         });
         const overview = Main.overview.connect('showing', () => {
+            this.cancelCountdown();
             this.scroll?.abort();
         });
         cleanups.push(
@@ -238,12 +257,71 @@ export default class Snapin extends Extension {
         }
     }
 
+    private cancelCountdown() {
+        if (!this.countdown) return;
+        const active = this.countdown;
+        this.countdown = undefined;
+        if (active.timerId) GLib.Source.remove(active.timerId);
+        removePinChrome(active.pill);
+        active.pill.destroy();
+    }
+
+    startDelayed(seconds: number) {
+        const secs = Math.max(1, Math.min(10, Math.round(seconds)));
+        this.cancelCountdown();
+        if (this.scroll) this.scroll.abort();
+        if (this.state !== 'idle' || Number(Main.actionMode) !== Shell.ActionMode.NORMAL) return;
+        const tr = this.translate();
+        const pill = new St.BoxLayout({
+            name: 'snapin-countdown',
+            style_class: 'snapin-toolbar snapin-countdown ' + surfaceTheme(),
+            reactive: true,
+        });
+        const label = new St.Label({
+            style_class: 'snapin-scroll-status',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        const cancelBtn = iconButton('close', tr('Cancel'), tr('Cancel'));
+        cancelBtn.connect('clicked', () => this.cancelCountdown());
+        pill.add_child(label);
+        pill.add_child(cancelBtn);
+        addPinChrome(pill);
+        raisePinChrome(pill);
+
+        const mon = this.pointerMonitor();
+        const update = (rem: number) => {
+            label.text = tr('Capturing in %1 s').replace('%1', String(rem));
+            const [, pw] = pill.get_preferred_width(-1);
+            pill.set_position(Math.round(mon.x + (mon.width - pw) / 2), mon.y + 44);
+        };
+        const state = {timerId: 0, pill, remaining: secs};
+        this.countdown = state;
+        update(secs);
+        state.timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
+            if (this.countdown !== state) return GLib.SOURCE_REMOVE;
+            state.remaining--;
+            if (state.remaining > 0) {
+                update(state.remaining);
+                return GLib.SOURCE_CONTINUE;
+            }
+            state.timerId = 0;
+            this.cancelCountdown();
+            void (async () => {
+                await nextFrame();
+                void this.start();
+            })();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
     private stop() {
+        this.cancelCountdown();
         this.generation++;
         this.state = 'idle';
         this.cancel?.cancel();
         this.cancel = undefined;
         this.session = undefined;
+        this.clipboardPanel = undefined;
         const activeScroll = this.scroll;
         this.scroll = undefined;
         activeScroll?.dispose();
@@ -287,6 +365,126 @@ export default class Snapin extends Extension {
         );
     }
 
+    private pointerMonitor(): Rect {
+        const [px, py] = global.get_pointer();
+        return findMonitor(monitorsInfo(), {x: px, y: py});
+    }
+
+    private async saveImageBytes(bytes: GLib.Bytes): Promise<boolean> {
+        const tr = this.translate();
+        const settings = this.settings ?? this.getSettings();
+        const configuredDir = settings.get_string('save-directory').trim();
+        const initialFolder =
+            configuredDir ||
+            GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ||
+            undefined;
+        const job = new Gio.Cancellable();
+        try {
+            const savedPath = await runSaveDialog(
+                this.path,
+                {
+                    title: tr('Save As'),
+                    defaultName: defaultScreenshotName(),
+                    filterName: tr('PNG Image'),
+                    initialFolder,
+                },
+                bytes,
+                job,
+            );
+            return savedPath !== null;
+        } catch {
+            Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
+            return false;
+        }
+    }
+
+    private openImageEditor(bytes: GLib.Bytes, mime: 'image/png' | 'image/jpeg' = 'image/png'): void {
+        const decoded = decodeImage(bytes, mime, () => ({ok: true}));
+        if (decoded.status !== 'ok') {
+            Main.notifyError('Snapin', this.translate()('Could not edit this pin. The original is unchanged.'));
+            return;
+        }
+        const mon = this.pointerMonitor();
+        void this.start({
+            bytes,
+            mime,
+            content: decoded.content,
+            width: decoded.width,
+            height: decoded.height,
+            box: {x: mon.x + Math.round(mon.width / 2), y: mon.y + Math.round(mon.height / 2), width: 1, height: 1},
+        });
+    }
+
+    toggleClipboardPanel(): void {
+        if (this.state === 'clipboard') {
+            this.stop();
+            return;
+        }
+        if (this.scroll) this.scroll.abort();
+        if (this.state !== 'idle' || Number(Main.actionMode) !== Shell.ActionMode.NORMAL) return;
+        const tr = this.translate();
+        this.state = 'clipboard';
+        try {
+            const root = (this.overlay = new St.Widget({
+                ...stageBounds(),
+                reactive: true,
+                can_focus: true,
+                accessible_name: tr('Screenshot Clipboard'),
+            }));
+            this.grab = present(root);
+            const mon = this.pointerMonitor();
+            this.clipboardPanel = openClipboardPanel(root, mon, tr, {
+                items: () =>
+                    this.clips.items.map(item => ({
+                        id: item.id,
+                        width: item.width,
+                        height: item.height,
+                        size: item.size,
+                        time: formatClipTime(item.timestampMs),
+                        thumbnail: item.thumbnail,
+                    })),
+                copy: id => {
+                    const entry = this.clips.get(id);
+                    if (entry) copy(entry.bytes, 'image/png');
+                },
+                pin: id => {
+                    const entry = this.clips.get(id);
+                    if (entry) this.pins?.pinFromBytes(entry.bytes, 'image/png');
+                },
+                edit: id => {
+                    const entry = this.clips.get(id);
+                    if (entry) this.openImageEditor(entry.bytes, 'image/png');
+                },
+                ocr: id => {
+                    const entry = this.clips.get(id);
+                    if (!entry) return;
+                    const m = this.pointerMonitor();
+                    this.extractPin(entry.bytes, {
+                        x: m.x + Math.round(m.width / 2) - 120,
+                        y: m.y + Math.round(m.height / 2) - 40,
+                        width: 240,
+                        height: 80,
+                    });
+                },
+                save: id => {
+                    const entry = this.clips.get(id);
+                    if (entry) void this.saveImageBytes(entry.bytes);
+                },
+                remove: id => {
+                    this.clips.remove(id);
+                    this.indicator?.refresh();
+                },
+                clear: () => {
+                    this.clips.clear();
+                    this.indicator?.refresh();
+                },
+                close: () => this.stop(),
+            });
+        } catch {
+            this.stop();
+        }
+    }
+
     private extractPin(bytes: GLib.Bytes, box: Rect) {
         if (this.state !== 'idle' || Number(Main.actionMode) !== Shell.ActionMode.NORMAL) return;
         const tr = this.translate();
@@ -306,6 +504,7 @@ export default class Snapin extends Extension {
             const review = openOcrPanel(root, box, monitorsInfo(), tr, {
                 language: ocrLanguage(this.settings?.get_string('ocr-language') ?? ''),
                 read: (language, job) => recognize(async () => bytes, language, job),
+                ai: (mode, text, job) => runAiCleanup(this.path, readAiConfig(this.settings), mode, text, job),
                 copy: text => { copyText(text); close(); },
                 close,
                 pin: close,
@@ -321,6 +520,7 @@ export default class Snapin extends Extension {
     }
 
     private async start(pin?: PinEdit) {
+        this.cancelCountdown();
         if (this.scroll) this.scroll.abort();
         if (this.state !== 'idle') return;
         const settings = this.settings ?? this.getSettings();
@@ -371,7 +571,7 @@ export default class Snapin extends Extension {
                 ...(snapshot ? {content: snapshot.content} : {}),
                 width: frame.bounds.width,
                 height: frame.bounds.height,
-                accessible_name: pin ? tr('Edit Pin') : tr('Capture'),
+                accessible_name: pin ? (pin.apply ? tr('Edit Pin') : tr('Annotate Image')) : tr('Capture'),
             }));
             if (pin && pinRect) {
                 root.add_style_class_name('snapin-pin-editor');
@@ -425,15 +625,74 @@ export default class Snapin extends Extension {
                     this.state = 'exporting';
                     this.cancel = new Gio.Cancellable();
                     if (pin) {
-                        if (annotations.length) {
-                            const png = await runRenderWorker(this.path, {
-                                inputMime: pin.mime, annotations,
-                                selectionWidth: rect.width, selectionHeight: rect.height,
-                                scaleX: pin.width / rect.width, scaleY: pin.height / rect.height,
-                            }, pin.bytes, this.cancel);
+                        const outBytes =
+                            annotations.length || pin.mime !== 'image/png'
+                                ? await runRenderWorker(
+                                      this.path,
+                                      {
+                                          inputMime: pin.mime,
+                                          annotations,
+                                          selectionWidth: rect.width,
+                                          selectionHeight: rect.height,
+                                          scaleX: pin.width / rect.width,
+                                          scaleY: pin.height / rect.height,
+                                      },
+                                      pin.bytes,
+                                      this.cancel,
+                                  )
+                                : pin.bytes;
+                        if (id !== this.generation) return;
+                        if (pin.apply) {
+                            if (annotations.length) {
+                                if (!pin.apply(outBytes)) throw Error('Pin replacement rejected');
+                                this.recordClip(outBytes, pin.width, pin.height);
+                            }
+                            this.stop();
+                            return;
+                        }
+                        if (action === 'copy') {
+                            copy(outBytes, 'image/png');
+                            this.recordClip(outBytes, pin.width, pin.height);
+                            this.stop();
+                            return;
+                        }
+                        if (action === 'pin') {
+                            this.stop();
+                            if (this.pins?.pinFromBytes(outBytes, 'image/png'))
+                                this.recordClip(outBytes, pin.width, pin.height);
+                            return;
+                        }
+                        if (action === 'save') {
+                            if (!this.grab) return;
+                            this.state = 'dialog';
+                            const activeGrab = this.grab;
+                            this.grab = undefined;
+                            suspendOverlay(root, activeGrab);
+                            const configuredDir = settings.get_string('save-directory').trim();
+                            const initialFolder =
+                                configuredDir ||
+                                GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ||
+                                undefined;
+                            const savedPath = await runSaveDialog(
+                                this.path,
+                                {
+                                    title: tr('Save As'),
+                                    defaultName: defaultScreenshotName(),
+                                    filterName: tr('PNG Image'),
+                                    initialFolder,
+                                },
+                                outBytes,
+                                this.cancel,
+                            );
                             if (id !== this.generation) return;
-                            if (!pin.apply(png)) throw Error('Pin replacement rejected');
-                            this.recordClip(png, pin.width, pin.height);
+                            if (savedPath !== null) {
+                                this.recordClip(outBytes, pin.width, pin.height);
+                                this.stop();
+                            } else {
+                                this.grab = resumeOverlay(root);
+                                this.state = 'selecting';
+                            }
+                            return;
                         }
                         this.stop();
                         return;
@@ -447,7 +706,9 @@ export default class Snapin extends Extension {
                                 this.recordClip(png, width, height);
                                 remember(targetRect);
                                 if (mode === 'copy') copy(png, 'image/png');
-                                else this.pins?.pinFromBytes(png, 'image/png');
+                                else if (mode === 'pin') this.pins?.pinFromBytes(png, 'image/png');
+                                else if (mode === 'edit') this.openImageEditor(png, 'image/png');
+                                else if (mode === 'save') void this.saveImageBytes(png);
                             },
                             onCancel: () => {
                                 this.scroll = undefined;
@@ -527,6 +788,10 @@ export default class Snapin extends Extension {
                 }
             };
 
+            let pinRgbaCache: ReturnType<typeof decodeRgbaForMosaic> | undefined;
+            root.connect('destroy', () => {
+                pinRgbaCache = null;
+            });
             this.grab = present(root);
             this.session = select(
                 root,
@@ -540,20 +805,55 @@ export default class Snapin extends Extension {
                     mosaicBlock: settings.get_int('default-mosaic-block'),
                     snapshotContent: snapshot?.content,
                     pinRect,
+                    editMode: pin ? (pin.apply ? 'pin' : 'image') : 'capture',
                     lastSelection: lastSelection ?? undefined,
                     windows,
                 },
                 {
                     submit,
                     extract: async (rect, annotations, language, job) => {
+                        if (id !== this.generation) return {status: 'failed'};
+                        if (pin) {
+                            if (pin.width * pin.height > 16_000_000) return {status: 'large'};
+                            return recognize(
+                                async () =>
+                                    annotations.length || pin.mime !== 'image/png'
+                                        ? await runRenderWorker(
+                                              this.path,
+                                              {
+                                                  inputMime: pin.mime,
+                                                  annotations,
+                                                  selectionWidth: rect.width,
+                                                  selectionHeight: rect.height,
+                                                  scaleX: pin.width / rect.width,
+                                                  scaleY: pin.height / rect.height,
+                                              },
+                                              pin.bytes,
+                                              job,
+                                          )
+                                        : pin.bytes,
+                                language,
+                                job,
+                            );
+                        }
                         const region = crop(rect, frame);
-                        if (!snapshot || !region || id !== this.generation) return {status: 'failed'};
+                        if (!snapshot || !region) return {status: 'failed'};
                         if (region.pixels.width * region.pixels.height > 16_000_000) return {status: 'large'};
                         // Use the same flattened image as Copy and Pin, including any opaque redactions.
                         return recognize(() => this.encodeSelection(snapshot, frame, rect, annotations, job), language, job);
                     },
+                    ai: (mode, text, job) => runAiCleanup(this.path, readAiConfig(this.settings), mode, text, job),
                     editText,
                     pickColor: async (px, py) => snapshot ? pickColorFromSnapshot(snapshot, frame, px, py) : null,
+                    sampleMosaic: async (rect, ann) => {
+                        if (id !== this.generation) return [];
+                        if (snapshot) return await sampleSnapshotMosaic(snapshot, frame, rect, ann);
+                        if (pin) {
+                            if (pinRgbaCache === undefined) pinRgbaCache = decodeRgbaForMosaic(pin.bytes, pin.mime);
+                            return pinRgbaCache ? sampleRgbaMosaic(pinRgbaCache, rect, ann) : [];
+                        }
+                        return [];
+                    },
                     copyText,
                     rememberSelection: remember,
                     stop: () => this.stop(),

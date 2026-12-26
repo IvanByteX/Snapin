@@ -1,4 +1,11 @@
 import {communicateSubprocess} from './process.js';
+import {
+    type CursorKind,
+    isTextPreediting,
+    resolveEventActor,
+    setActorCursor,
+    setImageContentBytes,
+} from './compat.js';
 declare const console: {warn(...args:string[]):void};
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
@@ -10,7 +17,14 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {type Rect, type Frame, crop, validFrame} from '../capture/geometry.js';
-import {type RenderJobSpec, formatHexColor, frameWorkerPayload} from '../annotation/model.js';
+import {
+    type MosaicAnnotation,
+    type MosaicTile,
+    type RenderJobSpec,
+    computeMosaicTiles,
+    formatHexColor,
+    frameWorkerPayload,
+} from '../annotation/model.js';
 import {thumbSize} from '../clipboard/model.js';
 import {type BudgetResult, type MonitorInfo, checkInputSize} from '../pin/model.js';
 import type {RgbaFrame} from '../scroll/model.js';
@@ -286,6 +300,121 @@ export function copyText(text: string) {
     St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, text);
 }
 
+export async function sampleSnapshotMosaic(
+    {texture, scale}: Awaited<ReturnType<typeof freeze>>,
+    frame: Frame,
+    selectionRect: Rect,
+    ann: MosaicAnnotation,
+): Promise<MosaicTile[]> {
+    if (ann.width < 2 || ann.height < 2) return [];
+    const region = crop(selectionRect, frame);
+    if (!region || selectionRect.width <= 0 || selectionRect.height <= 0) return [];
+    const scaleX = region.pixels.width / selectionRect.width;
+    const scaleY = region.pixels.height / selectionRect.height;
+    const px = Math.max(0, Math.min(frame.width - 1, Math.floor(region.pixels.x + ann.x * scaleX)));
+    const py = Math.max(0, Math.min(frame.height - 1, Math.floor(region.pixels.y + ann.y * scaleY)));
+    const pw = Math.max(1, Math.min(frame.width - px, Math.ceil(ann.width * scaleX)));
+    const ph = Math.max(1, Math.min(frame.height - py, Math.ceil(ann.height * scaleY)));
+    try {
+        const stream = Gio.MemoryOutputStream.new_resizable();
+        const pixbuf = await (
+            Shell.Screenshot.composite_to_stream as unknown as (...args: unknown[]) => Promise<GdkPixbuf.Pixbuf>
+        )(texture, px, py, pw, ph, scale, null, 0, 0, 1, stream);
+        stream.close(null);
+        if (!pixbuf) return [];
+        const pixels = pixbuf.get_pixels();
+        const blockPx = Math.max(2, Math.round(ann.blockSize * Math.max(scaleX, scaleY)));
+        return computeMosaicTiles(
+            pixels,
+            pixbuf.width,
+            pixbuf.height,
+            pixbuf.rowstride,
+            pixbuf.n_channels,
+            {x: 0, y: 0, width: pixbuf.width, height: pixbuf.height},
+            blockPx,
+        ).map(t => ({
+            ...t,
+            x: ann.x + t.x / scaleX,
+            y: ann.y + t.y / scaleY,
+            width: t.width / scaleX,
+            height: t.height / scaleY,
+        }));
+    } catch {
+        return [];
+    }
+}
+
+export function decodeRgbaForMosaic(bytes: GLib.Bytes, mime: 'image/png' | 'image/jpeg'): RgbaFrame | null {
+    const data = bytes.get_data();
+    if (!data || data.length === 0) return null;
+    let loader: GdkPixbuf.PixbufLoader;
+    try {
+        loader = GdkPixbuf.PixbufLoader.new_with_mime_type(mime);
+    } catch {
+        return null;
+    }
+    let closed = false;
+    try {
+        for (let offset = 0; offset < data.length; offset += DECODE_CHUNK_BYTES) {
+            loader.write(data.subarray(offset, Math.min(offset + DECODE_CHUNK_BYTES, data.length)));
+        }
+        loader.close();
+        closed = true;
+        let pb = loader.get_pixbuf();
+        if (!pb) return null;
+        pb = pb.apply_embedded_orientation() ?? pb;
+        const rgba = pb.get_has_alpha() ? pb : pb.add_alpha(false, 0, 0, 0);
+        if (!rgba) return null;
+        return {
+            width: rgba.width,
+            height: rgba.height,
+            rowstride: rgba.rowstride,
+            data: rgba.get_pixels().slice(),
+        };
+    } catch {
+        return null;
+    } finally {
+        if (!closed) {
+            try {
+                loader.close();
+            } catch {
+                // Ignore cleanup close error.
+            }
+        }
+    }
+}
+
+export function sampleRgbaMosaic(
+    source: RgbaFrame,
+    selectionRect: Rect,
+    ann: MosaicAnnotation,
+): MosaicTile[] {
+    if (ann.width < 2 || ann.height < 2 || selectionRect.width <= 0 || selectionRect.height <= 0) return [];
+    const scaleX = source.width / selectionRect.width;
+    const scaleY = source.height / selectionRect.height;
+    const blockPx = Math.max(2, Math.round(ann.blockSize * Math.max(scaleX, scaleY)));
+    return computeMosaicTiles(
+        source.data,
+        source.width,
+        source.height,
+        source.rowstride ?? source.width * 4,
+        4,
+        {
+            x: ann.x * scaleX,
+            y: ann.y * scaleY,
+            width: ann.width * scaleX,
+            height: ann.height * scaleY,
+        },
+        blockPx,
+    ).map(t => ({
+        ...t,
+        x: t.x / scaleX,
+        y: t.y / scaleY,
+        width: t.width / scaleX,
+        height: t.height / scaleY,
+    }));
+}
+
 export async function pickColorFromSnapshot(
     {texture, scale}: Awaited<ReturnType<typeof freeze>>,
     frame: Frame,
@@ -397,11 +526,11 @@ export function decodeImage(
         const rgba = pixbuf.get_has_alpha() ? pixbuf : pixbuf.add_alpha(false, 0, 0, 0);
         if (!rgba) return {status: 'decode_error'};
 
-        const coglContext = global.stage.context.get_backend().get_cogl_context();
         const pixels = rgba.read_pixel_bytes();
         const content = St.ImageContent.new_with_preferred_size(rgba.width, rgba.height) as St.ImageContent;
-        const ok = content.set_bytes(
-            coglContext,
+        const ok = setImageContentBytes(
+            content as unknown as {set_bytes: (...args: unknown[]) => boolean},
+            global.stage as unknown as {context?: {get_backend?: () => {get_cogl_context?: () => unknown}}},
             pixels,
             Cogl.PixelFormat.RGBA_8888,
             rgba.width,
@@ -424,7 +553,7 @@ export function decodeImage(
     }
 }
 
-export function decodeThumbnail(bytes: GLib.Bytes, maxW = 56, maxH = 36): St.ImageContent | null {
+export function decodeThumbnail(bytes: GLib.Bytes, maxW = 196, maxH = 112): St.ImageContent | null {
     const data = bytes.get_data();
     if (!data || data.length === 0) return null;
     let loader: GdkPixbuf.PixbufLoader;
@@ -448,10 +577,10 @@ export function decodeThumbnail(bytes: GLib.Bytes, maxW = 56, maxH = 36): St.Ima
         if (!pixbuf) return null;
         const rgba = pixbuf.get_has_alpha() ? pixbuf : pixbuf.add_alpha(false, 0, 0, 0);
         if (!rgba) return null;
-        const coglContext = global.stage.context.get_backend().get_cogl_context();
         const content = St.ImageContent.new_with_preferred_size(rgba.width, rgba.height) as St.ImageContent;
-        const ok = content.set_bytes(
-            coglContext,
+        const ok = setImageContentBytes(
+            content as unknown as {set_bytes: (...args: unknown[]) => boolean},
+            global.stage as unknown as {context?: {get_backend?: () => {get_cogl_context?: () => unknown}}},
             rgba.read_pixel_bytes(),
             Cogl.PixelFormat.RGBA_8888,
             rgba.width,
@@ -468,6 +597,66 @@ export function decodeThumbnail(bytes: GLib.Bytes, maxW = 56, maxH = 36): St.Ima
                 loader.close();
             } catch {
                 // Ignore loader close errors during cleanup.
+            }
+        }
+    }
+}
+
+export type PinTransformOp = 'none' | 'rotate90' | 'flipH' | 'flipV';
+
+export function transformPinImage(
+    bytes: GLib.Bytes,
+    mime: 'image/png' | 'image/jpeg',
+    op: PinTransformOp,
+): {bytes: GLib.Bytes; content: St.ImageContent; width: number; height: number} | null {
+    const data = bytes.get_data();
+    if (!data || data.length === 0) return null;
+    let loader: GdkPixbuf.PixbufLoader;
+    try {
+        loader = GdkPixbuf.PixbufLoader.new_with_mime_type(mime);
+    } catch {
+        return null;
+    }
+    let closed = false;
+    try {
+        for (let offset = 0; offset < data.length; offset += DECODE_CHUNK_BYTES) {
+            loader.write(data.subarray(offset, Math.min(offset + DECODE_CHUNK_BYTES, data.length)));
+        }
+        loader.close();
+        closed = true;
+        let pb = loader.get_pixbuf();
+        if (!pb) return null;
+        pb = pb.apply_embedded_orientation() ?? pb;
+        if (op === 'rotate90') pb = pb.rotate_simple(GdkPixbuf.PixbufRotation.CLOCKWISE) ?? pb;
+        else if (op === 'flipH') pb = pb.flip(true) ?? pb;
+        else if (op === 'flipV') pb = pb.flip(false) ?? pb;
+
+        const rgba = pb.get_has_alpha() ? pb : pb.add_alpha(false, 0, 0, 0);
+        if (!rgba) return null;
+        const out = Gio.MemoryOutputStream.new_resizable();
+        rgba.save_to_streamv(out, 'png', null, null, null);
+        out.close(null);
+        const pngBytes = out.steal_as_bytes();
+        const content = St.ImageContent.new_with_preferred_size(rgba.width, rgba.height) as St.ImageContent;
+        const ok = setImageContentBytes(
+            content as unknown as {set_bytes: (...args: unknown[]) => boolean},
+            global.stage as unknown as {context?: {get_backend?: () => {get_cogl_context?: () => unknown}}},
+            rgba.read_pixel_bytes(),
+            Cogl.PixelFormat.RGBA_8888,
+            rgba.width,
+            rgba.height,
+            rgba.rowstride,
+        );
+        if (!ok) return null;
+        return {bytes: pngBytes, content, width: rgba.width, height: rgba.height};
+    } catch {
+        return null;
+    } finally {
+        if (!closed) {
+            try {
+                loader.close();
+            } catch {
+                // Ignore cleanup close error.
             }
         }
     }
@@ -564,5 +753,32 @@ export function isSessionLocked(): boolean {
             !Main.sessionMode.hasWindows ||
             Main.screenShield?.locked ||
             Main.screenShield?.active,
+    );
+}
+
+export function setCursor(actor: Clutter.Actor | null | undefined, kind: CursorKind): void {
+    setActorCursor(
+        actor as unknown as {set_cursor_type?: (cursor: number) => void},
+        global.display as unknown as {set_cursor?: (cursor: number) => void},
+        kind,
+        (Clutter as unknown as {CursorType?: Record<string, number>}).CursorType,
+        (Meta as unknown as {Cursor?: Record<string, number>}).Cursor,
+    );
+}
+
+export function eventActor(event: Clutter.Event): Clutter.Actor | null {
+    return resolveEventActor<Clutter.Actor>(
+        global.stage as unknown as {get_event_actor?: (ev: unknown) => Clutter.Actor | null},
+        event as unknown as {get_source?: () => Clutter.Actor | null},
+    );
+}
+
+export function hasPreedit(text: Clutter.Text | null | undefined): boolean {
+    return isTextPreediting(
+        text as unknown as {
+            has_preedit?: () => boolean;
+            get_text?: () => string;
+            get_layout?: () => {get_text?: () => string} | null;
+        },
     );
 }

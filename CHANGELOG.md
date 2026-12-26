@@ -2,6 +2,24 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.2.0] - 2026-12-27
+
+### Added
+- **GNOME Shell 46–50 (Ubuntu 24.04–26.04) compatibility**: Expand `shell-version` to `["46", "47", "48", "49", "50"]` with a tested runtime compatibility layer (`src/platform/compat.ts` and `src/helpers/stdio.ts`) covering actor/display cursors, event actors, 5-arg/6-arg `St.ImageContent.set_bytes`, `Clutter.Text` IME preedit detection, `St.ScrollView` child/adjustment APIs and `GioUnix` stdio fallback.
+- **Optional AI Text Cleanup** (`AI Tidy` and `AI Markdown`) inside the OCR review panel, powered by an isolated `ai-worker` (`Soup 3.0`) subprocess supporting local Ollama and any OpenAI-compatible `/v1/chat/completions` endpoint; off by default with zero background traffic, `Esc` cancellation, `<think>` stripping, and `Undo Format` (`Ctrl+Z`).
+- **Independent Floating Screenshot Clipboard Panel (`Alt+F3`)**: Centered card-grid overlay with large previews, `1–8` instant copy, arrow navigation, `Enter` copy, `F3` pin, `E` annotate image, `O` OCR, `S` save as PNG, `Del` delete and `Clear All`, still strictly in-memory and cleared on lock or disable.
+- **Scrolling Long-Screenshot Formalization**: Adaptive sampling cadence (faster while scrolling, slower when idle), manual **Add Frame** (`+`) and **Undo Frame** (`Undo`, up to 8 steps restoring sticky bands), visual warning feedback, and direct **Annotate Image** / **Save As** / **Pin** / **Copy** actions on finish.
+- **Pin Workbench Enhancements**: Direct **Save As PNG (`Ctrl+S`)**, **Rotate 90° (`R`)**, **Flip Horizontal (`H`)**, **Flip Vertical (`V`)**, magnetic edge/center snap alignment with live snap guides while dragging multiple pins (hold `Alt` to bypass), **Arrange Side-by-Side**, and **Hide This Pin**.
+- **Annotation & Color Picker Refinements**: Live pixelated mosaic preview inside the capture and pin editors, corner/endpoint control handles on selected rectangles/ellipses/mosaics/redactions/arrows for live resizing and reshaping, and `Tab` cycling between **`HEX`**, **`RGB`**, and **`HSL`** in Color Picker mode.
+- **Delayed Capture (3 s / 5 s)**: Top-bar menu actions with a non-blocking floating countdown pill so right-click menus and hover tooltips can be opened and captured cleanly, with one-click cancel.
+- **OCR Benchmark & Fault-Injection Suite**: Added `scripts/ocr-benchmark.mjs` (60 deterministic synthetic samples across 6 categories + 30-run P95 timing) and `tests/ocr-faults.test.mjs` (missing binary, single pack, crash, empty, oversized, and 20 rapid cancellations with zero leaked processes).
+
+## [1.2.0-alpha.1] - Development branch
+
+- Add optional **AI Text Cleanup** (`AI Tidy` and `AI Markdown`) inside the OCR review panel for both selections and pins, powered by an isolated `ai-worker` (`Soup 3.0`) subprocess outside GNOME Shell.
+- Support local Ollama and any OpenAI-compatible `/v1/chat/completions` endpoint with configurable Base URL, model, masked optional API Key and **Test Connection** in **Preferences → Capture**.
+- Keep AI disabled by default with zero background network traffic; send only the reviewed text when clicked, allow `Esc` cancellation without closing the review panel, strip `<think>` blocks, and support `Undo Format` (`Ctrl+Z`).
+
 ## [1.1.0] - 2026-12-27
 
 ### Added

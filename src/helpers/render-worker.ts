@@ -1,10 +1,9 @@
 import Cairo from 'cairo';
 import GdkPixbuf from 'gi://GdkPixbuf';
-import Gio from 'gi://Gio';
-import GioUnix from 'gi://GioUnix';
 import {clamp} from '../capture/geometry.js';
 import {computeMosaicTiles, parseWorkerPayload} from '../annotation/model.js';
 import {drawAnnotation} from '../annotation/render.js';
+import {readStdinBytes} from './stdio.js';
 
 // Dynamically import Gdk 3.0 only inside this separate worker process (never in GNOME Shell).
 interface Gdk3Api {
@@ -13,15 +12,6 @@ interface Gdk3Api {
 }
 
 const Gdk3 = (await import('gi://Gdk?version=3.0' as string)).default as Gdk3Api;
-
-function readStdinAll(): Uint8Array {
-    const stdin = new GioUnix.InputStream({fd: 0, close_fd: false});
-    const mem = Gio.MemoryOutputStream.new_resizable();
-    mem.splice(stdin, Gio.OutputStreamSpliceFlags.NONE, null);
-    mem.close(null);
-    const bytes = mem.steal_as_bytes();
-    return bytes.get_data() ?? new Uint8Array(0);
-}
 
 function decodeBase(bytes: Uint8Array, mime = 'image/png'): GdkPixbuf.Pixbuf {
     const loader = GdkPixbuf.PixbufLoader.new_with_mime_type(mime);
@@ -44,7 +34,7 @@ function decodeBase(bytes: Uint8Array, mime = 'image/png'): GdkPixbuf.Pixbuf {
     }
 }
 
-const input = readStdinAll();
+const input = await readStdinBytes();
 const {spec, pngBytes} = parseWorkerPayload(input);
 const base = decodeBase(pngBytes, spec.inputMime);
 const width = base.width;

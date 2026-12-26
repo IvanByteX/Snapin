@@ -449,6 +449,75 @@ msgstr "Se detectaron filas repetidas. Avance y vuelva a intentarlo."
 msgid "Height limit reached. Copy or pin the result."
 msgstr "Altura máxima alcanzada. Copie o fije el resultado."
 
+msgid "AI Text Cleanup"
+msgstr "Limpieza de texto con IA"
+
+msgid "Optional. Runs only when you click an AI button in OCR review. Works with local Ollama or any OpenAI-compatible API."
+msgstr "Opcional. Solo se ejecuta al pulsar un botón de IA en la revisión OCR. Funciona con Ollama local o cualquier API compatible con OpenAI."
+
+msgid "Enable AI Text Cleanup"
+msgstr "Activar limpieza de texto con IA"
+
+msgid "API Base URL"
+msgstr "URL base de la API"
+
+msgid "Model"
+msgstr "Modelo"
+
+msgid "API Key (optional for local AI)"
+msgstr "Clave API (opcional para IA local)"
+
+msgid "Connection"
+msgstr "Conexión"
+
+msgid "Example: local Ollama or OpenAI-compatible /v1 endpoint"
+msgstr "Ejemplo: Ollama local o punto de acceso /v1 compatible con OpenAI"
+
+msgid "Test Connection"
+msgstr "Probar conexión"
+
+msgid "Testing connection…"
+msgstr "Probando conexión…"
+
+msgid "Connected · %1"
+msgstr "Conectado · %1"
+
+msgid "Enter API Base URL and Model first."
+msgstr "Introduzca primero la URL base y el modelo."
+
+msgid "Enable and configure AI in Preferences → Capture → AI Text Cleanup."
+msgstr "Active y configure la IA en Preferencias → Captura → Limpieza de texto con IA."
+
+msgid "Invalid AI API URL. Check Preferences → Capture."
+msgstr "URL de API de IA no válida. Revise Preferencias → Captura."
+
+msgid "Text is too long for AI cleanup."
+msgstr "El texto es demasiado largo para la limpieza con IA."
+
+msgid "AI authentication failed. Check your API key."
+msgstr "Error de autenticación de IA. Revise su clave API."
+
+msgid "AI request timed out. Try again."
+msgstr "Tiempo de espera de la solicitud de IA agotado. Inténtelo de nuevo."
+
+msgid "AI request failed (HTTP %1)."
+msgstr "Error en la solicitud de IA (HTTP %1)."
+
+msgid "AI returned empty output."
+msgstr "La IA devolvió una respuesta vacía."
+
+msgid "AI request failed. Check the endpoint and model."
+msgstr "Error en la solicitud de IA. Revise la URL y el modelo."
+
+msgid "Organizing with AI…"
+msgstr "Organizando con IA…"
+
+msgid "AI Tidy"
+msgstr "IA ordenar"
+
+msgid "AI Markdown"
+msgstr "IA Markdown"
+
 msgid "Version"
 msgstr "Versión"
 
@@ -457,3 +526,48 @@ msgstr "Acercar"
 
 msgid "Zoom out"
 msgstr "Alejar"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
+msgstr "1–8 Copiar · Intro Copiar · F3 Fijar · E Anotar · O OCR · S Guardar · Supr Eliminar · Esc Cerrar"
+
+msgid "Add Frame"
+msgstr "Añadir fotograma"
+
+msgid "Annotate Image"
+msgstr "Anotar imagen"
+
+msgid "Annotate Image   ·   Enter to copy   ·   F3 to pin   ·   Esc to cancel"
+msgstr "Anotar imagen   ·   Intro para copiar   ·   F3 para fijar   ·   Esc para cancelar"
+
+msgid "Clear All"
+msgstr "Borrar todo"
+
+msgid "Open Panel"
+msgstr "Abrir panel"
+
+msgid "Undid last frame · %1 frames · %2 px"
+msgstr "Último fotograma deshecho · %1 fotogramas · %2 px"
+
+msgid "Undo Frame"
+msgstr "Deshacer fotograma"
+
+msgid "Arrange Side-by-Side"
+msgstr "Organizar lado a lado"
+
+msgid "Flip Horizontal"
+msgstr "Voltear horizontalmente"
+
+msgid "Flip Vertical"
+msgstr "Voltear verticalmente"
+
+msgid "Hide This Pin"
+msgstr "Ocultar esta fijación"
+
+msgid "Rotate 90°"
+msgstr "Rotar 90°"
+
+msgid "Capture in %1 s"
+msgstr "Capturar en %1 s"
+
+msgid "Capturing in %1 s"
+msgstr "Capturando en %1 s"

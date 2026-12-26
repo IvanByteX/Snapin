@@ -14,21 +14,25 @@ import {
     raisePinChrome,
     removePinChrome,
 } from '../platform/gnome50.js';
-import {ScrollStitcher} from './model.js';
+import {ScrollStitcher, nextSampleIntervalMs} from './model.js';
+
+export type ScrollFinishAction = 'copy' | 'pin' | 'edit' | 'save';
 
 export interface ScrollSessionCallbacks {
-    onFinish: (action: 'copy' | 'pin', bytes: GLib.Bytes, width: number, height: number) => void;
+    onFinish: (action: ScrollFinishAction, bytes: GLib.Bytes, width: number, height: number) => void;
     onCancel: () => void;
     onError: () => void;
 }
-
-const SAMPLE_INTERVAL_MS = 350;
 
 export class ScrollSession {
     readonly stitcher = new ScrollStitcher();
     private border: St.Widget;
     private hud: St.BoxLayout;
     private status: St.Label;
+    private addBtn: St.Button;
+    private undoBtn: St.Button;
+    private editBtn: St.Button;
+    private saveBtn: St.Button;
     private copyBtn: St.Button;
     private pinBtn: St.Button;
     private timerId = 0;
@@ -37,6 +41,8 @@ export class ScrollSession {
     private finishing = false;
     private limitReached = false;
     private disposed = false;
+    private unchangedStreak = 0;
+    private nextDelayMs = 260;
 
     constructor(
         private readonly rect: Rect,
@@ -66,6 +72,18 @@ export class ScrollSession {
             style_class: 'snapin-scroll-status',
             text: tr('Scroll down slowly, then finish'),
         });
+        this.addBtn = iconButton('plus', tr('Add Frame'));
+        this.addBtn.name = 'snapin-scroll-add';
+        this.addBtn.connect('clicked', () => void this.sampleOnce(true));
+        this.undoBtn = iconButton('undo', tr('Undo Frame'));
+        this.undoBtn.name = 'snapin-scroll-undo';
+        this.undoBtn.connect('clicked', () => this.undoLast());
+        this.editBtn = iconButton('pen', tr('Annotate Image'));
+        this.editBtn.name = 'snapin-scroll-edit';
+        this.editBtn.connect('clicked', () => void this.finish('edit'));
+        this.saveBtn = iconButton('save', tr('Save As'));
+        this.saveBtn.name = 'snapin-scroll-save';
+        this.saveBtn.connect('clicked', () => void this.finish('save'));
         this.pinBtn = iconButton('pin', tr('Pin to Screen'), tr('Pin'));
         this.pinBtn.connect('clicked', () => void this.finish('pin'));
         this.copyBtn = iconButton('copy', tr('Copy'), tr('Copy'));
@@ -76,14 +94,29 @@ export class ScrollSession {
 
         this.hud.add_child(this.status);
         this.hud.add_child(new St.Widget({style_class: 'snapin-toolbar-sep'}));
+        this.hud.add_child(this.addBtn);
+        this.hud.add_child(this.undoBtn);
+        this.hud.add_child(new St.Widget({style_class: 'snapin-toolbar-sep'}));
+        this.hud.add_child(this.editBtn);
+        this.hud.add_child(this.saveBtn);
         this.hud.add_child(this.pinBtn);
         this.hud.add_child(this.copyBtn);
         this.hud.add_child(cancelBtn);
         addPinChrome(this.hud);
         raisePinChrome(this.hud);
+        this.syncButtons();
         this.positionHud();
 
         void this.sampleOnce();
+    }
+
+    private syncButtons() {
+        const canUndo = !this.finishing && this.stitcher.canUndo;
+        this.undoBtn.reactive = canUndo;
+        this.undoBtn.opacity = canUndo ? 255 : 110;
+        const canAdd = !this.finishing && !this.limitReached;
+        this.addBtn.reactive = canAdd;
+        this.addBtn.opacity = canAdd ? 255 : 110;
     }
 
     private positionHud() {
@@ -93,8 +126,11 @@ export class ScrollSession {
         this.hud.set_position(pos.x, pos.y);
     }
 
-    private setStatus(text: string) {
+    private setStatus(text: string, warn = false) {
         this.status.text = text;
+        if (warn) this.status.add_style_class_name('snapin-scroll-warn');
+        else this.status.remove_style_class_name('snapin-scroll-warn');
+        this.syncButtons();
         this.positionHud();
     }
 
@@ -105,34 +141,61 @@ export class ScrollSession {
     }
 
     private scheduleNext() {
-        if (this.disposed || this.finishing || this.limitReached || this.timerId) return;
-        this.timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SAMPLE_INTERVAL_MS, () => {
+        if (this.disposed || this.finishing || this.limitReached || this.timerId || this.nextDelayMs <= 0) return;
+        this.timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, this.nextDelayMs, () => {
             this.timerId = 0;
             void this.sampleOnce();
             return GLib.SOURCE_REMOVE;
         });
     }
 
-    async sampleOnce(): Promise<void> {
+    undoLast(): boolean {
+        if (this.disposed || this.finishing) return false;
+        const res = this.stitcher.undoLast();
+        if (!res.undone) return false;
+        this.limitReached = false;
+        this.unchangedStreak = 0;
+        this.nextDelayMs = 350;
+        this.setStatus(
+            this.tr('Undid last frame · %1 frames · %2 px')
+                .replace('%1', String(res.frameCount))
+                .replace('%2', String(res.totalHeight)),
+            false,
+        );
+        this.scheduleNext();
+        return true;
+    }
+
+    async sampleOnce(manual = false): Promise<void> {
         if (this.disposed || this.finishing || this.sampling || this.limitReached) return;
+        if (manual && this.timerId) {
+            GLib.Source.remove(this.timerId);
+            this.timerId = 0;
+        }
         this.sampling = true;
         try {
             const frame = await captureRegionRgba(this.rect, this.cancel);
             if (this.disposed || this.finishing || !frame) return;
             const step = this.stitcher.addFrame(frame);
+            if (step.status === 'unchanged') this.unchangedStreak++;
+            else this.unchangedStreak = 0;
+            this.nextDelayMs = nextSampleIntervalMs(step.status, this.unchangedStreak);
+
             if (step.status === 'init' || step.status === 'appended') {
-                this.setStatus(this.summaryText(step.frameCount, step.totalHeight));
+                this.setStatus(this.summaryText(step.frameCount, step.totalHeight), false);
+            } else if (step.status === 'unchanged' && manual) {
+                this.setStatus(this.summaryText(step.frameCount, step.totalHeight), false);
             } else if (step.status === 'no_match') {
-                this.setStatus(this.tr('Could not match scroll. Scroll more slowly.'));
+                this.setStatus(this.tr('Could not match scroll. Scroll more slowly.'), true);
             } else if (step.status === 'ambiguous') {
-                this.setStatus(this.tr('Repeated rows detected. Scroll past them and try again.'));
+                this.setStatus(this.tr('Repeated rows detected. Scroll past them and try again.'), true);
             } else if (step.status === 'limit_reached') {
                 this.limitReached = true;
-                this.setStatus(this.tr('Height limit reached. Copy or pin the result.'));
+                this.setStatus(this.tr('Height limit reached. Copy or pin the result.'), true);
             }
         } catch {
             if (!this.disposed && !this.finishing) {
-                this.setStatus(this.tr('Could not match scroll. Scroll more slowly.'));
+                this.setStatus(this.tr('Could not match scroll. Scroll more slowly.'), true);
             }
         } finally {
             this.sampling = false;
@@ -140,15 +203,16 @@ export class ScrollSession {
         }
     }
 
-    async finish(action: 'copy' | 'pin'): Promise<void> {
+    async finish(action: ScrollFinishAction): Promise<void> {
         if (this.disposed || this.finishing) return;
         this.finishing = true;
         if (this.timerId) {
             GLib.Source.remove(this.timerId);
             this.timerId = 0;
         }
-        this.copyBtn.reactive = false;
-        this.pinBtn.reactive = false;
+        for (const btn of [this.addBtn, this.undoBtn, this.editBtn, this.saveBtn, this.copyBtn, this.pinBtn]) {
+            btn.reactive = false;
+        }
         try {
             if (this.stitcher.frameCount === 0) {
                 const first = await captureRegionRgba(this.rect, this.cancel);

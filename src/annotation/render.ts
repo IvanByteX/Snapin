@@ -5,6 +5,7 @@ import {
     type Annotation,
     type MosaicTile,
     annotationBounds,
+    annotationHandles,
     arrowHead,
     parseHexColor,
 } from './model.js';
@@ -198,6 +199,16 @@ export function renderAnnotations(cr: Cairo.Context, list: Annotation[], options
             cr.setDash([5, 4], 0);
             cr.rectangle(b.x - 4, b.y - 4, b.width + 8, b.height + 8);
             cr.stroke();
+            cr.setDash([], 0);
+            for (const h of annotationHandles(ann)) {
+                cr.setSourceRGBA(1, 1, 1, 1);
+                cr.arc(h.x, h.y, 4.5, 0, Math.PI * 2);
+                cr.fill();
+                cr.setSourceRGBA(0.14, 0.44, 0.88, 1);
+                cr.setLineWidth(1.6);
+                cr.arc(h.x, h.y, 4.5, 0, Math.PI * 2);
+                cr.stroke();
+            }
             cr.restore();
         }
     }

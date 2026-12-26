@@ -2,13 +2,58 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
+msgstr ""
+
+msgid "AI Markdown"
+msgstr ""
+
+msgid "AI Text Cleanup"
+msgstr ""
+
+msgid "AI Tidy"
+msgstr ""
+
+msgid "AI authentication failed. Check your API key."
+msgstr ""
+
+msgid "AI request failed (HTTP %1)."
+msgstr ""
+
+msgid "AI request failed. Check the endpoint and model."
+msgstr ""
+
+msgid "AI request timed out. Try again."
+msgstr ""
+
+msgid "AI returned empty output."
+msgstr ""
+
+msgid "API Base URL"
+msgstr ""
+
+msgid "API Key (optional for local AI)"
+msgstr ""
+
 msgid "About"
+msgstr ""
+
+msgid "Add Frame"
 msgstr ""
 
 msgid "Add Text"
 msgstr ""
 
+msgid "Annotate Image"
+msgstr ""
+
+msgid "Annotate Image   ·   Enter to copy   ·   F3 to pin   ·   Esc to cancel"
+msgstr ""
+
 msgid "Apply"
+msgstr ""
+
+msgid "Arrange Side-by-Side"
 msgstr ""
 
 msgid "Arrow"
@@ -32,6 +77,12 @@ msgstr ""
 msgid "Capture failed. Try again or use Print."
 msgstr ""
 
+msgid "Capture in %1 s"
+msgstr ""
+
+msgid "Capturing in %1 s"
+msgstr ""
+
 msgid "Change"
 msgstr ""
 
@@ -45,6 +96,9 @@ msgid "Checking language packs…"
 msgstr ""
 
 msgid "Clean Paragraphs"
+msgstr ""
+
+msgid "Clear All"
 msgstr ""
 
 msgid "Clear Screenshot Clipboard"
@@ -75,6 +129,12 @@ msgid "Color Picker"
 msgstr ""
 
 msgid "Confirm"
+msgstr ""
+
+msgid "Connected · %1"
+msgstr ""
+
+msgid "Connection"
 msgstr ""
 
 msgid "Copy"
@@ -137,16 +197,34 @@ msgstr ""
 msgid "Ellipse"
 msgstr ""
 
+msgid "Enable AI Text Cleanup"
+msgstr ""
+
+msgid "Enable and configure AI in Preferences → Capture → AI Text Cleanup."
+msgstr ""
+
 msgid "English"
 msgstr ""
 
+msgid "Enter API Base URL and Model first."
+msgstr ""
+
 msgid "Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor"
+msgstr ""
+
+msgid "Example: local Ollama or OpenAI-compatible /v1 endpoint"
 msgstr ""
 
 msgid "Extract Text"
 msgstr ""
 
 msgid "Failed to decode clipboard image."
+msgstr ""
+
+msgid "Flip Horizontal"
+msgstr ""
+
+msgid "Flip Vertical"
 msgstr ""
 
 msgid "Floating Pins"
@@ -185,6 +263,9 @@ msgstr ""
 msgid "Hide All Pins"
 msgstr ""
 
+msgid "Hide This Pin"
+msgstr ""
+
 msgid "Highlighter"
 msgstr ""
 
@@ -198,6 +279,9 @@ msgid "Install Tesseract OCR and the Chinese and English language packs to extra
 msgstr ""
 
 msgid "Interface Language"
+msgstr ""
+
+msgid "Invalid AI API URL. Check Preferences → Capture."
 msgstr ""
 
 msgid "Italian"
@@ -242,6 +326,9 @@ msgstr ""
 msgid "Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng."
 msgstr ""
 
+msgid "Model"
+msgstr ""
+
 msgid "More tools"
 msgstr ""
 
@@ -263,7 +350,16 @@ msgstr ""
 msgid "Offline Text Recognition"
 msgstr ""
 
+msgid "Open Panel"
+msgstr ""
+
 msgid "Open the session screenshot clipboard"
+msgstr ""
+
+msgid "Optional. Runs only when you click an AI button in OCR review. Works with local Ollama or any OpenAI-compatible API."
+msgstr ""
+
+msgid "Organizing with AI…"
 msgstr ""
 
 msgid "PNG Image"
@@ -347,6 +443,9 @@ msgstr ""
 msgid "Review text"
 msgstr ""
 
+msgid "Rotate 90°"
+msgstr ""
+
 msgid "Russian"
 msgstr ""
 
@@ -422,10 +521,19 @@ msgstr ""
 msgid "Target Platform"
 msgstr ""
 
+msgid "Test Connection"
+msgstr ""
+
+msgid "Testing connection…"
+msgstr ""
+
 msgid "Text"
 msgstr ""
 
 msgid "Text input failed."
+msgstr ""
+
+msgid "Text is too long for AI cleanup."
 msgstr ""
 
 msgid "Toggle visibility of all floating pins"
@@ -437,10 +545,16 @@ msgstr ""
 msgid "Traditional Chinese + English"
 msgstr ""
 
+msgid "Undid last frame · %1 frames · %2 px"
+msgstr ""
+
 msgid "Undo"
 msgstr ""
 
 msgid "Undo Format"
+msgstr ""
+
+msgid "Undo Frame"
 msgstr ""
 
 msgid "Use %1"

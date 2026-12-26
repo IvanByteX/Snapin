@@ -1,0 +1,45 @@
+Snapin 1.2.0 (extension version 26) verification summary — 2026-12-27
+
+1. Typecheck, translation catalogs & tests
+   - pnpm typecheck: PASS (8 .po locales x 194 msgids + placeholder parity)
+   - pnpm test: 46/46 PASS (592.6 ms)
+     - Includes GNOME Shell 46–50 runtime compatibility shims (compat.ts)
+     - Includes OCR fault injection (tests/ocr-faults.test.mjs): missing engine, single language pack, crash exit, empty, >1 MiB oversized, 20x consecutive cancellations with 0 leaked subprocesses
+     - Includes ai-worker Soup 3.0 loopback test (200 OK + 401 auth)
+     - Includes scroll stitcher undoLast + adaptive polling + sticky header/footer/scrollbar
+     - Includes pin workbench rotate/snap/arrange + floating clipboard grid + annotation resize handles + HEX/RGB/HSL picker
+
+2. 60-sample synthetic offline OCR benchmark (scripts/ocr-benchmark.mjs)
+   - Engine: local Tesseract 5 (user data dir)
+   - zh: 0.00% avg CER
+   - en: 1.56% avg CER
+   - mixed: 1.72% avg CER
+   - code: 1.72% avg CER
+   - dark_small: 0.26% avg CER
+   - blank_redacted: 0.00% avg CER
+   - Warmed 30-run P95 latency: 110.6 ms
+
+3. Isolated GNOME Shell 50.1 Wayland v1.2 end-to-end session (SNAPIN_V12=1 bash tests/session.sh)
+   - Live mosaic preview + annotation handle resize + picker HEX -> RGB -> HSL Tab cycle: PASS
+   - Floating Screenshot Clipboard Panel (Alt+F3 -> E image editor -> F3 pin): PASS
+   - Pin workbench (R rotate 90 deg, H flip, side-by-side arrange): PASS
+   - Scroll capture 1.2 (manual Add Frame, Undo Frame, finish -> Annotate Image): PASS
+   - Delayed capture countdown (1 s pill -> auto capture): PASS
+   - GTK4 Preferences 18 keys across en/zh_CN/ja: SNAPIN_V04_PREFS_OK
+   - Session verdict: SNAPIN_V12_OK / SNAPIN_PASS
+
+4. Release verification (bash tests/release-verify.sh)
+   - PRIVACY_AUDIT_PASS (no owner-changed, no networking outside opt-in ai-worker.ts, no hardcoded remote URLs, no Print capture, no sensitive payload logging)
+   - SHA256SUMS: PASS (dist/v1.2.0/snapin@ivanbyte.local.shell-extension.zip: 97aac51a7c07d91db94e8158e1fec85b4a8ba83ac7b0faca13aa11eb7b8aa89a)
+   - INSTALL_PASS & LIFECYCLE_ROLLBACK_PASS
+   - Headless GNOME Shell 50.1 dual-monitor after-paint benchmark (30 runs each):
+     - F1 capture readiness: cold 25.59 ms, median 16.76 ms, P95 17.27 ms
+     - 1200x900 Copy: cold 41.44 ms, median 26.38 ms, P95 29.16 ms
+     - 1080p Pin: cold 18.70 ms, median 16.58 ms, P95 17.48 ms
+     - Memory (100 cancel cycles + 50 1080p pin cycles): idleClean=true, RSS delta -21084 KiB (-20.6 MiB)
+   - Live version & state: Version 1.2.0 (26), Enabled: Yes, State: ACTIVE
+   - LIVE_UNINSTALL_PASS
+
+5. Scope honesty note
+   - GNOME Shell 50.1 Wayland was verified in isolated sessions; GNOME Shell 46–49 (Ubuntu 24.04–25.10) compatibility shims are unit-tested and await real Ubuntu 24.04 desktop confirmation.
+   - Physical dual-monitor real-desktop checks remain tracked in docs/STATUS.md.

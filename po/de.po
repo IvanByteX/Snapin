@@ -449,6 +449,75 @@ msgstr "Wiederholte Zeilen erkannt. Weiter scrollen und erneut versuchen."
 msgid "Height limit reached. Copy or pin the result."
 msgstr "Maximale Höhe erreicht. Ergebnis kopieren oder anheften."
 
+msgid "AI Text Cleanup"
+msgstr "KI-Textbereinigung"
+
+msgid "Optional. Runs only when you click an AI button in OCR review. Works with local Ollama or any OpenAI-compatible API."
+msgstr "Optional. Läuft nur nach Klick auf eine KI-Schaltfläche in der OCR-Prüfung. Unterstützt lokales Ollama oder OpenAI-kompatible APIs."
+
+msgid "Enable AI Text Cleanup"
+msgstr "KI-Textbereinigung aktivieren"
+
+msgid "API Base URL"
+msgstr "API-Basis-URL"
+
+msgid "Model"
+msgstr "Modell"
+
+msgid "API Key (optional for local AI)"
+msgstr "API-Schlüssel (optional für lokale KI)"
+
+msgid "Connection"
+msgstr "Verbindung"
+
+msgid "Example: local Ollama or OpenAI-compatible /v1 endpoint"
+msgstr "Beispiel: lokales Ollama oder OpenAI-kompatibler /v1-Endpunkt"
+
+msgid "Test Connection"
+msgstr "Verbindung testen"
+
+msgid "Testing connection…"
+msgstr "Verbindung wird getestet…"
+
+msgid "Connected · %1"
+msgstr "Verbunden · %1"
+
+msgid "Enter API Base URL and Model first."
+msgstr "Bitte zuerst API-Basis-URL und Modell eingeben."
+
+msgid "Enable and configure AI in Preferences → Capture → AI Text Cleanup."
+msgstr "KI unter Einstellungen → Aufnahme → KI-Textbereinigung aktivieren und einrichten."
+
+msgid "Invalid AI API URL. Check Preferences → Capture."
+msgstr "Ungültige KI-API-URL. Prüfen Sie Einstellungen → Aufnahme."
+
+msgid "Text is too long for AI cleanup."
+msgstr "Text ist zu lang für die KI-Bereinigung."
+
+msgid "AI authentication failed. Check your API key."
+msgstr "KI-Authentifizierung fehlgeschlagen. API-Schlüssel prüfen."
+
+msgid "AI request timed out. Try again."
+msgstr "Zeitüberschreitung bei KI-Anfrage. Erneut versuchen."
+
+msgid "AI request failed (HTTP %1)."
+msgstr "KI-Anfrage fehlgeschlagen (HTTP %1)."
+
+msgid "AI returned empty output."
+msgstr "KI hat eine leere Antwort geliefert."
+
+msgid "AI request failed. Check the endpoint and model."
+msgstr "KI-Anfrage fehlgeschlagen. Endpunkt und Modell prüfen."
+
+msgid "Organizing with AI…"
+msgstr "Wird mit KI strukturiert…"
+
+msgid "AI Tidy"
+msgstr "KI bereinigen"
+
+msgid "AI Markdown"
+msgstr "KI-Markdown"
+
 msgid "Version"
 msgstr "Version"
 
@@ -457,3 +526,48 @@ msgstr "Vergrößern"
 
 msgid "Zoom out"
 msgstr "Verkleinern"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
+msgstr "1–8 Kopieren · Enter Kopieren · F3 Anheften · E Bearbeiten · O OCR · S Speichern · Entf Löschen · Esc Schließen"
+
+msgid "Add Frame"
+msgstr "Bild hinzufügen"
+
+msgid "Annotate Image"
+msgstr "Bild beschriften"
+
+msgid "Annotate Image   ·   Enter to copy   ·   F3 to pin   ·   Esc to cancel"
+msgstr "Bild beschriften   ·   Enter zum Kopieren   ·   F3 zum Anheften   ·   Esc zum Abbrechen"
+
+msgid "Clear All"
+msgstr "Alle löschen"
+
+msgid "Open Panel"
+msgstr "Fenster öffnen"
+
+msgid "Undid last frame · %1 frames · %2 px"
+msgstr "Letztes Bild verworfen · %1 Bilder · %2 px"
+
+msgid "Undo Frame"
+msgstr "Letztes Bild rückgängig"
+
+msgid "Arrange Side-by-Side"
+msgstr "Nebeneinander anordnen"
+
+msgid "Flip Horizontal"
+msgstr "Horizontal spiegeln"
+
+msgid "Flip Vertical"
+msgstr "Vertikal spiegeln"
+
+msgid "Hide This Pin"
+msgstr "Diesen Pin ausblenden"
+
+msgid "Rotate 90°"
+msgstr "Um 90° drehen"
+
+msgid "Capture in %1 s"
+msgstr "Aufnahme in %1 s"
+
+msgid "Capturing in %1 s"
+msgstr "Aufnahme in %1 s"

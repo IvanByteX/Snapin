@@ -1,3 +1,21 @@
+# 1.2.0 · 正式版发布验证
+
+[验证记录](v1.2.0/verification.log) · [1.2 计划](../roadmap/v1.2/README.md) · [交接](../STATUS.md)
+
+- `pnpm typecheck`（8 份 `.po` 全部 194 条词条与占位符校验）、46 项测试全部通过：覆盖 GNOME Shell 46–50 运行时兼容层（`src/platform/compat.ts`）、OCR 可控故障注入（缺引擎、单语言包回退、异常退出、空输出、超 1 MiB 输出、连续 20 次取消后 0 残留子进程）、`ai-worker` 本地回环 Soup 3.0 测试、滚动长截图帧回退与自适应采样、贴图旋转/磁吸/并排、独立剪贴板面板网格与标注手柄/多格式取色。
+- **V12-02 60 张合成样本离线 OCR 基准**（`pnpm run bench:ocr`，本机 Tesseract 5）：中文 `0.00%`、英文 `1.56%`、中英混排 `1.72%`、代码 `1.72%`、深色小字 `0.26%`、空图/遮挡 `0.00%`（全部大幅优于目标阈值），30 次预热 P95 耗时 `110.6 ms`（目标 ≤ 2000 ms）。
+- **隔离 GNOME Shell 50.1 1.2 全链路会话（`SNAPIN_V12=1`）**：验证实时马赛克预览、标注控制手柄缩放、取色器 `Tab` 切换 `HEX → RGB → HSL`、`Alt+F3` 独立浮动截图剪贴板卡片面板（`E` 标注 / `F3` 贴图）、贴图工作台（`R` 90° 旋转、`H` 翻转、并排整理）、滚动长截图手动补帧/回退上一帧/直进标注编辑器、延时截图倒计时悬浮条，以及 `en`/`zh_CN`/`ja` 18 项 GTK4 首选项键。
+- **`tests/release-verify.sh` 全部通过**：静态隐私审计 `PRIVACY_AUDIT_PASS`、SHA-256 校验通过、升降级回退与运行中卸载通过；虚拟双屏 after-paint 基准（各 30 次）：F1 中位数 `16.76 ms` / P95 `17.27 ms`、1200 × 900 复制中位数 `26.38 ms` / P95 `29.16 ms`、1080p 贴图中位数 `16.58 ms` / P95 `17.48 ms`；100 次取消 + 50 次 1080p 贴图后 `idleClean: true`，RSS 变化 `-20.6 MiB`。
+- 发行包 `dist/v1.2.0/snapin@ivanbyte.local.shell-extension.zip` SHA-256：`97aac51a7c07d91db94e8158e1fec85b4a8ba83ac7b0faca13aa11eb7b8aa89a`。已直接安装至用户扩展目录。说明：GNOME Shell 50.1 已在隔离会话实测通过；GNOME Shell 46–49（Ubuntu 24.04–25.10）兼容层已通过单测覆盖，待真实 Ubuntu 24.04 桌面复测。
+
+# 1.2.0-alpha.1 · 可选 AI 文字整理（OCR 校对）
+
+[验证记录](v1.2.0-alpha.1/verification.log) · [交接](../STATUS.md)
+
+- `pnpm typecheck`（8 份 `.po` 174 条词条与占位符检查）、41 项测试与静态隐私审计通过（核心扩展代码零网络依赖，仅独立 `src/helpers/ai-worker.ts` 按需加载 `Soup 3.0`，零硬编码远程地址）。
+- 新增本地回环 HTTP 测试验证真实 `gjs -m build/helpers/ai-worker.js` 的 OpenAI Chat Completions POST 请求、Bearer 鉴权、`200 OK` 内容解析（含 `<think>` 剥离与外层 Markdown 围栏剥离）及 `401` 鉴权错误分类。
+- 一次隔离 GNOME Shell 50.1 会话验证了 `en`/`zh_CN`/`ja` 首选项中的 AI 配置控件与全部 18 项设置键读写/重置。已安装至用户扩展目录，待用户配置本地 Ollama 或 OpenAI 兼容接口后实机体验。
+
 # 1.1.0 · 正式版发布验证
 
 [验证记录](v1.1.0/verification.log) · [1.2 计划](../roadmap/v1.2/README.md) · [交接](../STATUS.md)

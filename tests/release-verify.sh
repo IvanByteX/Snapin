@@ -6,9 +6,13 @@ echo "=== 1. Privacy & Static Security Audit ==="
 if grep -rn "owner-changed" src/; then
   echo "FAIL: clipboard owner-changed listener found" >&2; exit 1
 fi
-# No networking modules or remote URLs in runtime code
-if grep -rnE "gi://Soup|https?://|fetch\(|SocketClient" src/; then
-  echo "FAIL: networking code found in src/" >&2; exit 1
+# No networking modules in core runtime (only opt-in ai-worker.ts subprocess may use Soup)
+if grep -rnE "gi://Soup|fetch\(|SocketClient" src/ --exclude="ai-worker.ts"; then
+  echo "FAIL: networking code found outside opt-in ai-worker.ts" >&2; exit 1
+fi
+# No hardcoded remote URLs anywhere in src/
+if grep -rnE "https?://[A-Za-z0-9]" src/; then
+  echo "FAIL: hardcoded remote URL found in src/" >&2; exit 1
 fi
 # No Print keybinding interception
 if grep -rnE "grab_accelerator\(['\"]Print|['\"]<.*>Print['\"]" src/; then

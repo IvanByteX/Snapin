@@ -1,9 +1,8 @@
 import Gdk from 'gi://Gdk?version=4.0';
-import Gio from 'gi://Gio';
-import GioUnix from 'gi://GioUnix';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
 import System from 'system';
+import {readStdinText, writeStdoutText} from './stdio.js';
 
 interface TextDialogConfig {
     title: string;
@@ -13,13 +12,8 @@ interface TextDialogConfig {
     initialText: string;
 }
 
-function readConfig(): TextDialogConfig {
-    const stdin = new GioUnix.InputStream({fd: 0, close_fd: false});
-    const mem = Gio.MemoryOutputStream.new_resizable();
-    mem.splice(stdin, Gio.OutputStreamSpliceFlags.NONE, null);
-    mem.close(null);
-    const bytes = mem.steal_as_bytes().get_data();
-    const text = bytes ? new TextDecoder().decode(bytes) : '{}';
+async function readConfig(): Promise<TextDialogConfig> {
+    const text = (await readStdinText()) || '{}';
     const parsed = JSON.parse(text) as Partial<TextDialogConfig>;
     return {
         title: parsed.title ?? 'Add Text',
@@ -30,14 +24,7 @@ function readConfig(): TextDialogConfig {
     };
 }
 
-function writeStdout(text: string): void {
-    const stdout = new GioUnix.OutputStream({fd: 1, close_fd: false});
-    const encoded = new TextEncoder().encode(text);
-    if (encoded.length > 0) stdout.write_all(encoded, null);
-    stdout.flush(null);
-}
-
-const config = readConfig();
+const config = await readConfig();
 Gtk.init();
 
 const loop = new GLib.MainLoop(null, false);
@@ -145,5 +132,5 @@ win.present();
 textView.grab_focus();
 
 loop.run();
-if (exitCode === 0) writeStdout(resultText);
+if (exitCode === 0) await writeStdoutText(resultText);
 System.exit(exitCode);

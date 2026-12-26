@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ScrollStitcher, findScrollOverlap} from '../build/scroll/model.js';
+import {ScrollStitcher, findScrollOverlap, nextSampleIntervalMs} from '../build/scroll/model.js';
 
 function makeSyntheticDocument(width, height) {
     const data = new Uint8Array(width * height * 4);
@@ -142,4 +142,41 @@ test('scroll stitcher enforces height/pixel/frame limits and frees buffers on re
     stitcher.reset();
     assert.equal(stitcher.frameCount, 0);
     assert.equal(stitcher.finalize(), null);
+});
+
+test('scroll stitcher supports undoLast restoring sticky bands and adaptive polling intervals', () => {
+    const doc = makeSyntheticDocument(220, 600);
+    const viewH = 200, headerH = 24, footerH = 20;
+    const stitcher = new ScrollStitcher();
+    const f1 = viewportFrame(doc, 0, viewH, {headerH, footerH});
+    const f2 = viewportFrame(doc, 60, viewH, {headerH, footerH});
+    const f3 = viewportFrame(doc, 120, viewH, {headerH, footerH});
+
+    assert.equal(stitcher.canUndo, false);
+    stitcher.addFrame(f1);
+    assert.equal(stitcher.canUndo, false);
+    assert.deepEqual(stitcher.undoLast(), {undone: false, frameCount: 1, totalHeight: 200});
+
+    stitcher.addFrame(f2);
+    stitcher.addFrame(f3);
+    assert.equal(stitcher.canUndo, true);
+    assert.equal(stitcher.frameCount, 3);
+    assert.equal(stitcher.totalHeight, 320);
+
+    assert.deepEqual(stitcher.undoLast(), {undone: true, frameCount: 2, totalHeight: 260});
+    assert.equal(stitcher.finalize().height, 260);
+    // Re-appending f3 after undo produces identical stitched height.
+    assert.deepEqual(stitcher.addFrame(f3), {status: 'appended', delta: 60, frameCount: 3, totalHeight: 320});
+
+    // Undo back to frame 1 cleanly restores original unsplit first frame.
+    assert.deepEqual(stitcher.undoLast(), {undone: true, frameCount: 2, totalHeight: 260});
+    assert.deepEqual(stitcher.undoLast(), {undone: true, frameCount: 1, totalHeight: 200});
+    assert.equal(stitcher.canUndo, false);
+    assert.equal(stitcher.finalize().height, 200);
+
+    assert.equal(nextSampleIntervalMs('appended', 0), 220);
+    assert.equal(nextSampleIntervalMs('unchanged', 1), 350);
+    assert.equal(nextSampleIntervalMs('unchanged', 4), 520);
+    assert.equal(nextSampleIntervalMs('no_match', 0), 260);
+    assert.equal(nextSampleIntervalMs('limit_reached', 0), 0);
 });

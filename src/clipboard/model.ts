@@ -33,6 +33,33 @@ export function formatClipTime(timestampMs: number): string {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+export function formatClipSize(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+    if (bytes < 1024) return '<1 KB';
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function gridColumns(count: number): number {
+    if (count <= 1) return 1;
+    return Math.min(4, count);
+}
+
+export function moveGridSelection(
+    index: number,
+    count: number,
+    cols: number,
+    dir: 'left' | 'right' | 'up' | 'down',
+): number {
+    if (count <= 0) return -1;
+    const cur = Math.max(0, Math.min(count - 1, index));
+    const c = Math.max(1, cols);
+    if (dir === 'left') return cur > 0 ? cur - 1 : count - 1;
+    if (dir === 'right') return cur + 1 < count ? cur + 1 : 0;
+    if (dir === 'up') return cur - c >= 0 ? cur - c : cur;
+    return cur + c < count ? cur + c : Math.min(count - 1, cur);
+}
+
 export class ClipHistory<T extends ClipMeta> {
     private list: T[] = [];
     private bytes = 0;

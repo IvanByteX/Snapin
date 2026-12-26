@@ -3,6 +3,7 @@ import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {OCR_LANGUAGES, type OcrLanguage, availableLanguagesLabel, languageLabel, ocrLanguage} from './ocr/model.js';
+import {readAiConfig, runAiCleanup} from './platform/ai.js';
 import {probeOcr} from './platform/ocr.js';
 import Gtk from 'gi://Gtk?version=4.0';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
@@ -207,6 +208,77 @@ export default class SnapinPreferences extends ExtensionPreferences {
         ocrGroup.add(language);
         capturePage.add(ocrGroup);
 
+        const aiGroup = new Adw.PreferencesGroup({
+            title: tr('AI Text Cleanup'),
+            description: tr('Optional. Runs only when you click an AI button in OCR review. Works with local Ollama or any OpenAI-compatible API.'),
+        });
+        const aiEnableRow = new Adw.SwitchRow({
+            name: 'snapin-ai-enabled',
+            title: tr('Enable AI Text Cleanup'),
+        });
+        settings.bind('ai-enabled', aiEnableRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        const aiUrlRow = new Adw.EntryRow({
+            name: 'snapin-ai-url',
+            title: tr('API Base URL'),
+        });
+        settings.bind('ai-base-url', aiUrlRow, 'text', Gio.SettingsBindFlags.DEFAULT);
+        const aiModelRow = new Adw.EntryRow({
+            name: 'snapin-ai-model',
+            title: tr('Model'),
+        });
+        settings.bind('ai-model', aiModelRow, 'text', Gio.SettingsBindFlags.DEFAULT);
+        const aiKeyRow = new Adw.PasswordEntryRow({
+            name: 'snapin-ai-key',
+            title: tr('API Key (optional for local AI)'),
+        });
+        settings.bind('ai-api-key', aiKeyRow, 'text', Gio.SettingsBindFlags.DEFAULT);
+        const aiTestRow = new Adw.ActionRow({
+            name: 'snapin-ai-test',
+            title: tr('Connection'),
+            subtitle: tr('Example: local Ollama or OpenAI-compatible /v1 endpoint'),
+        });
+        const aiTestBtn = new Gtk.Button({
+            label: tr('Test Connection'),
+            valign: Gtk.Align.CENTER,
+        });
+        let aiProbe: Gio.Cancellable | undefined;
+        aiTestBtn.connect('clicked', async () => {
+            if (aiProbe) return;
+            const job = (aiProbe = new Gio.Cancellable());
+            aiTestBtn.sensitive = false;
+            aiTestRow.subtitle = tr('Testing connection…');
+            const cfg = readAiConfig(settings);
+            const result = await runAiCleanup(this.path, cfg, 'test', 'ping', job);
+            if (aiProbe !== job) return;
+            aiProbe = undefined;
+            aiTestBtn.sensitive = true;
+            if (result.status === 'ok')
+                aiTestRow.subtitle = tr('Connected · %1').replace('%1', cfg.model.trim());
+            else if (result.status === 'unconfigured')
+                aiTestRow.subtitle = tr('Enter API Base URL and Model first.');
+            else if (result.status === 'invalid_url')
+                aiTestRow.subtitle = tr('Invalid AI API URL. Check Preferences → Capture.');
+            else if (result.status === 'auth')
+                aiTestRow.subtitle = tr('AI authentication failed. Check your API key.');
+            else if (result.status === 'timeout')
+                aiTestRow.subtitle = tr('AI request timed out. Try again.');
+            else if (result.status === 'http_error')
+                aiTestRow.subtitle = tr('AI request failed (HTTP %1).').replace('%1', String(result.code ?? ''));
+            else
+                aiTestRow.subtitle = tr('AI request failed. Check the endpoint and model.');
+        });
+        aiTestRow.connect('unmap', () => {
+            aiProbe?.cancel();
+            aiProbe = undefined;
+        });
+        aiTestRow.add_suffix(aiTestBtn);
+        aiGroup.add(aiEnableRow);
+        aiGroup.add(aiUrlRow);
+        aiGroup.add(aiModelRow);
+        aiGroup.add(aiKeyRow);
+        aiGroup.add(aiTestRow);
+        capturePage.add(aiGroup);
+
         const captureGroup = new Adw.PreferencesGroup({
             title: tr('Capture and Annotations'),
         });
@@ -291,7 +363,7 @@ export default class SnapinPreferences extends ExtensionPreferences {
         });
         const platformRow = new Adw.ActionRow({
             title: tr('Target Platform'),
-            subtitle: 'Ubuntu 26.04 LTS · GNOME Shell 50 · Wayland',
+            subtitle: 'Ubuntu 24.04–26.04 · GNOME Shell 46–50 · Wayland',
         });
         const systemPrintRow = new Adw.ActionRow({
             title: tr('System Screenshot'),

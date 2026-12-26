@@ -3,10 +3,14 @@
   "name": "Snapin",
   "description": "Capture, annotate, extract text offline and pin selections on GNOME Shell.",
   "shell-version": [
+    "46",
+    "47",
+    "48",
+    "49",
     "50"
   ],
-  "version": 19,
-  "version-name": "1.1.0",
+  "version": 26,
+  "version-name": "1.2.0",
   "settings-schema": "org.gnome.shell.extensions.snapin",
   "gettext-domain": "snapin",
   "url": "https://github.com/IvanByteX/Snapin"
