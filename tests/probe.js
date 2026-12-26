@@ -135,6 +135,107 @@ export async function probe(ext){
         console.log('SNAPIN_V04_PREFS_OK');
     }
 
+    if (GLib.getenv('SNAPIN_V12') === '1') {
+        ext.getSettings().set_string('language', 'zh_CN');
+        // 1. Live mosaic preview + annotation handle resize + picker HEX->RGB->HSL Tab cycle.
+        await start();
+        await drag(120, 100, 560, 380);
+        const rectId = ext.session.addAnnotation({
+            type: 'rect', x: 30, y: 30, width: 100, height: 80, color: '#ff3b30', strokeWidth: 3,
+        });
+        ext.session.selectAnnotation(rectId);
+        ext.session.setTool('select');
+        // Drag SE handle of rect (120+130=250, 100+110=210) -> (310, 260)
+        await drag(250, 210, 310, 260);
+        const resized = ext.session.history.items.find(a => a.id === rectId);
+        assert(resized.width >= 155 && resized.height >= 125, `annotation handle resize ${resized.width}x${resized.height}`);
+        // Add mosaic annotation and verify async live mosaic sampling runs cleanly.
+        ext.session.addAnnotation({type: 'mosaic', x: 180, y: 40, width: 80, height: 60, blockSize: 12});
+        await delay(90);
+        // Color picker Tab format cycling: HEX -> RGB -> HSL.
+        ext.session.setTool('picker');
+        assert(ext.session.colorFormat === 'hex', 'initial picker format hex');
+        key(Clutter.KEY_Tab);
+        assert(ext.session.colorFormat === 'rgb', 'Tab switches picker to rgb');
+        const rgbStr = await ext.session.pickAt(200, 200);
+        assert(rgbStr && rgbStr.startsWith('rgb('), `picker returned RGB: ${rgbStr}`);
+        key(Clutter.KEY_Tab);
+        assert(ext.session.colorFormat === 'hsl', 'Tab switches picker to hsl');
+        const hslStr = await ext.session.pickAt(200, 200);
+        assert(hslStr && hslStr.startsWith('hsl('), `picker returned HSL: ${hslStr}`);
+        await close(Clutter.KEY_Return);
+        assert(ext.clips.count === 1, 'v12 annotated capture recorded in clipboard');
+
+        // 2. Floating Screenshot Clipboard Panel (Alt+F3): Edit ('E'), Pin ('F3'), Number ('1').
+        keyCombo(Clutter.KEY_Alt_L, Clutter.KEY_F3);
+        await until(() => ext.state === 'clipboard' && ext.clipboardPanel?.panel.mapped, 'floating clipboard panel mapped');
+        key(Clutter.KEY_e);
+        await until(() => ext.state === 'selecting' && ext.session?.toolbar.mapped, 'E from clipboard panel opens image editor');
+        await close(Clutter.KEY_F3);
+        assert(ext.pins.count === 1, 'image editor pins annotated screenshot');
+
+        // 3. Pin workbench: Rotate 90° (R) swaps dimensions, Flip (H), Arrange Side-by-Side.
+        const pin1 = ext.pins.pins[0];
+        const origW = pin1.imageWidth, origH = pin1.imageHeight;
+        board.hide();
+        await delay(50);
+        await click(pin1.geom.x + 25, pin1.geom.y + 25);
+        key(Clutter.KEY_r);
+        await until(() => pin1.imageWidth === origH && pin1.imageHeight === origW, 'R rotates pin 90 deg');
+        key(Clutter.KEY_h);
+        await delay(40);
+        assert(pin1.imageWidth === origH && pin1.imageHeight === origW, 'H flips pin cleanly');
+        // Pin a second copy from clipboard panel and arrange side-by-side.
+        keyCombo(Clutter.KEY_Alt_L, Clutter.KEY_F3);
+        await until(() => ext.state === 'clipboard', 'reopen clipboard panel');
+        key(Clutter.KEY_F3);
+        await until(() => ext.state === 'idle' && ext.pins.count === 2, 'second pin created');
+        ext.pins.arrangeVisiblePins();
+        assert(ext.pins.pins[0].geom.x !== ext.pins.pins[1].geom.x || ext.pins.pins[0].geom.y !== ext.pins.pins[1].geom.y, 'arrange tiles pins');
+        ext.pins.closeAllPins();
+
+        // 4. Scroll capture 1.2: manual Add Frame + Undo Frame + finish to Annotate Image ('edit').
+        board.show();
+        const view = new St.Widget({x: 200, y: 120, width: 320, height: 260, clip_to_allocation: true});
+        const content = new St.Widget({x: 0, y: 0, width: 320, height: 700, style: 'background-color: #102030;'});
+        const colors = ['#d946ef', '#f97316', '#22c55e', '#38bdf8', '#eab308', '#ef4444', '#a855f7', '#14b8a6'];
+        for (let i = 0; i < 16; i++) {
+            content.add_child(new St.Widget({
+                x: 20 + (i % 5) * 38, y: 44 + i * 32, width: 90 + (i % 3) * 30, height: 20,
+                style: `background-color: ${colors[i % colors.length]};`,
+            }));
+        }
+        view.add_child(content);
+        board.add_child(view);
+        await delay(80);
+        await start();
+        await drag(200, 120, 520, 380);
+        ext.session.trigger('scroll');
+        await until(() => ext.scroll && ext.scroll.stitcher.frameCount === 1, 'scroll init');
+        content.set_position(0, -80);
+        await delay(50);
+        await ext.scroll.sampleOnce(true);
+        await until(() => ext.scroll.stitcher.frameCount === 2, 'scroll manual frame 2');
+        assert(ext.scroll.undoLast() === true && ext.scroll.stitcher.frameCount === 1, 'scroll undoLast restores frame 1');
+        await ext.scroll.sampleOnce(true);
+        await until(() => ext.scroll.stitcher.frameCount === 2, 'scroll re-append frame 2');
+        await ext.scroll.finish('edit');
+        await until(() => !ext.scroll && ext.state === 'selecting' && ext.session?.toolbar.mapped, 'scroll finish -> image editor');
+        await close(Clutter.KEY_Escape);
+
+        // 5. Delayed capture (1s countdown) shows pill and enters capture cleanly.
+        ext.startDelayed(1);
+        const pill = () => Main.uiGroup.get_children().find(a => a.name === 'snapin-countdown');
+        await until(() => pill()?.mapped, 'countdown pill visible');
+        await until(() => !pill() && ext.state === 'selecting', 'delayed capture triggers selecting');
+        await close(Clutter.KEY_Escape);
+
+        await checkPreferences();
+        console.log('SNAPIN_V12_OK');
+        console.log('SNAPIN_PASS');
+        return;
+    }
+
     if (GLib.getenv('SNAPIN_SCROLL') === '1') {
         ext.getSettings().set_string('language', 'zh_CN');
         // Render a synthetic scrollable viewport with distinct colored stripes and a sticky header.
@@ -240,18 +341,13 @@ export async function probe(ext){
         const copied = decodePngBytes(await readClipboardBytes('image/png'));
         assert(copied.width === 690 && copied.height === 420, 'copied repeated rect matches expected pixels');
 
-        // Screenshot clipboard: Alt+F3 opens menu with submenu expanded, records exports, supports pin & clears on disable.
+        // Screenshot clipboard: Alt+F3 opens the floating card panel, supports pin/edit/copy, and clears on disable.
         assert(ext.clips.count === 2 && ext.clips.items[0].thumbnail, 'exports recorded in screenshot clipboard');
         keyCombo(Clutter.KEY_Alt_L, Clutter.KEY_F3);
-        await until(() => ext.indicator.menu.isOpen && ext.indicator.history.menu.isOpen, 'Alt+F3 opens screenshot clipboard');
+        await until(() => ext.state === 'clipboard' && ext.clipboardPanel?.panel.mapped, 'Alt+F3 opens floating clipboard panel');
         await delay(60);
-        const clipRows = ext.indicator.history.menu._getMenuItems();
-        assert(clipRows.length >= 3, 'clipboard submenu renders entries and clear item');
-        const pinBtn = clipRows[0].get_children().find(c => c.name === 'snapin-pin');
-        assert(pinBtn?.mapped, 'clipboard row pin button');
-        const [px, py] = pinBtn.get_transformed_position();
-        await click(px + pinBtn.width / 2, py + pinBtn.height / 2);
-        await until(() => ext.pins.count === 1 && !ext.indicator.menu.isOpen, 'pin from screenshot clipboard');
+        key(Clutter.KEY_F3);
+        await until(() => ext.state === 'idle' && ext.pins.count === 1, 'F3 pins selected card from floating clipboard panel');
         ext.pins.closeAllPins();
 
         // Monitor layout change clears lastSelection; disable clears both lastSelection and screenshot clipboard.

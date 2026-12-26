@@ -8,7 +8,9 @@ Press F1 and hover over a window to preview its bounds, or hover over empty desk
 
 After a successful export in the current session, pressing F1 offers a **Repeat Last Selection** button below the caption—or press **R**—to restore the previous logical rectangle. The rectangle is kept in memory only and cleared on screen lock, extension disable or monitor layout changes.
 
-To capture a long scrollable view, select the scrollable area and choose **… → Scroll Capture** (prototype). Snapin releases the modal grab and leaves an exterior click-through guide frame plus a floating HUD so you can scroll the underlying Wayland app naturally. Scroll downward slowly, then click **Copy** or **Pin** (or **Cancel** to discard without altering the clipboard). Sticky headers and footers are detected automatically; limits are 40 frames, 16,384 px height and 24 megapixels.
+To capture a long scrollable view, select the scrollable area and choose **… → Scroll Capture**. Snapin releases the modal grab and leaves an exterior click-through guide frame plus a floating HUD so you can scroll the underlying Wayland app naturally. Polling adapts automatically as you scroll; use **+** to capture a frame manually or **Undo** to revert the last frame, then finish directly to **Copy**, **Pin**, **Save As**, or **Annotate Image** (or **Cancel** without altering the clipboard). Sticky headers and footers are detected automatically; limits are 40 frames, 16,384 px height and 24 megapixels.
+
+To capture context menus or hover tooltips, choose **Capture in 3 s** or **Capture in 5 s** from the top-bar menu. A non-blocking countdown pill appears while you open the menu or tooltip, then disappears automatically before the screen freezes.
 
 ## Offline text extraction
 
@@ -32,11 +34,11 @@ OCR sees the flattened selection including annotations. Use solid redaction for 
 
 The toolbar follows the desktop color scheme. Hover for labels. Click **…** for additional tools, redo, delete, save and cancel. Press Esc or click outside to collapse the menu. Use Tab, arrow keys and Enter or Space to navigate and activate buttons.
 
-Choose a drawing or text tool to see its color, stroke or font controls. Use Select to change an existing annotation. Press Ctrl+Z to undo. Session styling leaves your saved defaults intact.
+Choose a drawing or text tool to see its color, stroke or font controls. In Select mode, click an annotation to edit its color/size or drag its corner handles (rectangles, ellipses, mosaics, redactions) or endpoint handles (arrows); mosaics show a live pixelated preview on screen. In Color Picker mode, press **Tab** to cycle between `HEX`, `RGB`, and `HSL` output formats. Press Ctrl+Z to undo. Session styling leaves your saved defaults intact.
 
 ![Annotation toolbar](../testing/v1.1.0-alpha.2/toolbar-dark.png)
 
-Hover over a pin to zoom, edit, extract text, copy or close it. Click the percentage to restore 100% zoom. Recover click-through pins with Ctrl+Shift+F3 first.
+Hover over a pin to zoom, rotate 90°, edit, extract text, save as PNG, copy or close it. Click the percentage to restore 100% zoom. Dragging near other pins magnetically snaps edges and centers with guide lines (hold `Alt` to bypass); use the context or top-bar menu to **Arrange Side-by-Side** or **Hide This Pin**. Recover click-through pins with Ctrl+Shift+F3 first.
 
 ## Annotate an existing pin
 
@@ -54,7 +56,7 @@ If your input method cannot display candidates in GNOME Shell, press Ctrl+E whil
 
 Click the Snapin viewfinder at the top right to capture, pin from the clipboard, open the **Screenshot Clipboard**, show or hide pins, restore click-through pins or open preferences. The number counts click-through pins. If the icon is missing on first install, save your work and sign out and back in.
 
-The **Screenshot Clipboard** keeps up to 8 recent screenshots (24 MiB max) exported by Snapin during the current session strictly in memory—no background system-clipboard monitoring and no disk storage, cleared on screen lock or disable. Press **Alt+F3** (configurable in **Preferences → Shortcuts**) to open the list directly, then copy, pin to screen, delete an item or clear all.
+The **Screenshot Clipboard** keeps up to 8 recent screenshots (24 MiB max) exported by Snapin during the current session strictly in memory—no background system-clipboard monitoring and no disk storage, cleared on screen lock or disable. Press **Alt+F3** (configurable in **Preferences → Shortcuts**) to open the centered floating card-grid panel, then use `1–8` for instant copy, arrow keys to navigate, `Enter` to copy, `F3` to pin, `E` to annotate, `O` to extract text, `S` to save as PNG, `Del` to delete or **Clear All**.
 
 ![Snapin menu](../testing/v1.0.4/panel-en.png)
 
@@ -74,20 +76,21 @@ Run `pnpm desktop` to show a test chart on each screen. Press F1, select the ora
 | Capture / Edit | `Ctrl+S` | Save As PNG (cancel preserves edits) |
 | Capture / Edit | `F3` / `Ctrl+T` | Pin selection directly to screen |
 | Capture / Edit | `Ctrl+Z` / `Ctrl+Y` (`Ctrl+Shift+Z`) | Undo / Redo |
-| Capture / Edit | `C` | Sample frozen pixel color (`#RRGGBB`) to clipboard |
+| Capture / Edit | `C` / `Tab` | Sample pixel color (`Tab` in picker cycles `HEX` / `RGB` / `HSL`) |
 | Capture / Edit | `Delete` / `Backspace` | Delete selected annotation |
 | Capture / Edit | `Arrow keys` | Nudge selection or selected annotation by 1 px |
 | Capture / Edit | `Right-click` | Open selection context menu |
 | Capture / Edit | `Esc` | Cancel capture without altering clipboard |
-| Focused Pin | `Drag` | Move pin (preserves grab point & aspect ratio across monitors) |
+| Focused Pin | `Drag` (`Alt+Drag`) | Move pin with magnetic snap alignment (hold `Alt` to bypass snap) |
 | Focused Pin | `Wheel` | Zoom centered on pointer |
 | Focused Pin | `Ctrl+Wheel` | Adjust opacity (`20%`–`100%`) |
 | Focused Pin | `1` | Reset zoom to 100% |
+| Focused Pin | `R` / `H` / `V` | Rotate 90° clockwise / Flip Horizontal / Flip Vertical |
 | Focused Pin | `E` | Edit pin (annotate at original resolution in place) |
 | Focused Pin | `O` | Extract text offline from pin |
-| Focused Pin | `Ctrl+C` | Copy pin image to clipboard |
+| Focused Pin | `Ctrl+C` / `Ctrl+S` | Copy pin image to clipboard / Save As PNG |
 | Focused Pin | `Double-click` / `Esc` | Close pin |
-| Focused Pin | `Right-click` | Open pin menu (Copy, Edit Pin, Extract Text, Reset Zoom, Click Through, Hide, Close) |
+| Focused Pin | `Right-click` | Open pin menu (Copy, Save As, Edit Pin, Extract Text, Rotate/Flip, Arrange, Click Through, Hide, Close) |
 
 ## Preferences
 
