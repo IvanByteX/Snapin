@@ -63,12 +63,12 @@ export async function probe(ext){
         keyboard.notify_keyval(now(),mod,Clutter.KeyState.RELEASED);
     };
     const move=(x,y)=>mouse.notify_absolute_motion(now(),x,y);
-    const click=async(x,y)=>{
+    const click=async(x,y,button=1)=>{
         move(x,y);
         await delay(15);
-        mouse.notify_button(now(),1,Clutter.ButtonState.PRESSED);
+        mouse.notify_button(now(),button,Clutter.ButtonState.PRESSED);
         await delay(15);
-        mouse.notify_button(now(),1,Clutter.ButtonState.RELEASED);
+        mouse.notify_button(now(),button,Clutter.ButtonState.RELEASED);
         await delay(15);
     };
     async function drag(x,y,u,v){
@@ -129,7 +129,7 @@ export async function probe(ext){
 
     if (GLib.getenv('SNAPIN_OCR') === '1') {
         const {testOcr} = await import('./ocr.js');
-        await testOcr({ext, board, click, key, keyCombo, start, drag, delay, until, assert, sample});
+        await testOcr({ext, board, move, click, key, keyCombo, start, drag, delay, until, assert, sample});
         console.log('SNAPIN_PASS');
         return;
     }
@@ -154,6 +154,48 @@ export async function probe(ext){
         await until(()=>ext.state==='selecting','capture by actual panel click');
         await close(Clutter.KEY_Escape);
     }
+    // Use a real window managed by Mutter. Hover alone must never arm export.
+    const app = Gio.Subprocess.new(['gjs', '-m', GLib.getenv('SNAPIN_WINDOW')], 0);
+    const window = () => global.workspace_manager.get_active_workspace().list_windows()
+        .find(w => w.get_title() === 'Snapin window test');
+    try {
+        await until(() => window()?.get_frame_rect().width > 500, 'GTK window');
+        await delay(180);
+        const {x, y, width, height} = window().get_frame_rect();
+        const cx = Math.floor(x + width/2), cy = Math.floor(y + height/2);
+        move(cx, cy);
+        await start();
+        await delay(100);
+        assert(ext.overlay.get_children().some(a => a.has_style_class_name?.('snapin-window-preview')),
+            'window hover outline');
+        const shot = await freeze();
+        const area = {x: Math.max(0, Math.round(x*shot.scale) - 60),
+            y: Math.max(0, Math.round(y*shot.scale) - 60),
+            width: Math.round(width*shot.scale) + 120, height: Math.round(height*shot.scale) + 120};
+        save('window', await encode(shot, area, [area], new Gio.Cancellable()));
+        key(Clutter.KEY_F3);
+        await delay(80);
+        assert(ext.state === 'selecting' && !ext.session.rect.width, 'hover is not a selection');
+        await click(cx, cy);
+        const r = ext.session.rect;
+        assert(r.x === x && r.y === y && r.width === width && r.height === height &&
+            ext.session.toolbar.visible, 'click selects GTK frame');
+        await close(Clutter.KEY_F3);
+        await until(() => ext.pins.count === 1, 'window pin');
+        const pin = ext.pins.pins[0];
+        const pixels = n => Math.round(n * 1.5);
+        assert(pin.imageWidth === pixels(x + width) - pixels(x) &&
+            pin.imageHeight === pixels(y + height) - pixels(y), 'window pin size');
+        ext.pins.closeAllPins();
+        await start();
+        await drag(cx, cy, cx - 43, cy - 27);
+        assert(ext.session.rect.width === 43 && ext.session.rect.height === 27, 'drag overrides window');
+        await close(Clutter.KEY_Escape);
+        console.log('SNAPIN_WINDOW_CLICK_DRAG_OK');
+    } finally {
+        app.force_exit();
+    }
+    await until(() => !window(), 'GTK window gone');
     board.show();
     await delay(120);
 
@@ -287,7 +329,7 @@ export async function probe(ext){
     // GNOME stacks chrome below top_window_group. Place the opaque test chart
     // behind the pin so it cannot hide a missing pin/toolbar in visual checks.
     Main.uiGroup.set_child_below_sibling(board,pin.actor);
-    const pinActions=()=>Main.uiGroup.get_children().find(a=>a.name==='snapin-pin-actions');
+    const pinActions=()=>Main.uiGroup.get_children().find(a=>a.name==='snapin-pin-actions' && a.visible);
     move(pin.geom.x+90,pin.geom.y+70);
     await until(()=>pinActions()?.mapped,'pin hover controls');
     await delay(100);
@@ -956,6 +998,7 @@ export async function probe(ext){
     assert(ext.bindings.size===4,'4 shortcuts bound after 10 enable/disable cycles');
     await start();
     await close(Clutter.KEY_Escape);
+    assert(!Main.uiGroup.get_children().some(a => a.name === 'snapin-pin-actions'), 'no detached pin controls after disable');
     console.log('SNAPIN_V04_10X_LIFECYCLE_OK');
 
     // 5. Run GTK4/Libadwaita preferences & bilingual smoke check.

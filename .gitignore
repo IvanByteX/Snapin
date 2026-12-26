@@ -17,3 +17,8 @@ src/i18n/zh.ts
 *.local
 coverage/
 *.tsbuildinfo
+
+# Personal AI tool overrides
+.claude/settings.local.json
+CLAUDE.local.md
+AGENTS.override.md

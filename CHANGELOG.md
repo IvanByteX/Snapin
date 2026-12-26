@@ -2,6 +2,13 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.1.0-alpha.3] - Development branch
+
+- Preview window bounds on hover after F1, click to select or drag for a custom area.
+- Extract text from an existing pin at original resolution via its hover strip, context menu or O key.
+- Keep the hidden pin toolbar container on stage to avoid a layout race during rapid capture.
+- Add isolated GTK window and pin OCR tests, plus shared handoff notes and a development plan.
+
 ## [1.1.0-alpha.2] - Development branch
 
 - Use compact vector buttons, keyboard hints and a separate menu for less common tools.

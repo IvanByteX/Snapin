@@ -5,6 +5,7 @@ export SNAPIN_TEST_DIR=$(mktemp -d "$PWD/.work/session.XXXXXXXX")
 echo "$SNAPIN_TEST_DIR"
 export GSK_RENDERER=cairo
 export SNAPIN_READER="$PWD/tests/read.js"
+export SNAPIN_WINDOW="$PWD/tests/window.js"
 export SNAPIN_PREFS_CHECK="$PWD/tests/prefs-check.js"
 export HOME="$SNAPIN_TEST_DIR" XDG_RUNTIME_DIR="$SNAPIN_TEST_DIR/run"
 export XDG_DATA_HOME="$HOME/data" XDG_CONFIG_HOME="$HOME/config" XDG_CACHE_HOME="$HOME/cache" XDG_STATE_HOME="$HOME/state"

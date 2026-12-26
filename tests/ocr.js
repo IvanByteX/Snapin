@@ -1,9 +1,10 @@
 // Imported by probe.js only in the private synthetic session.
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import GLib from 'gi://GLib';
 
-export async function testOcr({ext, board, click, key, keyCombo, start, drag, delay, until, assert, sample}) {
+export async function testOcr({ext, board, move, click, key, keyCombo, start, drag, delay, until, assert, sample}) {
     const clipboard = St.Clipboard.get_default();
     const read = () =>
         new Promise((resolve) => clipboard.get_text(St.ClipboardType.CLIPBOARD, (_, value) => resolve(value)));
@@ -116,4 +117,48 @@ export async function testOcr({ext, board, click, key, keyCombo, start, drag, de
     await until(() => ext.state === 'idle' && ext.pins.count === 1, 'pin image from OCR panel');
     assert((await read()) === 'pin sentinel', 'pin without changing clipboard');
     console.log('SNAPIN_OCR_CANCEL_PIN_OK');
+
+    const pin = ext.pins.pins[0];
+    sheet.hide();
+    Main.uiGroup.set_child_below_sibling(board, pin.actor);
+    const original = pin.bytes;
+    Object.assign(pin.geom, {x: 480, y: 300, zoom: 0.25, opacity: 0.25});
+    ext.pins.applyGeometry(pin);
+    ext.pins.syncVisibility();
+    const px = 502, py = 317;
+    const controls = () => Main.uiGroup.get_children().find(a => a.name === 'snapin-pin-actions' && a.visible);
+    move(px, py);
+    await until(() => controls()?.mapped, 'hover pin');
+    async function activate(b) {
+        assert(b, 'pin OCR action');
+        const [x, y] = b.get_transformed_position();
+        await click(x + b.width/2, y + b.height/2);
+    }
+    await delay(80);
+    await activate(controls().get_children().find(b => b.name === 'snapin-ocr'));
+    await review();
+    assert(entry().get_text().replace(/\s/g, '') === result, 'pin original size OCR matches selection');
+    assert(!controls() && !ext.session, 'pin review independent of capture');
+    key(Clutter.KEY_F3);
+    await until(() => ext.state === 'idle', 'F3 back');
+    assert(ext.pins.count === 1 && pin.bytes === original && pin.geom.zoom === 0.25 &&
+        pin.geom.opacity === 0.25 && await read() === 'pin sentinel', 'pin and clipboard preserved');
+    await click(px, py);
+    key(Clutter.KEY_o);
+    await until(() => panel(), 'pin keyboard OCR');
+    key(Clutter.KEY_Escape);
+    await until(() => ext.state === 'idle', 'cancel pin job');
+    await delay(350);
+    assert(!panel() && (await read()) === 'pin sentinel', 'pin cancel ignores stale results');
+    await click(px, py, 3);
+    await until(() => ext.pins.contextMenu?.mapped, 'pin context menu');
+    await delay(80);
+    await activate(ext.pins.contextMenu.get_children().find(b => b.label === '提取文字'));
+    await review();
+    entry().set_text('贴图校对 987');
+    keyCombo(Clutter.KEY_Control_L, Clutter.KEY_Return);
+    await until(() => ext.state === 'idle', 'pin copy and return');
+    assert((await read()) === '贴图校对 987' && pin.actor.visible &&
+        ext.pins.count === 1 && !ext.pins.contextMenu && !ext.overlay, 'pin review cleanup');
+    console.log('SNAPIN_PIN_OCR_OK');
 }

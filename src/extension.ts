@@ -1,7 +1,9 @@
 import {recognize} from './platform/ocr.js';
+import {openOcrPanel} from './selection/ocr-panel.js';
+import {surfaceTheme} from './platform/controls.js';
 import {createPanel} from './platform/panel.js';
 import Shell from 'gi://Shell';
-import type Clutter from 'gi://Clutter';
+import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
@@ -15,6 +17,8 @@ import {
     freeze,
     geometry,
     isSessionLocked,
+    monitorsInfo,
+    stageBounds,
     nextFrame,
     pickColorFromSnapshot,
     present,
@@ -24,6 +28,7 @@ import {
     runSaveDialog,
     runTextDialog,
     suspendOverlay,
+    windowFrames,
 } from './platform/gnome50.js';
 import {translator} from './i18n/index.js';
 import {crop, type Frame, type Rect} from './capture/geometry.js';
@@ -51,7 +56,7 @@ interface BoundShortcut {
 
 export default class Snapin extends Extension {
     private generation = 0;
-    private state: 'idle' | 'capturing' | 'selecting' | 'dialog' | 'exporting' = 'idle';
+    private state: 'idle' | 'capturing' | 'selecting' | 'dialog' | 'exporting' | 'pin-ocr' = 'idle';
     private cleanup: (() => void)[] = [];
     private overlay?: St.Widget;
     private grab?: Clutter.Grab;
@@ -73,7 +78,11 @@ export default class Snapin extends Extension {
         const restored = lockStash;
         lockStash = [];
         const pins = this.pins = new PinManager(
-            () => this.translate(), settings, () => this.indicator?.refresh(), restored,
+            () => this.translate(),
+            (bytes, box) => this.extractPin(bytes, box),
+            settings,
+            () => this.indicator?.refresh(),
+            restored,
         );
         this.indicator = createPanel(
             this.dir, () => this.translate(), pins,
@@ -197,6 +206,38 @@ export default class Snapin extends Extension {
         );
     }
 
+    private extractPin(bytes: GLib.Bytes, box: Rect) {
+        if (this.state !== 'idle' || Number(Main.actionMode) !== Shell.ActionMode.NORMAL) return;
+        const tr = this.translate();
+        this.state = 'pin-ocr';
+        try {
+            const root = this.overlay = new St.Widget({
+                ...stageBounds(),
+                reactive: true,
+                can_focus: true,
+                style_class: 'snapin-mask ' + surfaceTheme(),
+                accessible_name: tr('Extract Text'),
+            });
+            this.grab = present(root);
+            // Keep the original encoded pixels, independent of zoom, opacity and occlusion.
+            // A pin is already mounted, so F3 simply returns to it.
+            const close = () => this.stop();
+            const review = openOcrPanel(root, box, monitorsInfo(), tr, {
+                read: (language, job) => recognize(async () => bytes, language, job),
+                copy: text => { copyText(text); close(); },
+                close,
+                pin: close,
+            });
+            root.connect('key-press-event', (_, e) => {
+                if (root.has_key_focus()) review.key(e);
+                return Clutter.EVENT_STOP;
+            });
+        } catch {
+            this.stop();
+            Main.notifyError('Snapin', tr('Could not read this image. Retry or change the selection.'));
+        }
+    }
+
     private async start() {
         if (this.state !== 'idle') return;
         const settings = this.settings ?? this.getSettings();
@@ -216,6 +257,7 @@ export default class Snapin extends Extension {
                 if (id !== this.generation) return;
                 this.cancel = undefined;
             }
+            const windows = windowFrames();
             const snapshot = await freeze();
             if (id !== this.generation) return;
             if (Number(Main.actionMode) !== Shell.ActionMode.NORMAL) {
@@ -342,6 +384,7 @@ export default class Snapin extends Extension {
                     fontSize: settings.get_int('default-font-size'),
                     mosaicBlock: settings.get_int('default-mosaic-block'),
                     snapshotContent: snapshot.content,
+                    windows,
                 },
                 {
                     submit,

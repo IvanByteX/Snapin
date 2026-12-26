@@ -93,6 +93,7 @@ export class PinManager {
 
     constructor(
         private readonly translate: () => Translator,
+        private readonly extract: (bytes: GLib.Bytes, box: ReturnType<typeof pinBox>) => void,
         private readonly settings?: Gio.Settings,
         private readonly onClickThroughChange?: (count: number) => void,
         restored: PinSnapshot[] = [],
@@ -107,6 +108,7 @@ export class PinManager {
                     zoomPinAt(pin.geom, step, {x: r.x + r.width / 2, y: r.y + r.height / 2});
                 this.applyGeometry(pin);
             },
+            p => this.extractPin(p),
             p => copy(p.bytes, p.mime),
             p => this.closePin(p, true),
         );
@@ -371,7 +373,7 @@ export class PinManager {
 
     dispose(preserveForLock: boolean): PinSnapshot[] {
         this.disposed = true;
-        this.toolbar.hide();
+        this.toolbar.dispose();
         if (this.gcIdleId) {
             GLib.Source.remove(this.gcIdleId);
             this.gcIdleId = 0;
@@ -483,6 +485,17 @@ export class PinManager {
         this.toolbar.update(pin);
     }
 
+    private extractPin(pin: PinItem): void {
+        if (this.disposed || this.capturing || this.locked || this.inOverview ||
+            this.drag || !pin.actor.visible || pin.clickThrough) return;
+        this.invalidateRead();
+        this.closeContextMenu();
+        this.toolbar.hide();
+        pin.lastClick = undefined;
+        raisePinChrome(pin.actor);
+        this.extract(pin.bytes, pinBox(pin.geom));
+    }
+
     private openContextMenu(pin: PinItem, x: number, y: number): void {
         this.closeContextMenu();
         const tr = this.translate();
@@ -493,6 +506,7 @@ export class PinManager {
         });
         const items: [string, () => void][] = [
             [tr('Copy'), () => copy(pin.bytes, pin.mime)],
+            [tr('Extract Text'), () => this.extractPin(pin)],
             [
                 tr('Reset Zoom'),
                 () => {
@@ -644,6 +658,11 @@ export class PinManager {
 
             if (k === Clutter.KEY_Escape) {
                 this.closePin(pin, true);
+                return Clutter.EVENT_STOP;
+            }
+            if (!ctrl && !alt && !(state & (Clutter.ModifierType.SHIFT_MASK | Clutter.ModifierType.SUPER_MASK))
+                && (k === Clutter.KEY_o || k === Clutter.KEY_O)) {
+                this.extractPin(pin);
                 return Clutter.EVENT_STOP;
             }
             if (!ctrl && !alt && (k === Clutter.KEY_1 || k === Clutter.KEY_KP_1)) {

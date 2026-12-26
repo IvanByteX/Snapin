@@ -66,6 +66,21 @@ export function monitorsInfo(): MonitorInfo[] {
     });
 }
 
+// Retain only geometry for this frozen frame. Never store window titles or app IDs.
+export function windowFrames(): Rect[] {
+    const workspace = global.workspace_manager.get_active_workspace();
+    const visible = workspace.list_windows().filter(win => {
+        const type = win.get_window_type();
+        return (type === Meta.WindowType.NORMAL || type === Meta.WindowType.DIALOG ||
+            type === Meta.WindowType.MODAL_DIALOG || type === Meta.WindowType.UTILITY) &&
+            !win.minimized && win.showing_on_its_workspace();
+    });
+    return global.display.sort_windows_by_stacking(visible).reverse().map(win => {
+        const {x, y, width, height} = win.get_frame_rect();
+        return {x, y, width, height};
+    });
+}
+
 export function stageBounds(): Rect {
     return {x: 0, y: 0, width: global.stage.width, height: global.stage.height};
 }

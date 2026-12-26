@@ -1,0 +1,62 @@
+# Snapin 当前进度与交接
+
+更新于 2026-12-27，适用于 1.1.0-alpha.3（扩展版本 12）。[开发计划](PLAN.md) · [验收记录](testing/report.md) · [使用手册](guides/zh-CN.md) · [构建与测试](../CONTRIBUTING.md)
+
+## 从这里接手
+
+开发分支为 `feature/ocr`，稳定基线为 `main` 的 1.0.4。alpha.3 是开发包。先核对本地改动和三个版本，再决定测试对象。以下命令只读取状态。
+
+```bash
+git status -sb
+git log -3 --oneline
+node -p "require('./metadata.json')['version-name']"
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+cat "$data/gnome-shell/extensions/snapin@ivanbyte.local/metadata.json"
+gnome-extensions info snapin@ivanbyte.local
+```
+
+最后两项只适用于已安装的 GNOME 桌面。Wayland 下覆盖安装可能仍运行旧模块，核对 Version、Enabled 和 State。用户自行保存工作并重新登录后再复查。不要把磁盘更新写成运行版本验证。
+
+## 已实现与边界
+
+| 版本 | 已有能力 | 关键入口和限制 |
+| --- | --- | --- |
+| 1.0.4 | F1 冻结、混合缩放、多屏选区、标注、复制与保存、F3 直接贴图、穿透、顶栏和双语设置 | `src/extension.ts` 管理状态。选区 F3 保持原剪贴板，桌面 F3 才读取剪贴板图片。敏感内容使用不透明遮挡 |
+| 1.0.4 | 原位文字、Fcitx 5 候选镜像、Ctrl+E 备用编辑器 | `src/platform/candidates.ts`。XWayland 经典候选窗支持键盘选词，鼠标点选待研究 |
+| alpha.1 | 选区按 O 离线识别、原位校对、重试与明确复制 | `src/platform/ocr.ts`、`src/selection/ocr-panel.ts`。输入为合成图，Tesseract 5 与语言包单独安装。代码空格、表格和小字可能误识别 |
+| alpha.2 | 折叠工具栏、深浅主题、线宽和字号、悬浮操作 | `src/selection/toolbar.ts`、`src/pin/toolbar.ts`、`src/platform/controls.ts`。样式修改可撤销 |
+| alpha.3 | 贴图悬浮按钮、右键或聚焦按 O 提取文字 | `src/pin/manager.ts` → `Snapin.extractPin` → 共用校对面板。使用贴图原始成品字节，F3 返回原贴图。悬浮栏隐藏时释放按钮，扩展停用时销毁容器 |
+| alpha.3 | F1 悬停预览、单击按窗口边界选取、拖动自由框选 | `windowFrames` → `windowAt` → `src/selection/view.ts`。只保存本次冻结时的几何信息。导出可见桌面矩形，遮挡物会一并截入。手动拖动优先 |
+
+## 本轮验证
+
+2026-12-27 本地执行了类型检查、32 项单测、两种虚拟双屏布局、深浅主题、缺引擎与真实 OCR、Fcitx 5、安装和回退。详见 [alpha.3 测试日志](testing/v1.1.0-alpha.3/verification.log)。覆盖安装时磁盘为 alpha.3，原登录会话仍报 alpha.2，接手时以重新查询结果为准。
+
+## 下一步
+
+优先执行 [T01 实机验收](PLAN.md)，无桌面条件时可直接推进 T02 样本集或 T03 异常恢复。以下清单记录尚未完成的实体桌面验收。仅使用专用测试图，注意系统剪贴板历史。不要发布真实桌面、个人目录或识别正文。
+
+- [ ] 核实新会话运行 alpha.3 或更新版本。记录 GNOME、Wayland、显示器实际位置和缩放。参考布局为左侧 4K 150% 主屏、右侧 1080p 100% 副屏。
+- [ ] 用测试窗口验证单击、自由拖动、反向框选、跨屏和空洞。按 F3 后核对图片、剪贴板和下一次 F1 隐藏贴图。核对系统 Print。
+- [ ] 在专用中英文样图上分别做选区 OCR 和贴图 OCR。缩小贴图、调透明度，核对识别文字。验证取消、重试和 Ctrl+Enter 复制。
+- [ ] 在标注与校对里输入 nihao，检查候选框、数字选词、空格、Esc、Enter 以及组词中 F3。记录输入法后端与主题。
+- [ ] 检查锁屏、概览、热插拔、休眠恢复、穿透恢复及长时间负载。性能记录分开报告物理呈现与虚拟会话数据。
+
+## 可复现验证
+
+使用 Node 24 和 package.json 指定的 pnpm。首次运行 `pnpm install --frozen-lockfile`。依次执行 `pnpm typecheck`、`pnpm test`、`pnpm run package`。下列命令使用同一份打包结果，每项在独立 GNOME 会话运行。
+
+```bash
+bash tests/session.sh
+SNAPIN_REVERSED=1 bash tests/session.sh
+SNAPIN_TEST_DARK=1 bash tests/session.sh
+SNAPIN_OCR=1 bash tests/session.sh
+SNAPIN_OCR=1 SNAPIN_FCITX=1 SNAPIN_REVERSED=1 bash tests/session.sh
+bash tests/release-verify.sh
+```
+
+引擎先查 PATH，再查用户数据目录的 `snapin/ocr/tesseract`。若使用本地独立引擎，运行上述 OCR 测试前设置 `export SNAPIN_TEST_OCR_RUNTIME="${XDG_DATA_HOME:-$HOME/.local/share}/snapin/ocr"`，确保该目录内有可执行的 tesseract 和语言包。隔离会话会更换 HOME。缺依赖测试应看到 `SNAPIN_OCR_MISSING_OK`，只有看到 `SNAPIN_PIN_OCR_OK` 才能确认贴图识别通过。Fcitx 组合用例另查 `SNAPIN_OCR_FCITX_OK`。
+
+## 交接维护
+
+完成一轮后更新本页的版本、已实现功能、阻塞项和下一步，验收证据写入 [测试报告](testing/report.md)。变更计划时同步 [任务编号](PLAN.md)，不要把原型截图当成功能证据。构建产物与本地会话不会随 Git 同步。历史记录见 [变更日志](../CHANGELOG.md)。

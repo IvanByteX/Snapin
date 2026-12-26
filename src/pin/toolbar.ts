@@ -23,6 +23,7 @@ export class PinToolbar<T extends Target> {
         private readonly translate: () => Translator,
         private readonly allowed: (pin: T) => boolean,
         private readonly zoom: (pin: T, step: number) => void,
+        private readonly extract: (pin: T) => void,
         private readonly copy: (pin: T) => void,
         private readonly close: (pin: T) => void,
     ) {}
@@ -54,7 +55,7 @@ export class PinToolbar<T extends Target> {
                 this.hide();
                 return;
             }
-            if (!this.strip) this.show(pin);
+            if (!this.strip?.visible) this.show(pin);
         });
     }
     private leave(pin: T) {
@@ -64,12 +65,22 @@ export class PinToolbar<T extends Target> {
     }
     private show(pin: T) {
         const tr = this.translate();
-        const bar = (this.strip = new St.BoxLayout({
-            name: 'snapin-pin-actions',
-            style_class: 'snapin-toolbar snapin-pin-actions ' + surfaceTheme(),
-            track_hover: true,
-            reactive: true,
-        }));
+        if (!this.strip) {
+            const strip = this.strip = new St.BoxLayout({
+                name: 'snapin-pin-actions',
+                track_hover: true,
+                reactive: true,
+                visible: false,
+            });
+            strip.connect('notify::hover', () => {
+                if (!this.target) return;
+                if (strip.hover) this.cancelTimer();
+                else this.leave(this.target);
+            });
+            addPinChrome(strip);
+        }
+        const bar = this.strip;
+        bar.style_class = 'snapin-toolbar snapin-pin-actions ' + surfaceTheme();
         const add = (button: St.Button, fn: () => void) => {
             button.connect('clicked', () => {
                 if (this.allowed(pin)) fn();
@@ -87,14 +98,10 @@ export class PinToolbar<T extends Target> {
         add(this.percent, () => this.zoom(pin, 0));
         add(iconButton('plus', tr('Zoom in')), () => this.zoom(pin, 1));
         bar.add_child(new St.Widget({style_class: 'snapin-toolbar-sep'}));
+        add(iconButton('ocr', tr('Extract Text') + '  O'), () => this.extract(pin));
         add(iconButton('copy', tr('Copy')), () => this.copy(pin));
         add(iconButton('close', tr('Close')), () => this.close(pin));
-        bar.connect('notify::hover', () => {
-            if (this.target !== pin) return;
-            if (bar.hover) this.cancelTimer();
-            else this.leave(pin);
-        });
-        addPinChrome(bar);
+        bar.show();
         raisePinChrome(bar);
         this.update(pin);
     }
@@ -122,11 +129,20 @@ export class PinToolbar<T extends Target> {
         if (pin && this.target !== pin) return;
         this.cancelTimer();
         this.target = undefined;
+        // A newly mapped actor can still be queued for allocation when F1 arrives.
+        // Keep the hidden container on stage, but release all per-pin callbacks.
+        if (this.strip?.visible) {
+            this.strip.hide();
+            this.strip.destroy_all_children();
+            this.percent = undefined;
+        }
+    }
+    dispose() {
+        this.hide();
         if (this.strip) {
             removePinChrome(this.strip);
             this.strip.destroy();
             this.strip = undefined;
-            this.percent = undefined;
         }
     }
 }

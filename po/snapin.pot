@@ -38,6 +38,9 @@ msgstr ""
 msgid "Click Through"
 msgstr ""
 
+msgid "Click to select window   ·   Drag to select area   ·   Esc to cancel"
+msgstr ""
+
 msgid "Click-through pins can always be restored from the top panel or shortcut."
 msgstr ""
 

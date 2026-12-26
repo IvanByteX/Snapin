@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {crop,mapAxis,validFrame} from '../build/capture/geometry.js';
-import {adjust,anchor,handles,hit} from '../build/selection/model.js';
+import {adjust,anchor,handles,hit,windowAt} from '../build/selection/model.js';
 import {translator} from '../build/i18n/index.js';
 import {
     PIN_LIMITS,
@@ -346,4 +346,22 @@ test('toolbar centers on the selection and uses the largest visible monitor over
     const cross=placeToolbar(rect(2500,905,1200,400),bar,[left,right],14);
     assert.ok(cross.x>=right.x && cross.x+bar.width<=4480);
     assert.ok(cross.y+bar.height<905 && cross.y>0);
+});
+
+test('window preview picks the top frame with half-open edges and clips off-screen geometry', () => {
+    const bounds = rect(0, 0, 4480, 1440);
+    const top = rect(-30, -15, 330, 210);
+    const back = rect(80, 100, 900, 650);
+    assert.deepEqual(windowAt([top, back], {x: 100, y: 115}, bounds), rect(0, 0, 300, 195));
+    assert.deepEqual(windowAt([top, back], {x: 300, y: 115}, bounds), back);
+    assert.equal(windowAt([top, back], {x: 980, y: 750}, bounds), null);
+    assert.equal(windowAt([], {x: 50, y: 20}, bounds), null);
+});
+
+test('window preview stays in logical coordinates across monitors and preserves gaps on export', () => {
+    const bounds = rect(0, 0, 4480, 1440);
+    const frame = {bounds, monitors: [rect(0,0,2560,1440), rect(2560,0,1920,1080)],
+        scale: 1.5, width: 6720, height: 2160};
+    const box = windowAt([rect(2400, 1000, 300, 500)], {x: 2420, y: 1030}, bounds);
+    assert.deepEqual(crop(box, frame).visible, [rect(3600,1500,240,660), rect(3840,1500,210,120)]);
 });

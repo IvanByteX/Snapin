@@ -2,6 +2,7 @@
 
 | 内容 | 入口 |
 | --- | --- |
+| 接手开发 · Handoff | [当前进度与实机清单](STATUS.md) · [开发计划与验收](PLAN.md) · [AI 协作入口](../AGENTS.md) |
 | 安装与版本 · Installation | [简体中文](../README.zh-CN.md) · [English](../README.md) · [Changelog](../CHANGELOG.md) |
 | 日常使用 · User guides | [简体中文](guides/zh-CN.md) · [English](guides/en.md) |
 | 开发 · Development | [Contributing](../CONTRIBUTING.md) · [Tests and measurements](testing/report.md) |

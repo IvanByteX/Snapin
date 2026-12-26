@@ -2,9 +2,15 @@
 
 [Back to overview](../../README.md)
 
+## Select a window or an area
+
+Press F1 and hover over a window to preview its bounds. Click to select it, then press F3 to pin, O to recognize text or Enter to copy. Drag to select a custom area. The crop includes any overlapping windows visible on the frozen desktop.
+
 ## Offline text extraction
 
-In 1.1.0-alpha.1, press **O** or click **Extract Text** after selecting an area. Review the editable text, then click **Copy Text** or press Ctrl+Enter to copy everything. Esc returns to the image. F3 pins the image. When you have edits, choose whether to keep editing or discard them.
+For an existing pin, use the hover strip, choose **Extract Text** in the context menu or click the pin and press O. Recognition uses the original image regardless of zoom or opacity. Ctrl+Enter copies the reviewed text. Esc or F3 returns to the same pin.
+
+Press **O** or click **Extract Text** after selecting an area. Review the editable text, then click **Copy Text** or press Ctrl+Enter to copy everything. Esc returns to the image. F3 pins the image. When you have edits, choose whether to keep editing or discard them.
 
 On Ubuntu, install Tesseract 5 and its language data. Ensure the desktop session can find the executable. Check that `tesseract --list-langs` includes `chi_sim` and `eng`.
 

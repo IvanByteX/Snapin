@@ -1,4 +1,4 @@
-import {clamp, type Rect} from '../capture/geometry.js';
+import {clamp, intersect, type Rect} from '../capture/geometry.js';
 
 export type Point={x:number;y:number};
 export const handles=['nw','n','ne','e','se','s','sw','w'] as const;
@@ -38,4 +38,11 @@ export function adjust(r:Rect,mode:Mode,from:Point,to:Point,b:Rect):Rect{
     x=clamp(x,b.x,right);u=clamp(u,b.x,right);
     y=clamp(y,b.y,bottom);v=clamp(v,b.y,bottom);
     return {x:Math.min(x,u),y:Math.min(y,v),width:Math.abs(u-x),height:Math.abs(v-y)};
+}
+
+// The caller supplies frozen window frames in front-to-back stacking order.
+export function windowAt(windows: readonly Rect[], p: Point, bounds: Rect): Rect | null {
+    const win = windows.find(w => p.x >= w.x && p.x < w.x + w.width &&
+        p.y >= w.y && p.y < w.y + w.height);
+    return win ? intersect(win, bounds) : null;
 }

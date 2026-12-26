@@ -1,0 +1,3 @@
+# Snapin
+
+@AGENTS.md

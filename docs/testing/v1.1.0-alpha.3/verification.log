@@ -1,0 +1,50 @@
+=== unit ===
+ℹ pass 32
+ℹ fail 0
+ℹ skipped 0
+=== missing ===
+GNOME Shell-Message: 01:01:21.895: SNAPIN_OCR_MISSING_OK
+GNOME Shell-Message: 01:01:21.895: SNAPIN_PASS
+=== ocr ===
+GNOME Shell-Message: 01:01:27.711: SNAPIN_OCR_REDACTION_OK
+GNOME Shell-Message: 01:01:28.004: SNAPIN_OCR_COPY_OK
+GNOME Shell-Message: 01:01:29.069: SNAPIN_OCR_CANCEL_PIN_OK
+GNOME Shell-Message: 01:01:30.322: SNAPIN_PIN_OCR_OK
+GNOME Shell-Message: 01:01:30.322: SNAPIN_PASS
+=== fcitx ===
+GNOME Shell-Message: 01:01:41.253: SNAPIN_FCITX_SPACE_NUMBER_OK
+GNOME Shell-Message: 01:01:42.374: SNAPIN_FCITX_ESCAPE_EDGE_OK
+GNOME Shell-Message: 01:01:42.394: SNAPIN_FCITX_ENTER_OK
+GNOME Shell-Message: 01:01:44.201: SNAPIN_OCR_FCITX_OK
+GNOME Shell-Message: 01:01:44.201: SNAPIN_PASS
+=== reversed ===
+GNOME Shell-Message: 01:01:49.984: SNAPIN_WINDOW_CLICK_DRAG_OK
+GNOME Shell-Message: 01:01:51.492: SNAPIN_REVERSED_OK primary
+GNOME Shell-Message: 01:01:52.555: SNAPIN_REVERSED_OK secondary
+GNOME Shell-Message: 01:01:53.605: SNAPIN_REVERSED_OK seam
+GNOME Shell-Message: 01:01:53.759: SNAPIN_REVERSED_OK gap
+GNOME Shell-Message: 01:01:53.759: SNAPIN_PASS
+=== light ===
+GNOME Shell-Message: 01:01:59.768: SNAPIN_WINDOW_CLICK_DRAG_OK
+GNOME Shell-Message: 01:02:03.028: SNAPIN_PIN_TOOLS_OK
+GNOME Shell-Message: 01:02:04.797: SNAPIN_CAPTURE_EXCLUDE_OK
+GNOME Shell-Message: 01:02:04.923: SNAPIN_VISIBILITY_LOCK_OK
+GNOME Shell-Message: 01:02:10.121: SNAPIN_TOOLBAR_STYLES_OK
+GNOME Shell-Message: 01:02:12.959: SNAPIN_DIRECT_F3_OK
+GNOME Shell-Message: 01:02:21.662: SNAPIN_V04_10X_LIFECYCLE_OK
+GNOME Shell-Message: 01:02:22.521: SNAPIN_PASS
+=== dark ===
+GNOME Shell-Message: 01:02:28.594: SNAPIN_WINDOW_CLICK_DRAG_OK
+GNOME Shell-Message: 01:02:31.857: SNAPIN_PIN_TOOLS_OK
+GNOME Shell-Message: 01:02:33.628: SNAPIN_CAPTURE_EXCLUDE_OK
+GNOME Shell-Message: 01:02:33.759: SNAPIN_VISIBILITY_LOCK_OK
+GNOME Shell-Message: 01:02:38.968: SNAPIN_TOOLBAR_STYLES_OK
+GNOME Shell-Message: 01:02:41.808: SNAPIN_DIRECT_F3_OK
+GNOME Shell-Message: 01:02:50.395: SNAPIN_V04_10X_LIFECYCLE_OK
+GNOME Shell-Message: 01:02:51.273: SNAPIN_PASS
+=== release verification ===
+PRIVACY_AUDIT_PASS
+INSTALL_PASS
+LIFECYCLE_ROLLBACK_PASS (1.1.0-alpha.2)
+LIVE_UNINSTALL_PASS
+GNOME Shell-Message: 01:03:02.371: SNAPIN_BENCH_JSON {"frameBoundary":"after-paint (virtual displays)","captureReadiness":{"coldMs":25.66,"count":30,"minMs":16.38,"medianMs":16.94,"p95Ms":17.45,"maxMs":17.51},"copy1200x900":{"coldMs":37.05,"count":30,"minMs":18.71,"medianMs":19.43,"p95Ms":20.04,"maxMs":24.96},"pin1080p":{"coldMs":18.73,"count":30,"minMs":14.8,"medianMs":16.54,"p95Ms":18.43,"maxMs":59.35},"memory":{"startKiB":690824,"captureBatches":[{"cycle":25,"rssKiB":690876},{"cycle":50,"rssKiB":691068},{"cycle":75,"rssKiB":691236},{"cycle":100,"rssKiB":691588}],"pinBatches":[{"cycle":10,"rssKiB":691000},{"cycle":20,"rssKiB":707196},{"cycle":30,"rssKiB":691000},{"cycle":40,"rssKiB":772000},{"cycle":50,"rssKiB":714524}],"beforeGcKiB":674024,"endKiB":672012,"deltaKiB":-18812},"idleClean":true}

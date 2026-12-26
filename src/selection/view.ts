@@ -8,7 +8,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import {crop, clamp, selectionMonitor, type Frame, type Rect} from '../capture/geometry.js';
-import {adjust, anchor, handles, hit, type Mode, type Point} from './model.js';
+import {adjust, anchor, handles, hit, windowAt, type Mode, type Point} from './model.js';
 import {
     type Annotation,
     type ToolKind,
@@ -44,6 +44,7 @@ export interface SelectionOptions {
     fontSize: number;
     mosaicBlock: number;
     snapshotContent: Clutter.Content;
+    windows: Rect[];
 }
 
 export interface SelectionCallbacks {
@@ -154,7 +155,7 @@ export function select(
     let contextMenu: St.BoxLayout | undefined;
 
     let r: Rect = {x: 0, y: 0, width: 0, height: 0};
-    let drag: {r: Rect; mode: Mode; from: Point} | undefined;
+    let drag: {r: Rect; mode: Mode; from: Point; window: Rect | null} | undefined;
     const [px, py] = global.get_pointer();
     let pointer: Point = {x: px, y: py};
 
@@ -539,15 +540,30 @@ export function select(
         draw();
     }
 
-    function draw() {
-        const {x, y, width: w, height: h} = r;
-        const full = w > 0 && h > 0;
+    let preview: Rect | null = null;
+    let previewMonitor: Rect | undefined;
+    function draw(hoverOnly = false) {
+        const full = r.width > 0 && r.height > 0;
+        const next = !full && !drag ? windowAt(options.windows, pointer, bounds) : null;
+        const m = full ? selectionMonitor(r, monitors) : monitors.find(mon =>
+            pointer.x >= mon.x && pointer.x < mon.x + mon.width &&
+            pointer.y >= mon.y && pointer.y < mon.y + mon.height) ?? monitors[0];
+        if (hoverOnly && m === previewMonitor && next?.x === preview?.x && next?.y === preview?.y &&
+            next?.width === preview?.width && next?.height === preview?.height) {
+            updateMagnifier();
+            return;
+        }
+        preview = next;
+        previewMonitor = m;
+        const {x, y, width: w, height: h} = preview ?? r;
+        if (preview) border.add_style_class_name('snapin-window-preview');
+        else border.remove_style_class_name('snapin-window-preview');
         place(masks[0], 0, 0, bounds.width, y);
         place(masks[1], 0, y, x, h);
         place(masks[2], x + w, y, bounds.width - x - w, h);
         place(masks[3], 0, y + h, bounds.width, bounds.height - y - h);
         place(border, x, y, w, h);
-        place(canvas, x, y, w, h);
+        place(canvas, x, y, full ? w : 0, h);
         handles.forEach((handle, i) => {
             const a = anchor(r, handle);
             place(dots[i], Math.round(a.x) - 4, Math.round(a.y) - 4, full ? 9 : 0, 9);
@@ -555,6 +571,7 @@ export function select(
 
         const region = crop(r, frame);
         if (editor) label.text = tr('Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor');
+        else if (preview) label.text = tr('Click to select window   ·   Drag to select area   ·   Esc to cancel');
         else if (!full) label.text = tr('Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel');
         else if (!region) label.text = tr('Select an area on a display');
         else {
@@ -566,9 +583,6 @@ export function select(
 
         const showBar = full && !drag && Boolean(region);
         toolbar.visible = showBar;
-        const m = full ? selectionMonitor(r,monitors) : monitors.find(mon =>
-            pointer.x >= mon.x && pointer.x < mon.x + mon.width &&
-            pointer.y >= mon.y && pointer.y < mon.y + mon.height) ?? monitors[0];
         const [, lw] = label.get_preferred_width(-1);
         const [, lh] = label.get_preferred_height(-1);
         const left = full ? x : m.x + (m.width - lw) / 2;
@@ -725,7 +739,8 @@ export function select(
         }
 
         selectedId = null;
-        drag = {r, from: pointer, mode};
+        const window = !r.width && !r.height ? windowAt(options.windows, pointer, bounds) : null;
+        drag = {r, from: pointer, mode, window};
         r = adjust(r, drag.mode, pointer, pointer, bounds);
         draw();
     });
@@ -780,9 +795,12 @@ export function select(
         }
 
         if (!drag) {
-            updateMagnifier();
+            if (!r.width && !r.height) draw(true);
+            else updateMagnifier();
             return;
         }
+        // Any actual drag wins, including a one-pixel crop or a drag back to the origin.
+        if (pointer.x !== drag.from.x || pointer.y !== drag.from.y) drag.window = null;
         r = adjust(drag.r, drag.mode, drag.from, pointer, bounds);
         draw();
     }
@@ -826,6 +844,8 @@ export function select(
         }
         if (drag) {
             motion(e);
+            if (drag.window) r = drag.window;
+            else if (!r.width || !r.height) r = {x: 0, y: 0, width: 0, height: 0};
             drag = undefined;
             draw();
         }

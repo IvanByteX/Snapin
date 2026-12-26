@@ -2,6 +2,8 @@
 
 Issues and pull requests are welcome in English or 简体中文. Include the Snapin and GNOME versions, session type, display scale, steps and expected behavior. Use a test chart when sharing screenshots. Remove personal data, clipboard contents and secrets from logs.
 
+See the [current handoff](docs/STATUS.md) and [development plan](docs/PLAN.md) for implementation boundaries and remaining checks.
+
 ## Repository map
 
 | Directory | Responsibility |
