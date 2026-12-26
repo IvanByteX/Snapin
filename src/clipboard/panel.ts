@@ -5,6 +5,7 @@ import type {Translator} from '../i18n/index.js';
 import {iconButton, surfaceTheme} from '../platform/controls.js';
 import {eventActor} from '../platform/gnome50.js';
 import {formatClipSize, gridColumns, moveGridSelection} from './model.js';
+import type {StitchDirection} from './stitch.js';
 
 export interface ClipboardCardItem {
     id: number;
@@ -21,6 +22,8 @@ export interface ClipboardPanelActions {
     pin: (id: number) => void;
     edit: (id: number) => void;
     ocr: (id: number) => void;
+    qr?: (id: number) => void;
+    combine?: (direction: StitchDirection) => Promise<void> | void;
     save: (id: number) => void;
     remove: (id: number) => void;
     clear: () => void;
@@ -74,6 +77,30 @@ export function openClipboardPanel(
         x_expand: true,
         y_align: Clutter.ActorAlign.CENTER,
     });
+    const combineVBtn = new St.Button({
+        name: 'snapin-clip-combine-v',
+        label: tr('Combine ↕'),
+        style_class: 'snapin-ocr-button snapin-ocr-tool',
+        reactive: true,
+        can_focus: false,
+        visible: false,
+    });
+    combineVBtn.connect('clicked', () => {
+        if (!actions.combine) return;
+        void Promise.resolve(actions.combine('vertical')).then(() => refresh());
+    });
+    const combineHBtn = new St.Button({
+        name: 'snapin-clip-combine-h',
+        label: tr('Combine ↔'),
+        style_class: 'snapin-ocr-button snapin-ocr-tool',
+        reactive: true,
+        can_focus: false,
+        visible: false,
+    });
+    combineHBtn.connect('clicked', () => {
+        if (!actions.combine) return;
+        void Promise.resolve(actions.combine('horizontal')).then(() => refresh());
+    });
     const clearBtn = new St.Button({
         name: 'snapin-clip-clear-all',
         label: tr('Clear All'),
@@ -88,6 +115,8 @@ export function openClipboardPanel(
     const closeBtn = iconButton('close', tr('Cancel'));
     closeBtn.connect('clicked', () => actions.close());
     header.add_child(title);
+    header.add_child(combineVBtn);
+    header.add_child(combineHBtn);
     header.add_child(clearBtn);
     header.add_child(closeBtn);
 
@@ -99,7 +128,7 @@ export function openClipboardPanel(
 
     const footer = new St.Label({
         style_class: 'snapin-ocr-hint snapin-clip-footer',
-        text: tr('1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close'),
+        text: tr('1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · Q QR · S Save · Del Delete · Esc Close'),
     });
 
     panel.add_child(header);
@@ -142,6 +171,8 @@ export function openClipboardPanel(
         title.text = count
             ? tr('Screenshot Clipboard (%1)').replace('%1', String(count))
             : tr('Screenshot Clipboard');
+        combineVBtn.visible = Boolean(actions.combine && count >= 2);
+        combineHBtn.visible = Boolean(actions.combine && count >= 2);
         clearBtn.visible = count > 0;
         footer.visible = count > 0;
 
@@ -240,6 +271,12 @@ export function openClipboardPanel(
                     actions.close();
                     actions.ocr(item.id);
                 });
+                if (actions.qr) {
+                    mk('qr', tr('Scan QR / Barcode') + '  Q', () => {
+                        actions.close();
+                        actions.qr!(item.id);
+                    });
+                }
                 mk('save', tr('Save As') + '  S', () => {
                     actions.close();
                     actions.save(item.id);
@@ -332,6 +369,11 @@ export function openClipboardPanel(
         if (!ctrl && !alt && (k === Clutter.KEY_o || k === Clutter.KEY_O)) {
             actions.close();
             actions.ocr(item.id);
+            return Clutter.EVENT_STOP;
+        }
+        if (!ctrl && !alt && actions.qr && (k === Clutter.KEY_q || k === Clutter.KEY_Q)) {
+            actions.close();
+            actions.qr(item.id);
             return Clutter.EVENT_STOP;
         }
         if (!alt && (k === Clutter.KEY_s || k === Clutter.KEY_S)) {

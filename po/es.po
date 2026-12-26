@@ -712,3 +712,87 @@ msgstr "Nota de paso"
 
 msgid "WebP Image"
 msgstr "Imagen WebP"
+
+msgid "%1 chars · %2 lines · Ctrl+Enter"
+msgstr "%1 car. · %2 líneas · Ctrl+Enter"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · Q QR · S Save · Del Delete · Esc Close"
+msgstr "1–8 Copiar · Enter Copiar · F3 Fijar · E Editar · O OCR · Q QR · S Guardar · Supr Eliminar · Esc Cerrar"
+
+msgid "Aspect Ratio"
+msgstr "Relación de aspecto"
+
+msgid "Backdrop Frame"
+msgstr "Marco de fondo"
+
+msgid "Blur"
+msgstr "Desenfoque"
+
+msgid "Bring Forward"
+msgstr "Traer adelante"
+
+msgid "Color Preview"
+msgstr "Vista en color"
+
+msgid "Combine ↔"
+msgstr "Unir ↔"
+
+msgid "Combine ↕"
+msgstr "Unir ↕"
+
+msgid "Compare 50% Opacity"
+msgstr "Comparar al 50 % de opacidad"
+
+msgid "Duplicate"
+msgstr "Duplicar"
+
+msgid "Fit to Screen"
+msgstr "Ajustar a la pantalla"
+
+msgid "Free Ratio"
+msgstr "Libre"
+
+msgid "Graphite"
+msgstr "Grafito"
+
+msgid "Grayscale Preview"
+msgstr "Vista en escala de grises"
+
+msgid "Lock Pin"
+msgstr "Bloquear pin"
+
+msgid "Mint"
+msgstr "Menta"
+
+msgid "None"
+msgstr "Ninguno"
+
+msgid "Ocean"
+msgstr "Océano"
+
+msgid "Paper"
+msgstr "Papel"
+
+msgid "Ruler"
+msgstr "Regla"
+
+msgid "Save TXT"
+msgstr "Guardar TXT"
+
+msgid "Send Backward"
+msgstr "Enviar atrás"
+
+msgid "Single Line"
+msgstr "Una línea"
+
+msgid "Sunset"
+msgstr "Atardecer"
+
+msgid "Text Background Pill"
+msgstr "Fondo cápsula de texto"
+
+msgid "Text Document"
+msgstr "Documento de texto"
+
+msgid "Unlock Pin"
+msgstr "Desbloquear pin"

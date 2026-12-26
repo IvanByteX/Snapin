@@ -712,3 +712,87 @@ msgstr "단계 메모"
 
 msgid "WebP Image"
 msgstr "WebP 이미지"
+
+msgid "%1 chars · %2 lines · Ctrl+Enter"
+msgstr "%1자 · %2줄 · Ctrl+Enter"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · Q QR · S Save · Del Delete · Esc Close"
+msgstr "1–8 복사 · Enter 복사 · F3 고정 · E 편집 · O OCR · Q QR · S 저장 · Del 삭제 · Esc 닫기"
+
+msgid "Aspect Ratio"
+msgstr "화면 비율"
+
+msgid "Backdrop Frame"
+msgstr "배경 프레임"
+
+msgid "Blur"
+msgstr "흐림"
+
+msgid "Bring Forward"
+msgstr "앞으로 가져오기"
+
+msgid "Color Preview"
+msgstr "컬러 미리보기"
+
+msgid "Combine ↔"
+msgstr "가로 병합 ↔"
+
+msgid "Combine ↕"
+msgstr "세로 병합 ↕"
+
+msgid "Compare 50% Opacity"
+msgstr "50% 반투명 비교"
+
+msgid "Duplicate"
+msgstr "복제"
+
+msgid "Fit to Screen"
+msgstr "화면에 맞추기"
+
+msgid "Free Ratio"
+msgstr "자유 비율"
+
+msgid "Graphite"
+msgstr "그래파이트"
+
+msgid "Grayscale Preview"
+msgstr "흑백 미리보기"
+
+msgid "Lock Pin"
+msgstr "핀 잠금"
+
+msgid "Mint"
+msgstr "민트"
+
+msgid "None"
+msgstr "없음"
+
+msgid "Ocean"
+msgstr "오션"
+
+msgid "Paper"
+msgstr "페이퍼"
+
+msgid "Ruler"
+msgstr "눈금자"
+
+msgid "Save TXT"
+msgstr "TXT 저장"
+
+msgid "Send Backward"
+msgstr "뒤로 보내기"
+
+msgid "Single Line"
+msgstr "한 줄로 합치기"
+
+msgid "Sunset"
+msgstr "선셋"
+
+msgid "Text Background Pill"
+msgstr "텍스트 배경 캡슐"
+
+msgid "Text Document"
+msgstr "텍스트 문서"
+
+msgid "Unlock Pin"
+msgstr "핀 잠금 해제"

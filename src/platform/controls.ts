@@ -111,6 +111,27 @@ const strokes: Record<string, number[][]> = {
         [9, 7, 4, 12, 9, 17],
         [15, 7, 20, 12, 15, 17],
     ],
+    measure: [
+        [4, 12, 20, 12],
+        [4, 7, 4, 17],
+        [20, 7, 20, 17],
+        [10, 9, 10, 12],
+        [14, 9, 14, 12],
+    ],
+    blur: [
+        [4, 8, 20, 8],
+        [4, 12, 20, 12],
+        [4, 16, 20, 16],
+    ],
+    frame: [
+        [3, 4, 21, 4, 21, 20, 3, 20, 3, 4],
+        [7, 8, 17, 8, 17, 16, 7, 16, 7, 8],
+    ],
+    pill: [
+        [7, 7, 17, 7],
+        [7, 17, 17, 17],
+        [8, 12, 16, 12],
+    ],
 };
 
 function paint(cr: Cairo.Context, name: string) {
@@ -165,6 +186,11 @@ function paint(cr: Cairo.Context, name: string) {
             break;
         case 'spotlight':
             cr.rectangle(7, 8, 10, 8);
+            break;
+        case 'pill':
+            cr.arc(7, 12, 5, Math.PI / 2, Math.PI * 1.5);
+            cr.moveTo(17, 7);
+            cr.arc(17, 12, 5, -Math.PI / 2, Math.PI / 2);
             break;
         case 'rotate':
             cr.arc(12, 12, 7.5, -Math.PI * 0.65, Math.PI * 0.85);

@@ -712,3 +712,87 @@ msgstr "Примечание шага"
 
 msgid "WebP Image"
 msgstr "Изображение WebP"
+
+msgid "%1 chars · %2 lines · Ctrl+Enter"
+msgstr "%1 симв. · %2 строк · Ctrl+Enter"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · Q QR · S Save · Del Delete · Esc Close"
+msgstr "1–8 Копир. · Enter Копир. · F3 Закреп. · E Правка · O OCR · Q QR · S Сохр. · Del Удал. · Esc Закрыть"
+
+msgid "Aspect Ratio"
+msgstr "Соотношение сторон"
+
+msgid "Backdrop Frame"
+msgstr "Фоновая рамка"
+
+msgid "Blur"
+msgstr "Размытие"
+
+msgid "Bring Forward"
+msgstr "На уровень выше"
+
+msgid "Color Preview"
+msgstr "Цветной просмотр"
+
+msgid "Combine ↔"
+msgstr "Склеить ↔"
+
+msgid "Combine ↕"
+msgstr "Склеить ↕"
+
+msgid "Compare 50% Opacity"
+msgstr "Сравнение 50% прозрачности"
+
+msgid "Duplicate"
+msgstr "Дублировать"
+
+msgid "Fit to Screen"
+msgstr "По размеру экрана"
+
+msgid "Free Ratio"
+msgstr "Свободно"
+
+msgid "Graphite"
+msgstr "Графит"
+
+msgid "Grayscale Preview"
+msgstr "Оттенки серого"
+
+msgid "Lock Pin"
+msgstr "Закрепить позицию"
+
+msgid "Mint"
+msgstr "Мята"
+
+msgid "None"
+msgstr "Нет"
+
+msgid "Ocean"
+msgstr "Океан"
+
+msgid "Paper"
+msgstr "Бумага"
+
+msgid "Ruler"
+msgstr "Линейка"
+
+msgid "Save TXT"
+msgstr "Сохранить TXT"
+
+msgid "Send Backward"
+msgstr "На уровень ниже"
+
+msgid "Single Line"
+msgstr "В одну строку"
+
+msgid "Sunset"
+msgstr "Закат"
+
+msgid "Text Background Pill"
+msgstr "Подложка текста"
+
+msgid "Text Document"
+msgstr "Текстовый документ"
+
+msgid "Unlock Pin"
+msgstr "Разблокировать"

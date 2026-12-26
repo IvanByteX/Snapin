@@ -16,7 +16,7 @@ import {
     type OcrLanguage,
     type OcrResult,
 } from '../ocr/model.js';
-import {formatMarkdown, formatParagraphs} from '../ocr/format.js';
+import {countOcrTextStats, formatMarkdown, formatParagraphs, formatSingleLine} from '../ocr/format.js';
 import type {AiBuiltinMode, AiCustomPreset, AiMode, AiResult} from '../ocr/ai.js';
 
 export interface OcrAiContext {
@@ -40,6 +40,7 @@ interface Actions {
     language: OcrLanguage;
     read: (language: OcrLanguage, job: Gio.Cancellable) => Promise<OcrResult>;
     ai?: OcrAiContext;
+    saveText?: (text: string) => Promise<boolean>;
     copy: (text: string) => void;
     close: () => void;
     pin: () => void;
@@ -287,6 +288,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     };
 
     const cleanBtn = button(tr('Clean Paragraphs'), () => applyFormat(formatParagraphs));
+    const singleLineBtn = button(tr('Single Line'), () => applyFormat(formatSingleLine));
     const mdBtn = button(tr('Markdown'), () => applyFormat(formatMarkdown));
     const undoBtn = button(tr('Undo Format'), undoFormat);
     const aiTidyBtn = button(tr('AI Tidy'), () => runAi('tidy', tr('AI Tidy')));
@@ -295,7 +297,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     const aiExtractBtn = button(tr('AI Code / Table'), () => runAi('extract', tr('AI Code / Table')));
     const aiButtons: St.Button[] = [aiTidyBtn, aiMdBtn, aiTranslateBtn, aiExtractBtn];
 
-    for (const b of [cleanBtn, mdBtn, undoBtn]) {
+    for (const b of [cleanBtn, singleLineBtn, mdBtn, undoBtn]) {
         b.add_style_class_name('snapin-ocr-tool');
         localRow.add_child(b);
     }
@@ -341,7 +343,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
 
     const updateTools = () => {
         const busy = Boolean(job || aiJob);
-        for (const b of [cleanBtn, mdBtn, ...aiButtons]) {
+        for (const b of [cleanBtn, singleLineBtn, mdBtn, ...aiButtons]) {
             b.reactive = !busy;
             b.opacity = b.reactive ? 255 : 110;
         }
@@ -366,9 +368,18 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
             }
         }),
     );
+    const saveTxt = button(tr('Save TXT'), () => {
+        if (!actions.saveText || job || aiJob || pending || hasPreedit(input)) return;
+        const txt = entry.get_text();
+        if (!txt.trim()) return;
+        void actions.saveText(txt);
+    });
+    saveTxt.name = 'snapin-ocr-save-txt';
+    saveTxt.visible = Boolean(actions.saveText);
     const copy = button(tr('Copy Text'), commit);
     copy.add_style_class_name('snapin-ocr-primary');
     const hint = new St.Label({
+        name: 'snapin-ocr-stats',
         text: 'Ctrl+Enter',
         style_class: 'snapin-ocr-hint',
         x_expand: true,
@@ -384,6 +395,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         tools.visible = !!entry.get_text();
         retry.visible = !alternative;
         fallback.visible = !!alternative;
+        saveTxt.visible = Boolean(actions.saveText && entry.get_text().trim());
         copy.show();
         hint.show();
         updateTools();
@@ -392,7 +404,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     }
     header.add_child(title);
     header.add_child(back);
-    for (const b of [hint, fallback, retry, copy, keep, discard]) footer.add_child(b);
+    for (const b of [hint, fallback, retry, saveTxt, copy, keep, discard]) footer.add_child(b);
     for (const child of [header, langBar, info, tools, scroll, footer]) panel.add_child(child);
     root.add_child(panel);
     const hasCandidates = showCandidates(root, entry, monitors);
@@ -414,8 +426,19 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         panel.set_position(p.x, p.y);
     }
     function updateCopy() {
-        copy.reactive = !job && !aiJob && !!entry.get_text().trim();
+        const raw = entry.get_text();
+        copy.reactive = !job && !aiJob && !!raw.trim();
         copy.opacity = copy.reactive ? 255 : 110;
+        saveTxt.reactive = copy.reactive;
+        saveTxt.opacity = copy.opacity;
+        saveTxt.visible = Boolean(actions.saveText && raw.trim() && !pending);
+        const stats = countOcrTextStats(raw);
+        hint.text =
+            stats.chars > 0
+                ? tr('%1 chars · %2 lines · Ctrl+Enter')
+                      .replace('%1', String(stats.chars))
+                      .replace('%2', String(stats.lines))
+                : 'Ctrl+Enter';
     }
     function commit() {
         if (!job && !aiJob && !pending && !hasPreedit(input) && entry.get_text().trim()) actions.copy(entry.get_text());
@@ -431,6 +454,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
             tools.hide();
             fallback.hide();
             retry.hide();
+            saveTxt.hide();
             copy.hide();
             hint.hide();
             keep.show();

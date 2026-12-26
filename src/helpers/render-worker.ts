@@ -1,8 +1,15 @@
 import Cairo from 'cairo';
 import GdkPixbuf from 'gi://GdkPixbuf';
+import GLib from 'gi://GLib';
 import {clamp} from '../capture/geometry.js';
-import {computeMosaicTiles, parseWorkerPayload, type SpotlightAnnotation} from '../annotation/model.js';
+import {
+    computeBoxBlurRgba,
+    computeMosaicTiles,
+    parseWorkerPayload,
+    type SpotlightAnnotation,
+} from '../annotation/model.js';
 import {drawAnnotation, drawSpotlightLayer} from '../annotation/render.js';
+import {FRAME_PRESETS, framedDimensions, normalizeFramePreset} from '../export/frame.js';
 import {readStdinBytes} from './stdio.js';
 
 // Dynamically import Gdk 3.0 only inside this separate worker process (never in GNOME Shell).
@@ -12,6 +19,16 @@ interface Gdk3Api {
 }
 
 const Gdk3 = (await import('gi://Gdk?version=3.0' as string)).default as Gdk3Api;
+
+function roundedRect(cr: Cairo.Context, x: number, y: number, w: number, h: number, radius: number) {
+    const r = Math.min(radius, w / 2, h / 2);
+    cr.newSubPath();
+    cr.arc(x + w - r, y + r, r, -Math.PI / 2, 0);
+    cr.arc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+    cr.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+    cr.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+    cr.closePath();
+}
 
 function decodeBase(bytes: Uint8Array, mime = 'image/png'): GdkPixbuf.Pixbuf {
     const loader = GdkPixbuf.PixbufLoader.new_with_mime_type(mime);
@@ -50,6 +67,7 @@ if (spec.visible) {
     for (const r of spec.visible) cr.rectangle(r.x, r.y, r.width, r.height);
     cr.clip();
 }
+
 const spotlights = spec.annotations.filter((a): a is SpotlightAnnotation => a.type === 'spotlight');
 const canvasSize = {width: spec.selectionWidth, height: spec.selectionHeight};
 let spotlightRendered = false;
@@ -83,11 +101,110 @@ for (const ann of spec.annotations) {
                 drawAnnotation(cr, ann, spec.scaleX, spec.scaleY, tiles, canvasSize);
             }
         }
+    } else if (ann.type === 'blur') {
+        const rx = clamp(Math.floor(ann.x * spec.scaleX), 0, width);
+        const ry = clamp(Math.floor(ann.y * spec.scaleY), 0, height);
+        const rw = clamp(Math.ceil((ann.x + ann.width) * spec.scaleX), 0, width) - rx;
+        const rh = clamp(Math.ceil((ann.y + ann.height) * spec.scaleY), 0, height) - ry;
+        if (rw > 0 && rh > 0) {
+            surface.flush();
+            const sub = Gdk3.pixbuf_get_from_surface(surface, rx, ry, rw, rh);
+            if (sub) {
+                const radiusPx = Math.max(2, Math.round((ann.radius || 10) * Math.max(spec.scaleX, spec.scaleY)));
+                const blurred = computeBoxBlurRgba(
+                    sub.get_pixels(),
+                    sub.width,
+                    sub.height,
+                    sub.rowstride,
+                    sub.n_channels,
+                    radiusPx,
+                    2,
+                );
+                const blurredPb = GdkPixbuf.Pixbuf.new_from_bytes(
+                    GLib.Bytes.new(blurred),
+                    GdkPixbuf.Colorspace.RGB,
+                    true,
+                    8,
+                    sub.width,
+                    sub.height,
+                    sub.width * 4,
+                );
+                cr.save();
+                cr.rectangle(rx, ry, rw, rh);
+                cr.clip();
+                Gdk3.cairo_set_source_pixbuf(cr, blurredPb, rx, ry);
+                cr.paint();
+                cr.restore();
+            }
+        }
     } else {
-        drawAnnotation(cr, ann, spec.scaleX, spec.scaleY, undefined, canvasSize);
+        drawAnnotation(cr, ann, spec.scaleX, spec.scaleY, undefined, canvasSize, {
+            x: spec.scaleX,
+            y: spec.scaleY,
+        });
     }
 }
 
 surface.flush();
-surface.writeToPNG('/dev/stdout');
-surface.finish();
+
+const presetId = normalizeFramePreset(spec.framePreset ?? 'none');
+if (presetId !== 'none') {
+    const preset = FRAME_PRESETS[presetId];
+    const scale = Math.max(spec.scaleX, spec.scaleY);
+    const dims = framedDimensions(width, height, presetId, scale);
+    const outer = new Cairo.ImageSurface(Cairo.Format.ARGB32, dims.width, dims.height);
+    const ocr = new Cairo.Context(outer);
+
+    const grad = new Cairo.LinearGradient(0, 0, dims.width, dims.height);
+    grad.addColorStopRGB(0, preset.startRgb[0], preset.startRgb[1], preset.startRgb[2]);
+    grad.addColorStopRGB(1, preset.endRgb[0], preset.endRgb[1], preset.endRgb[2]);
+    ocr.setSource(grad);
+    ocr.rectangle(0, 0, dims.width, dims.height);
+    ocr.fill();
+
+    // Soft multi-pass rounded shadow beneath the screenshot
+    const layers = 8;
+    const spread = preset.shadowSpread * scale;
+    const offY = preset.shadowOffsetY * scale;
+    for (let i = layers; i >= 1; i--) {
+        const expand = (spread * i) / layers;
+        const alpha = 0.045 * (1 - (i - 1) / layers);
+        ocr.setSourceRGBA(0.02, 0.04, 0.08, alpha);
+        roundedRect(
+            ocr,
+            dims.pad - expand * 0.45,
+            dims.pad + offY * (i / layers) - expand * 0.2,
+            width + expand * 0.9,
+            height + expand * 0.9,
+            dims.radius + expand * 0.3,
+        );
+        ocr.fill();
+    }
+
+    // Clip and paint the rounded screenshot surface
+    ocr.save();
+    roundedRect(ocr, dims.pad, dims.pad, width, height, dims.radius);
+    ocr.clip();
+    ocr.setSourceSurface(surface, dims.pad, dims.pad);
+    ocr.paint();
+    ocr.restore();
+
+    // Subtle crisp inner frame border
+    ocr.setSourceRGBA(
+        preset.borderRgba[0],
+        preset.borderRgba[1],
+        preset.borderRgba[2],
+        preset.borderRgba[3],
+    );
+    ocr.setLineWidth(Math.max(1, scale));
+    roundedRect(ocr, dims.pad, dims.pad, width, height, dims.radius);
+    ocr.stroke();
+
+    outer.flush();
+    outer.writeToPNG('/dev/stdout');
+    outer.finish();
+    surface.finish();
+} else {
+    surface.writeToPNG('/dev/stdout');
+    surface.finish();
+}

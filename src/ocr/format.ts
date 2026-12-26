@@ -274,3 +274,23 @@ export function formatMarkdown(text: string): string {
         })
         .join('\n\n');
 }
+
+export function formatSingleLine(text: string): string {
+    const lines = text
+        .replace(/\r\n?/g, '\n')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean);
+    if (lines.length === 0) return '';
+    return joinProseLines(lines).replace(/\s{2,}/g, ' ').trim();
+}
+
+export function countOcrTextStats(text: string): {chars: number; lines: number} {
+    const normalized = text.replace(/\r\n?/g, '\n');
+    const trimmed = normalized.trim();
+    if (!trimmed) return {chars: 0, lines: 0};
+    return {
+        chars: Array.from(normalized).length,
+        lines: normalized.split('\n').length,
+    };
+}

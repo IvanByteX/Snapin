@@ -12,6 +12,8 @@ import {
     type StylePreset,
     type ToolKind,
 } from '../annotation/model.js';
+import {ASPECT_PRESETS, type AspectPreset} from './model.js';
+import type {FramePresetId} from '../export/frame.js';
 import type {Translator} from '../i18n/index.js';
 import {iconButton, toolIcon} from '../platform/controls.js';
 
@@ -24,6 +26,9 @@ interface State {
     strokeWidth: number;
     highlightWidth: number;
     arrowStyle: ArrowStyle;
+    textPill: boolean;
+    aspectPreset: AspectPreset;
+    framePreset: FramePresetId;
     recentStyles: readonly StylePreset[];
     editing: boolean;
     canUndo: boolean;
@@ -37,6 +42,9 @@ interface Actions {
     color: (hex: string) => void;
     size: (kind: ToolKind, size: number) => void;
     arrowStyle: (style: ArrowStyle) => void;
+    toggleTextPill: () => void;
+    setAspect: (preset: AspectPreset) => void;
+    cycleFrame: () => void;
     applyPreset: (preset: StylePreset) => void;
     undo: () => void;
     redo: () => void;
@@ -48,6 +56,17 @@ interface Actions {
     copy: () => void;
     save: () => void;
     cancel: () => void;
+}
+
+export function framePresetLabel(preset: FramePresetId, tr: Translator): string {
+    switch (preset) {
+        case 'ocean': return tr('Ocean');
+        case 'sunset': return tr('Sunset');
+        case 'graphite': return tr('Graphite');
+        case 'mint': return tr('Mint');
+        case 'paper': return tr('Paper');
+        default: return tr('None');
+    }
 }
 
 export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator, actions: Actions) {
@@ -99,7 +118,7 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
         );
         tooltip.show();
     }
-    function add(row: St.BoxLayout, button: St.Button, action: () => void) {
+    function add(row: St.BoxLayout, button: St.Button, action: () => void, closePopup = true) {
         row.add_child(button);
         buttons.push(button);
         button.connect('notify::hover', () => {
@@ -114,7 +133,7 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
         button.connect('clicked', () => {
             resetNavigation();
             actions.invoke(() => {
-                if (row !== primary) popup.hide();
+                if (closePopup && row !== primary) popup.hide();
                 action();
             });
         });
@@ -161,19 +180,62 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
     };
     const first = row(),
         second = row(),
-        last = row();
+        third = row();
     addTool(first, 'ellipse', tr('Ellipse'));
     addTool(first, 'highlighter', tr('Highlighter'));
     addTool(first, 'spotlight', tr('Spotlight'));
     addTool(first, 'step', tr('Steps'));
+    addTool(second, 'measure', tr('Ruler'));
+    addTool(second, 'blur', tr('Blur'));
     addTool(second, 'redact', tr('Redact'));
     addTool(second, 'mosaic', tr('Mosaic'));
-    if (actions.editMode === 'capture') addTool(second, 'picker', tr('Color Picker'));
+    if (actions.editMode === 'capture') addTool(third, 'picker', tr('Color Picker'));
     if (actions.editMode !== 'pin' && actions.scanQr) {
         const qrBtn = iconButton('qr', tr('Scan QR / Barcode') + '  Q', tr('QR / Barcode'));
         qrBtn.add_style_class_name('snapin-extra-tool');
-        add(second, qrBtn, actions.scanQr);
+        add(third, qrBtn, actions.scanQr);
     }
+    let frameBtn: St.Button | undefined;
+    let frameCaption: St.Label | undefined;
+    if (actions.editMode !== 'pin') {
+        frameBtn = new St.Button({
+            name: 'snapin-frame',
+            style_class: 'snapin-tool-btn snapin-extra-tool',
+            accessible_name: tr('Backdrop Frame') + '  B',
+            reactive: true,
+            track_hover: true,
+            can_focus: false,
+        });
+        const fb = new St.BoxLayout({style_class: 'snapin-button-content'});
+        fb.add_child(toolIcon('frame'));
+        frameCaption = new St.Label({text: tr('Backdrop Frame'), y_align: Clutter.ActorAlign.CENTER});
+        fb.add_child(frameCaption);
+        frameBtn.set_child(fb);
+        add(third, frameBtn, actions.cycleFrame, false);
+    }
+
+    const aspectButtons = new Map<AspectPreset, St.Button>();
+    if (actions.editMode === 'capture') {
+        const aspectRow = row();
+        for (const preset of ASPECT_PRESETS) {
+            const label = preset === 'free' ? tr('Free Ratio') : preset;
+            const b = new St.Button({
+                name: 'snapin-aspect-' + preset.replace(':', 'x'),
+                label,
+                style_class: 'snapin-tool-btn snapin-size',
+                accessible_name: tr('Aspect Ratio') + ' ' + label,
+                reactive: true,
+                track_hover: true,
+                can_focus: false,
+            });
+            aspectButtons.set(
+                preset,
+                add(aspectRow, b, () => actions.setAspect(preset), false),
+            );
+        }
+    }
+
+    const last = row();
     const redo = add(last, iconButton('redo', tr('Redo') + '  Ctrl+Y'), actions.redo);
     const remove = add(last, iconButton('delete', tr('Delete') + '  Del'), actions.remove);
     if (actions.editMode !== 'pin') {
@@ -216,6 +278,12 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
         });
         return add(widths, b, () => actions.size(kind, sizes[i]));
     });
+
+    const pillBox = new St.BoxLayout({style_class: 'snapin-toolbar-row', visible: false});
+    styles.add_child(pillBox);
+    divider(pillBox);
+    const pillBtn = add(pillBox, iconButton('pill', tr('Text Background Pill')), actions.toggleTextPill);
+    pillBtn.add_style_class_name('snapin-size');
 
     const arrowStylesBox = new St.BoxLayout({style_class: 'snapin-toolbar-row', visible: false});
     styles.add_child(arrowStylesBox);
@@ -271,7 +339,7 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
         }
         const text = kind === 'text';
         const highlight = kind === 'highlighter';
-        const stroked = ['arrow', 'rect', 'ellipse', 'pen'].includes(kind);
+        const stroked = ['arrow', 'measure', 'rect', 'ellipse', 'pen'].includes(kind);
         widths.visible = text || highlight || stroked;
         const value =
             a && 'fontSize' in a
@@ -306,6 +374,12 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
                 }
                 active(b, n === value);
             });
+        }
+
+        pillBox.visible = text;
+        if (pillBox.visible) {
+            const pillOn = a?.type === 'text' ? Boolean(a.pill) : state.textPill;
+            active(pillBtn, pillOn);
         }
 
         arrowStylesBox.visible = kind === 'arrow';
@@ -356,14 +430,30 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
             return;
         }
         for (const [k, b] of tools) active(b, state.tool === k);
-        active(more, popup.visible || !primary.contains(tools.get(state.tool)!));
+        for (const [preset, b] of aspectButtons) active(b, state.aspectPreset === preset);
+        if (frameBtn && frameCaption) {
+            frameCaption.text =
+                state.framePreset === 'none'
+                    ? tr('Backdrop Frame')
+                    : `${tr('Backdrop Frame')} · ${framePresetLabel(state.framePreset, tr)}`;
+            active(frameBtn, state.framePreset !== 'none');
+        }
+        active(
+            more,
+            popup.visible ||
+                !primary.contains(tools.get(state.tool)!) ||
+                state.framePreset !== 'none' ||
+                state.aspectPreset !== 'free',
+        );
         more.accessible_name = popup.visible ? tr('Collapse tools') : tr('More tools');
         enable(undo, state.canUndo);
         enable(redo, state.canRedo);
         enable(remove, !!state.selected);
         const target = state.selected?.type ?? state.tool;
         styles.visible =
-            !popup.visible && !state.editing && !['select', 'picker', 'mosaic', 'spotlight'].includes(target);
+            !popup.visible &&
+            !state.editing &&
+            !['select', 'picker', 'mosaic', 'blur', 'spotlight'].includes(target);
         if (styles.visible) updateStyles();
         const [, width] = bar.get_preferred_width(-1);
         const [, height] = bar.get_preferred_height(width);

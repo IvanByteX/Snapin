@@ -2,7 +2,10 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
+msgid "%1 chars · %2 lines · Ctrl+Enter"
+msgstr ""
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · Q QR · S Save · Del Delete · Esc Close"
 msgstr ""
 
 msgid "AI Code / Table"
@@ -80,6 +83,9 @@ msgstr ""
 msgid "Arrow"
 msgstr ""
 
+msgid "Aspect Ratio"
+msgstr ""
+
 msgid "Author"
 msgstr ""
 
@@ -93,6 +99,15 @@ msgid "Available languages · %1"
 msgstr ""
 
 msgid "Back"
+msgstr ""
+
+msgid "Backdrop Frame"
+msgstr ""
+
+msgid "Blur"
+msgstr ""
+
+msgid "Bring Forward"
 msgstr ""
 
 msgid "Cancel"
@@ -156,6 +171,18 @@ msgid "Collapse tools"
 msgstr ""
 
 msgid "Color Picker"
+msgstr ""
+
+msgid "Color Preview"
+msgstr ""
+
+msgid "Combine ↔"
+msgstr ""
+
+msgid "Combine ↕"
+msgstr ""
+
+msgid "Compare 50% Opacity"
 msgstr ""
 
 msgid "Confirm"
@@ -242,6 +269,9 @@ msgstr ""
 msgid "Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel"
 msgstr ""
 
+msgid "Duplicate"
+msgstr ""
+
 msgid "Edit Pin"
 msgstr ""
 
@@ -287,6 +317,9 @@ msgstr ""
 msgid "Files are only written when you confirm Save As."
 msgstr ""
 
+msgid "Fit to Screen"
+msgstr ""
+
 msgid "Flip Horizontal"
 msgstr ""
 
@@ -303,6 +336,9 @@ msgid "Font size"
 msgstr ""
 
 msgid "Found %1 code(s)"
+msgstr ""
+
+msgid "Free Ratio"
 msgstr ""
 
 msgid "Freeze the desktop and select an area"
@@ -327,6 +363,12 @@ msgid "German + English"
 msgstr ""
 
 msgid "GitHub"
+msgstr ""
+
+msgid "Graphite"
+msgstr ""
+
+msgid "Grayscale Preview"
 msgstr ""
 
 msgid "Height limit reached. Copy or pin the result."
@@ -392,6 +434,9 @@ msgstr ""
 msgid "Line width"
 msgstr ""
 
+msgid "Lock Pin"
+msgstr ""
+
 msgid "Logical %1 × %2   ·   PNG %3 × %4 px"
 msgstr ""
 
@@ -399,6 +444,9 @@ msgid "Maintenance"
 msgstr ""
 
 msgid "Markdown"
+msgstr ""
+
+msgid "Mint"
 msgstr ""
 
 msgid "Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng."
@@ -428,6 +476,12 @@ msgstr ""
 msgid "No text found. Try selecting a smaller area around the text."
 msgstr ""
 
+msgid "None"
+msgstr ""
+
+msgid "Ocean"
+msgstr ""
+
 msgid "Offline Text Recognition"
 msgstr ""
 
@@ -450,6 +504,9 @@ msgid "Organizing with AI… (%1 chars)"
 msgstr ""
 
 msgid "PNG Image"
+msgstr ""
+
+msgid "Paper"
 msgstr ""
 
 msgid "Pen"
@@ -554,6 +611,9 @@ msgstr ""
 msgid "Rotate 90°"
 msgstr ""
 
+msgid "Ruler"
+msgstr ""
+
 msgid "Russian"
 msgstr ""
 
@@ -561,6 +621,9 @@ msgid "Russian + English"
 msgstr ""
 
 msgid "Save As"
+msgstr ""
+
+msgid "Save TXT"
 msgstr ""
 
 msgid "Save failed. Choose another location and try again."
@@ -608,6 +671,9 @@ msgstr ""
 msgid "Selection or result too large. Try a smaller area."
 msgstr ""
 
+msgid "Send Backward"
+msgstr ""
+
 msgid "Shortcut already in use (%1)"
 msgstr ""
 
@@ -635,6 +701,9 @@ msgstr ""
 msgid "Simplified Chinese + English"
 msgstr ""
 
+msgid "Single Line"
+msgstr ""
+
 msgid "Solid Arrow"
 msgstr ""
 
@@ -653,6 +722,9 @@ msgstr ""
 msgid "Steps"
 msgstr ""
 
+msgid "Sunset"
+msgstr ""
+
 msgid "System Screenshot"
 msgstr ""
 
@@ -666,6 +738,12 @@ msgid "Testing connection…"
 msgstr ""
 
 msgid "Text"
+msgstr ""
+
+msgid "Text Background Pill"
+msgstr ""
+
+msgid "Text Document"
 msgstr ""
 
 msgid "Text input failed."
@@ -693,6 +771,9 @@ msgid "Undo Format"
 msgstr ""
 
 msgid "Undo Frame"
+msgstr ""
+
+msgid "Unlock Pin"
 msgstr ""
 
 msgid "Use %1"

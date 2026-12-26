@@ -41,6 +41,7 @@ export class ScrollSession {
     private finishing = false;
     private limitReached = false;
     private disposed = false;
+    private cleanupIdleId = 0;
     private unchangedStreak = 0;
     private nextDelayMs = 260;
 
@@ -120,6 +121,7 @@ export class ScrollSession {
     }
 
     private positionHud() {
+        if (this.disposed || !this.hud.get_stage()) return;
         const [, width] = this.hud.get_preferred_width(-1);
         const [, height] = this.hud.get_preferred_height(width);
         const pos = placeToolbar(this.rect, {width: Math.ceil(width), height: Math.ceil(height)}, monitorsInfo(), 14);
@@ -227,7 +229,7 @@ export class ScrollSession {
             const png = await encodeRgbaPng(stitched, this.cancel);
             if (this.disposed) return;
             const {width, height} = stitched;
-            this.dispose();
+            this.dispose(false);
             this.callbacks.onFinish(action, png, width, height);
         } catch {
             if (!this.disposed) {
@@ -243,8 +245,17 @@ export class ScrollSession {
         this.callbacks.onCancel();
     }
 
-    dispose(): void {
-        if (this.disposed) return;
+    dispose(immediate = true): void {
+        if (this.disposed) {
+            if (immediate && this.cleanupIdleId) {
+                GLib.Source.remove(this.cleanupIdleId);
+                this.cleanupIdleId = 0;
+                removePinChrome(this.hud);
+                this.hud.destroy();
+                this.border.destroy();
+            }
+            return;
+        }
         this.disposed = true;
         if (this.timerId) {
             GLib.Source.remove(this.timerId);
@@ -252,8 +263,25 @@ export class ScrollSession {
         }
         this.cancel.cancel();
         this.stitcher.reset();
-        removePinChrome(this.hud);
-        this.hud.destroy();
-        this.border.destroy();
+        this.hud.hide();
+        this.hud.reactive = false;
+        this.border.hide();
+        if (immediate) {
+            removePinChrome(this.hud);
+            this.hud.destroy();
+            this.border.destroy();
+            return;
+        }
+        // Defer detaching a newly mapped HUD until after the current Clutter layout pass
+        // so opening an immediate follow-up overlay (e.g. Annotate Image) never allocates a detached widget.
+        const hud = this.hud;
+        const border = this.border;
+        this.cleanupIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this.cleanupIdleId = 0;
+            removePinChrome(hud);
+            hud.destroy();
+            border.destroy();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 }
