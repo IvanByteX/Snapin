@@ -29,6 +29,7 @@ interface Actions {
     redo: () => void;
     remove: () => void;
     extract: () => void;
+    scroll: () => void;
     pin: () => void;
     copy: () => void;
     save: () => void;
@@ -157,6 +158,7 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
     const remove = add(last, iconButton('delete', tr('Delete') + '  Del'), actions.remove);
     if (!actions.editingPin) {
         divider(last);
+        add(last, iconButton('scroll', tr('Scroll Capture'), tr('Scroll Capture')), actions.scroll).x_expand = true;
         add(last, iconButton('save', tr('Save As') + '  Ctrl+S', tr('Save As')), actions.save).x_expand = true;
         add(last, iconButton('close', tr('Cancel') + '  Esc', tr('Cancel')), actions.cancel).x_expand = true;
     }

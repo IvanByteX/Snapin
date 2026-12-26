@@ -431,6 +431,24 @@ msgstr "Vider le presse-papiers"
 msgid "Open the session screenshot clipboard"
 msgstr "Ouvrir le presse-papiers de captures de la session"
 
+msgid "Scroll Capture"
+msgstr "Capture défilante"
+
+msgid "Scroll Capture · %1 frames · %2 px"
+msgstr "Capture défilante · %1 images · %2 px"
+
+msgid "Scroll down slowly, then finish"
+msgstr "Faites défiler lentement vers le bas puis terminez"
+
+msgid "Could not match scroll. Scroll more slowly."
+msgstr "Chevauchement introuvable. Faites défiler plus lentement."
+
+msgid "Repeated rows detected. Scroll past them and try again."
+msgstr "Lignes répétées détectées. Dépassez-les et réessayez."
+
+msgid "Height limit reached. Copy or pin the result."
+msgstr "Hauteur maximale atteinte. Copiez ou épinglez le résultat."
+
 msgid "Version"
 msgstr "Version"
 

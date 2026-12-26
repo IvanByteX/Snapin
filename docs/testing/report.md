@@ -1,3 +1,10 @@
+# 1.1.0-alpha.8 · 滚动长截图原型
+
+[验证记录](v1.1.0-alpha.8/verification.log) · [Wayland 评估](../roadmap/v1.1/scrolling-prototype.md) · [交接](../STATUS.md)
+
+- `pnpm typecheck`（8 份 `.po` 全部 151 条词条与占位符校验）、39 项单测与静态隐私检查通过。新增合成图单测覆盖固定页眉/页脚、右侧移动滚动条、周期重复行歧义拦截、无重叠跳滚、40 帧 / 高度 / 像素上限与取消缓冲清理。
+- 一次隔离 GNOME Shell 50.1 会话（`SNAPIN_SCROLL=1`）验证了从「更多 → 滚动长截图」启动、无模态抢占的穿透取景框与悬浮 HUD、合成可滚内容向下滚动自动拼接为更高 PNG 并写入剪贴板与截图剪贴板，以及取消时不改写剪贴板且无残留。已覆盖安装至用户扩展目录，实机手感和动画页面适配待 T01 复测。
+
 # 1.1.0-alpha.7 · OCR 段落整理 / Markdown 与截图剪贴板
 
 [验证记录](v1.1.0-alpha.7/verification.log) · [交接](../STATUS.md)

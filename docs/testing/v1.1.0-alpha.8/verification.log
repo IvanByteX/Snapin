@@ -1,0 +1,9 @@
+=== unit ===
+ℹ pass 39
+ℹ fail 0
+ℹ skipped 0
+=== privacy static check ===
+PRIVACY_STATIC_OK
+=== scroll capture prototype ===
+GNOME Shell-Message: 01:57:32.572: SNAPIN_SCROLL_OK
+GNOME Shell-Message: 01:57:32.572: SNAPIN_PASS

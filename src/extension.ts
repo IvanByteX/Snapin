@@ -39,6 +39,7 @@ import {resolveLastSelection, type SavedSelection} from './selection/model.js';
 import {select, type SelectionResult, type SelectionSession} from './selection/view.js';
 import {pinEditorRect} from './pin/model.js';
 import {PinManager, type PinEdit, type PinSnapshot} from './pin/manager.js';
+import {ScrollSession} from './scroll/session.js';
 import {
     type ShortcutSettingKey,
     formatAcceleratorLabel,
@@ -73,6 +74,7 @@ export default class Snapin extends Extension {
     private cancel?: Gio.Cancellable;
     private pins?: PinManager;
     private session?: SelectionSession;
+    private scroll?: ScrollSession;
     private lastSelection: SavedSelection | null = null;
     private clips = new ClipHistory<ClipEntry>();
     private nextClipId = 1;
@@ -163,9 +165,13 @@ export default class Snapin extends Extension {
             }
             this.stop();
         });
+        const overview = Main.overview.connect('showing', () => {
+            this.scroll?.abort();
+        });
         cleanups.push(
             () => Main.layoutManager.disconnect(monitors),
             () => Main.sessionMode.disconnect(mode),
+            () => Main.overview.disconnect(overview),
         );
         this.cleanup = cleanups;
     }
@@ -238,6 +244,9 @@ export default class Snapin extends Extension {
         this.cancel?.cancel();
         this.cancel = undefined;
         this.session = undefined;
+        const activeScroll = this.scroll;
+        this.scroll = undefined;
+        activeScroll?.dispose();
         const {grab, overlay} = this;
         this.grab = undefined;
         this.overlay = undefined;
@@ -312,6 +321,7 @@ export default class Snapin extends Extension {
     }
 
     private async start(pin?: PinEdit) {
+        if (this.scroll) this.scroll.abort();
         if (this.state !== 'idle') return;
         const settings = this.settings ?? this.getSettings();
         const tr = this.translate();
@@ -426,6 +436,27 @@ export default class Snapin extends Extension {
                             this.recordClip(png, pin.width, pin.height);
                         }
                         this.stop();
+                        return;
+                    }
+                    if (action === 'scroll' && !pin) {
+                        const targetRect = {...rect};
+                        this.stop();
+                        this.scroll = new ScrollSession(targetRect, tr, {
+                            onFinish: (mode, png, width, height) => {
+                                this.scroll = undefined;
+                                this.recordClip(png, width, height);
+                                remember(targetRect);
+                                if (mode === 'copy') copy(png, 'image/png');
+                                else this.pins?.pinFromBytes(png, 'image/png');
+                            },
+                            onCancel: () => {
+                                this.scroll = undefined;
+                            },
+                            onError: () => {
+                                this.scroll = undefined;
+                                Main.notifyError('Snapin', tr('Capture failed. Try again or use Print.'));
+                            },
+                        });
                         return;
                     }
                     if (!snapshot) throw Error('Missing capture');

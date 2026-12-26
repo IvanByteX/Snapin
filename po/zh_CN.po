@@ -398,6 +398,24 @@ msgstr "清空截图剪贴板"
 msgid "Open the session screenshot clipboard"
 msgstr "打开本次会话的截图剪贴板"
 
+msgid "Scroll Capture"
+msgstr "滚动长截图"
+
+msgid "Scroll Capture · %1 frames · %2 px"
+msgstr "滚动长截图 · %1 帧 · %2 px"
+
+msgid "Scroll down slowly, then finish"
+msgstr "缓慢向下滚动后点击完成"
+
+msgid "Could not match scroll. Scroll more slowly."
+msgstr "未检测到重叠，请放慢滚动速度"
+
+msgid "Repeated rows detected. Scroll past them and try again."
+msgstr "检测到重复行，请滚过重复区域后重试"
+
+msgid "Height limit reached. Copy or pin the result."
+msgstr "已达最大高度，请复制或贴图保存"
+
 msgid "Traditional Chinese"
 msgstr "繁体中文"
 

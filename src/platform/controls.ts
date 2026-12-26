@@ -77,6 +77,12 @@ const strokes: Record<string, number[][]> = {
         [8, 12, 16, 12],
         [12, 8, 16, 12, 12, 16],
     ],
+    scroll: [
+        [4, 5, 20, 5],
+        [4, 19, 20, 19],
+        [12, 8, 12, 16],
+        [8, 12, 12, 16, 16, 12],
+    ],
 };
 
 function paint(cr: Cairo.Context, name: string) {

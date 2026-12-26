@@ -38,7 +38,7 @@ gnome-extensions info snapin@ivanbyte.local
 ## 当前进度
 
 - **1.0.4** 支持 100% 和 150% 混合缩放。[验证记录](docs/testing/report.md)包含虚拟双屏和 Fcitx 5 拼音测试。XWayland 候选窗镜像目前仅支持键盘选词，实机登录会话仍需复测。
-- **1.1.0-alpha.7** 开发分支支持 OCR 段落整理 / Markdown 输出与撤销、内存级截图剪贴板（`Alt+F3`）、重复上次选区（`R` 键或按钮）、桌面空白处单击全屏、9 种常用界面语言与 21 项离线 OCR 语言选项、[贴图二次标注](docs/guides/zh-CN.md#贴图二次标注)、单击选窗口、选区和贴图[离线文字提取](docs/guides/zh-CN.md#离线文字提取)、深浅色工具栏、线宽与字号调整和贴图快捷操作。主分支 1.0.4 未包含这些改动。识别依赖 Tesseract 和语言包。
+- **1.1.0-alpha.8** 开发分支支持 Wayland 手动滚动长截图原型（更多 → 滚动长截图）、OCR 段落整理 / Markdown 输出与撤销、内存级截图剪贴板（`Alt+F3`）、重复上次选区（`R` 键或按钮）、桌面空白处单击全屏、9 种常用界面语言与 21 项离线 OCR 语言选项、[贴图二次标注](docs/guides/zh-CN.md#贴图二次标注)、单击选窗口、选区和贴图[离线文字提取](docs/guides/zh-CN.md#离线文字提取)、深浅色工具栏、线宽与字号调整和贴图快捷操作。主分支 1.0.4 未包含这些改动。识别依赖 Tesseract 和语言包。
 
 [浅色工具栏](docs/testing/v1.1.0-alpha.2/toolbar-light.png) · [深色工具栏](docs/testing/v1.1.0-alpha.2/toolbar-dark.png) · [文字提取](docs/testing/v1.1.0-alpha.2/ocr.png) · [当前进度](docs/STATUS.md) · [开发计划](docs/PLAN.md)
 

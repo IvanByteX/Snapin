@@ -89,6 +89,9 @@ msgstr ""
 msgid "Could not edit this pin. The original is unchanged."
 msgstr ""
 
+msgid "Could not match scroll. Scroll more slowly."
+msgstr ""
+
 msgid "Could not read this image. Retry or change the selection."
 msgstr ""
 
@@ -174,6 +177,9 @@ msgid "German"
 msgstr ""
 
 msgid "German + English"
+msgstr ""
+
+msgid "Height limit reached. Copy or pin the result."
 msgstr ""
 
 msgid "Hide All Pins"
@@ -317,6 +323,9 @@ msgstr ""
 msgid "Repeat Last Selection"
 msgstr ""
 
+msgid "Repeated rows detected. Scroll past them and try again."
+msgstr ""
+
 msgid "Reset"
 msgstr ""
 
@@ -354,6 +363,15 @@ msgid "Screenshot Clipboard"
 msgstr ""
 
 msgid "Screenshot Clipboard (%1)"
+msgstr ""
+
+msgid "Scroll Capture"
+msgstr ""
+
+msgid "Scroll Capture · %1 frames · %2 px"
+msgstr ""
+
+msgid "Scroll down slowly, then finish"
 msgstr ""
 
 msgid "Select"

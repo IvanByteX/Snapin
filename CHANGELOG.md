@@ -2,6 +2,12 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.1.0-alpha.8] - Development branch
+
+- Add manual scrolling long-screenshot prototype (**More → Scroll Capture**) using an exterior click-through frame and floating HUD on Wayland so real applications scroll natively underneath.
+- Detect sticky headers/footers, ignore moving edge scrollbars during overlap matching, flag repeated-row ambiguity or skipped frames without losing prior frames, enforce 40-frame / 16,384 px / 24 MP limits, and clean up immediately on cancel, overview, lock or monitor changes.
+- Document Wayland interaction trade-offs in `docs/roadmap/v1.1/scrolling-prototype.md`.
+
 ## [1.1.0-alpha.7] - Development branch
 
 - Add explicit **Clean Paragraphs**, **Markdown** and **Undo Format** (`Ctrl+Z`) actions to the offline OCR review panel, fixing Chinese/English line wraps while preserving code indentation, Markdown tables, numbers and plain-text URLs without auto-execution or link opening.

@@ -431,6 +431,24 @@ msgstr "清除截圖剪貼簿"
 msgid "Open the session screenshot clipboard"
 msgstr "開啟本次工作階段的截圖剪貼簿"
 
+msgid "Scroll Capture"
+msgstr "捲動長截圖"
+
+msgid "Scroll Capture · %1 frames · %2 px"
+msgstr "捲動長截圖 · %1 幀 · %2 px"
+
+msgid "Scroll down slowly, then finish"
+msgstr "緩慢向下捲動後點擊完成"
+
+msgid "Could not match scroll. Scroll more slowly."
+msgstr "未偵測到重疊區域，請放慢捲動速度"
+
+msgid "Repeated rows detected. Scroll past them and try again."
+msgstr "偵測到重複列，請捲過重複區域後重試"
+
+msgid "Height limit reached. Copy or pin the result."
+msgstr "已達最大高度，請複製或貼圖儲存"
+
 msgid "Version"
 msgstr "版本"
 

@@ -9,10 +9,11 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {type Rect, type Frame, validFrame} from '../capture/geometry.js';
+import {type Rect, type Frame, crop, validFrame} from '../capture/geometry.js';
 import {type RenderJobSpec, formatHexColor, frameWorkerPayload} from '../annotation/model.js';
 import {thumbSize} from '../clipboard/model.js';
 import {type BudgetResult, type MonitorInfo, checkInputSize} from '../pin/model.js';
+import type {RgbaFrame} from '../scroll/model.js';
 
 const CLIPBOARD_IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/jpg'] as const;
 const DECODE_CHUNK_BYTES = 65536;
@@ -215,6 +216,56 @@ export async function encode(
     const output = Gio.MemoryOutputStream.new_resizable();
     await new Promise<void>((resolve, reject) => {
         masked.save_to_streamv_async(output, 'png', null, null, cancel, (_, result) => {
+            try {
+                GdkPixbuf.Pixbuf.save_to_stream_finish(result);
+                resolve();
+            } catch (e) {
+                reject(e);
+            }
+        });
+    });
+    output.close(null);
+    return output.steal_as_bytes();
+}
+
+export async function captureRegionRgba(rect: Rect, cancel: Gio.Cancellable): Promise<RgbaFrame | null> {
+    if (cancel.is_cancelled()) return null;
+    const snapshot = await freeze();
+    if (cancel.is_cancelled()) return null;
+    const frame = geometry(snapshot);
+    const region = crop(rect, frame);
+    if (!region) return null;
+    const {x, y, width, height} = region.pixels;
+    const stream = Gio.MemoryOutputStream.new_resizable();
+    const pixbuf = await (
+        Shell.Screenshot.composite_to_stream as unknown as (...args: unknown[]) => Promise<GdkPixbuf.Pixbuf>
+    )(snapshot.texture, x, y, width, height, snapshot.scale, null, 0, 0, 1, stream);
+    stream.close(null);
+    if (cancel.is_cancelled() || !pixbuf) return null;
+    const rgba = pixbuf.get_has_alpha() ? pixbuf : pixbuf.add_alpha(false, 0, 0, 0);
+    if (!rgba) return null;
+    const data = rgba.get_pixels();
+    return {
+        width: rgba.width,
+        height: rgba.height,
+        rowstride: rgba.rowstride,
+        data: data.slice(),
+    };
+}
+
+export async function encodeRgbaPng(frame: RgbaFrame, cancel: Gio.Cancellable): Promise<GLib.Bytes> {
+    const pixbuf = GdkPixbuf.Pixbuf.new_from_bytes(
+        GLib.Bytes.new(frame.data),
+        GdkPixbuf.Colorspace.RGB,
+        true,
+        8,
+        frame.width,
+        frame.height,
+        frame.rowstride ?? frame.width * 4,
+    );
+    const output = Gio.MemoryOutputStream.new_resizable();
+    await new Promise<void>((resolve, reject) => {
+        pixbuf.save_to_streamv_async(output, 'png', null, null, cancel, (_, result) => {
             try {
                 GdkPixbuf.Pixbuf.save_to_stream_finish(result);
                 resolve();

@@ -431,6 +431,24 @@ msgstr "Zwischenablage leeren"
 msgid "Open the session screenshot clipboard"
 msgstr "Screenshot-Zwischenablage der Sitzung öffnen"
 
+msgid "Scroll Capture"
+msgstr "Scroll-Aufnahme"
+
+msgid "Scroll Capture · %1 frames · %2 px"
+msgstr "Scroll-Aufnahme · %1 Bilder · %2 px"
+
+msgid "Scroll down slowly, then finish"
+msgstr "Langsam nach unten scrollen und dann abschließen"
+
+msgid "Could not match scroll. Scroll more slowly."
+msgstr "Keine Überlappung erkannt. Bitte langsamer scrollen."
+
+msgid "Repeated rows detected. Scroll past them and try again."
+msgstr "Wiederholte Zeilen erkannt. Weiter scrollen und erneut versuchen."
+
+msgid "Height limit reached. Copy or pin the result."
+msgstr "Maximale Höhe erreicht. Ergebnis kopieren oder anheften."
+
 msgid "Version"
 msgstr "Version"
 

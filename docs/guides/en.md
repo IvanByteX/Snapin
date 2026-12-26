@@ -8,6 +8,8 @@ Press F1 and hover over a window to preview its bounds, or hover over empty desk
 
 After a successful export in the current session, pressing F1 offers a **Repeat Last Selection** button below the caption—or press **R**—to restore the previous logical rectangle. The rectangle is kept in memory only and cleared on screen lock, extension disable or monitor layout changes.
 
+To capture a long scrollable view, select the scrollable area and choose **… → Scroll Capture** (prototype). Snapin releases the modal grab and leaves an exterior click-through guide frame plus a floating HUD so you can scroll the underlying Wayland app naturally. Scroll downward slowly, then click **Copy** or **Pin** (or **Cancel** to discard without altering the clipboard). Sticky headers and footers are detected automatically; limits are 40 frames, 16,384 px height and 24 megapixels.
+
 ## Offline text extraction
 
 For an existing pin, use the hover strip, choose **Extract Text** in the context menu or click the pin and press O. Recognition uses the original image regardless of zoom or opacity. Ctrl+Enter copies the reviewed text. Esc or F3 returns to the same pin.

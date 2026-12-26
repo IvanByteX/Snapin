@@ -30,7 +30,7 @@ import {renderAnnotations} from '../annotation/render.js';
 import {isDoubleClick, type ClickSample} from '../pin/model.js';
 import type {Translator} from '../i18n/index.js';
 
-export type ExportAction = 'copy' | 'save' | 'pin';
+export type ExportAction = 'copy' | 'save' | 'pin' | 'scroll';
 
 export interface SelectionResult {
     rect: Rect;
@@ -260,6 +260,7 @@ export function select(
         redo: doRedo,
         remove: doDeleteSelected,
         extract: extractText,
+        scroll: () => triggerExport('scroll'),
         pin: () => triggerExport('pin'),
         copy: () => triggerExport('copy'),
         save: () => triggerExport('save'),

@@ -135,6 +135,71 @@ export async function probe(ext){
         console.log('SNAPIN_V04_PREFS_OK');
     }
 
+    if (GLib.getenv('SNAPIN_SCROLL') === '1') {
+        ext.getSettings().set_string('language', 'zh_CN');
+        // Render a synthetic scrollable viewport with distinct colored stripes and a sticky header.
+        const view = new St.Widget({x: 200, y: 120, width: 320, height: 260, clip_to_allocation: true});
+        const content = new St.Widget({x: 0, y: 0, width: 320, height: 700, style: 'background-color: #102030;'});
+        const colors = ['#d946ef', '#f97316', '#22c55e', '#38bdf8', '#eab308', '#ef4444', '#a855f7', '#14b8a6', '#f43f5e', '#6366f1'];
+        for (let i = 0; i < 18; i++) {
+            content.add_child(new St.Widget({
+                x: 20 + (i % 5) * 38,
+                y: 44 + i * 32,
+                width: 90 + (i % 3) * 30,
+                height: 20,
+                style: `background-color: ${colors[i % colors.length]};`,
+            }));
+        }
+        const stickyHeader = new St.Widget({x: 0, y: 0, width: 320, height: 32, style: 'background-color: #1f2937;'});
+        view.add_child(content);
+        view.add_child(stickyHeader);
+        board.add_child(view);
+        await delay(100);
+
+        await start();
+        await drag(200, 120, 520, 380);
+        // Launch Scroll Capture through the toolbar's More menu.
+        const moreBtn = ext.session.toolbar.get_first_child().get_children().find(b => b.name === 'snapin-more');
+        const [mx, my] = moreBtn.get_transformed_position();
+        await click(mx + moreBtn.width / 2, my + moreBtn.height / 2);
+        const toolsPopup = ext.overlay.get_children().find(a => a.name === 'snapin-tools');
+        await until(() => toolsPopup?.mapped, 'more tools popup');
+        const scrollBtn = toolsPopup.get_last_child().get_children().find(b => b.name === 'snapin-scroll');
+        assert(scrollBtn?.mapped, 'scroll capture action');
+        const [sx, sy] = scrollBtn.get_transformed_position();
+        await click(sx + scrollBtn.width / 2, sy + scrollBtn.height / 2);
+
+        await until(() => ext.scroll && ext.scroll.stitcher.frameCount === 1, 'scroll init frame');
+        const hud = () => Main.uiGroup.get_children().find(a => a.name === 'snapin-scroll-hud');
+        assert(hud()?.mapped && Main.actionMode === 1, 'scroll HUD mapped without modal grab');
+        // Simulate user manually scrolling the content down by 80 logical px (120 physical px at 1.5x).
+        content.set_position(0, -80);
+        await delay(60);
+        await ext.scroll.sampleOnce();
+        await until(() => ext.scroll.stitcher.frameCount === 2, 'scroll stitched frame 2');
+        assert(ext.scroll.stitcher.totalHeight > 390, 'stitched height grew');
+
+        await ext.scroll.finish('copy');
+        await until(() => !ext.scroll && !hud(), 'scroll finished and cleaned up');
+        const stitched = decodePngBytes(await readClipboardBytes('image/png'));
+        assert(stitched.width === 480 && stitched.height > 480, `stitched PNG size ${stitched.width}x${stitched.height}`);
+        assert(ext.clips.count === 1, 'stitched capture saved to screenshot clipboard');
+
+        // Verify cancel path cleans up without changing clipboard.
+        clipboard.set_text(type, 'scroll sentinel');
+        await start();
+        await drag(200, 120, 520, 380);
+        ext.session.trigger('scroll');
+        await until(() => ext.scroll && ext.scroll.stitcher.frameCount === 1, 'scroll cancel session');
+        ext.scroll.abort();
+        await until(() => !ext.scroll && !hud(), 'scroll aborted cleanly');
+        const clipAfterCancel = await new Promise(resolve => clipboard.get_text(type, (_, t) => resolve(t)));
+        assert(clipAfterCancel === 'scroll sentinel', 'cancel keeps clipboard untouched');
+        console.log('SNAPIN_SCROLL_OK');
+        console.log('SNAPIN_PASS');
+        return;
+    }
+
     if (GLib.getenv('SNAPIN_REPEAT') === '1') {
         ext.getSettings().set_string('language', 'zh_CN');
         const repeatBar = () => ext.overlay?.get_children().find(a => a.name === 'snapin-repeat-bar');

@@ -431,6 +431,24 @@ msgstr "Vaciar portapapeles"
 msgid "Open the session screenshot clipboard"
 msgstr "Abrir el portapapeles de capturas de la sesión"
 
+msgid "Scroll Capture"
+msgstr "Captura con desplazamiento"
+
+msgid "Scroll Capture · %1 frames · %2 px"
+msgstr "Captura con desplazamiento · %1 fotogramas · %2 px"
+
+msgid "Scroll down slowly, then finish"
+msgstr "Desplácese lentamente hacia abajo y finalice"
+
+msgid "Could not match scroll. Scroll more slowly."
+msgstr "No se encontró coincidencia. Desplácese más despacio."
+
+msgid "Repeated rows detected. Scroll past them and try again."
+msgstr "Se detectaron filas repetidas. Avance y vuelva a intentarlo."
+
+msgid "Height limit reached. Copy or pin the result."
+msgstr "Altura máxima alcanzada. Copie o fije el resultado."
+
 msgid "Version"
 msgstr "Versión"
 

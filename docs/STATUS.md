@@ -1,6 +1,6 @@
 # Snapin 当前进度与交接
 
-更新于 2026-12-27，适用于 1.1.0-alpha.7（扩展版本 16）。[开发计划](PLAN.md) · [验收记录](testing/report.md) · [使用手册](guides/zh-CN.md) · [构建与测试](../CONTRIBUTING.md)
+更新于 2026-12-27，适用于 1.1.0-alpha.8（扩展版本 17）。[开发计划](PLAN.md) · [验收记录](testing/report.md) · [使用手册](guides/zh-CN.md) · [构建与测试](../CONTRIBUTING.md)
 
 ## 从这里接手
 
@@ -31,17 +31,18 @@ gnome-extensions info snapin@ivanbyte.local
 | alpha.5 | 贴图二次标注（原图分辨率、原位替换、取消无损） | `src/pin/manager.ts` → `Snapin.start(pin)` → 共用 `select()` 与 `render-worker`。悬浮笔图标、右键「编辑贴图」或聚焦按 E 进入。锁定图片边界，跳过桌面截图，按原始像素（含 JPEG）输出扁平 PNG 并保留位置、缩放与透明度；恢复时调用 `queue_relayout()` 刷新舞台输入区 |
 | alpha.6 | 重复上次选区、桌面空白处单击全屏与多语言扩展 | `src/selection/model.ts` → `src/extension.ts` → `src/selection/view.ts`。仅在内存保留成功导出的逻辑矩形，F1 后按 R 或点顶部按钮恢复，锁屏、禁用或显示器变化后清除；F1 悬停桌面空白处回退预览当前显示器并支持单击全屏选取。界面新增繁中/日/韩/德/法/西/俄 7 种语言（共 9 种 + 跟随系统），离线 OCR 支持 21 项常用语言及 `+eng` 组合 |
 | alpha.7 | OCR 段落整理 / Markdown 输出与内存截图剪贴板（`Alt+F3`） | `src/ocr/format.ts` → `src/selection/ocr-panel.ts` 提供「整理段落」「Markdown」「撤销整理」与 `Ctrl+Z` 还原，保护代码缩进、表格、数字且不自动打开链接。`src/clipboard/model.ts` + `src/platform/panel.ts` 提供仅限内存、最多 8 条 / 24 MiB 的截图剪贴板，按 `Alt+F3`（可自定义）直接展开，支持缩略图、再复制、直贴、单条删除与清空；不后台监听系统剪贴板，锁屏/停用清空 |
+| alpha.8 | 滚动长截图原型与 Wayland 手动滚动评估 | `src/scroll/model.ts` + `src/scroll/session.ts`，入口位于选区工具栏「更多 → 滚动长截图」。采用外置 2 px 穿透取景框 + 选区外悬浮 HUD，支持真实手动滚动、固定页眉/页脚识别、移动滚动条边缘避让、重复行与无重叠提示、40 帧 / 16384 px / 24 MP 上限及安全取消；评估见 [Wayland 滚动评估](roadmap/v1.1/scrolling-prototype.md) |
 
 ## 本轮验证
 
-T10 与内存级截图剪贴板已实现。2026-12-27 通过 `pnpm typecheck`（校验全部 8 份 `.po` 词条与占位符）、36 项单测、静态隐私检查及一次针对 `Alt+F3` 截图剪贴板、重复选区、空白处全屏选取与 `en`/`zh_CN`/`ja` 14 项设置键首选项的 [隔离验证](testing/v1.1.0-alpha.7/verification.log)。已覆盖安装 `1.1.0-alpha.7`（16）至用户扩展目录，当前实机运行会话仍为 `1.1.0-alpha.4`（13），待用户自行重启/重新登录后生效。
+T09 滚动长截图原型已实现。2026-12-27 通过 `pnpm typecheck`（校验 8 份 `.po` 全部 151 条词条与占位符）、39 项单测（含固定页眉/页脚、移动滚动条、周期重复行、无重叠跳跃与高度/像素上限合成图验证）、静态隐私检查与一次隔离 GNOME Shell 50.1 滚动长截图验证（[alpha.8 验证记录](testing/v1.1.0-alpha.8/verification.log)）。已覆盖安装 `1.1.0-alpha.8`（17）至用户扩展目录，待用户自行重启/重新登录后生效。
 
 ## 下一步
 
-优先按 [开发计划](PLAN.md) 推进实体桌面验证（T01，重新登录后核实 `1.1.0-alpha.7`），或评估 **T09 滚动长截图原型**。T02 样本集、T03 多轮压力验证和 T05 无障碍/手抖细检仍待发布验收。以下为 T01 待确认的实体桌面行为。仅使用专用测试图，注意系统剪贴板历史。不要发布真实桌面、个人目录或识别正文。
+T04、T07、T08、T09、T10 均已落地到开发分支。后续重点转为 1.1 发布前验收（[开发计划](PLAN.md)）：实体双屏回归（**T01**，重新登录后核实 `1.1.0-alpha.8`）、60 张 OCR 样本与精度基准（**T02**）、可控故障注入与连续取消压测（**T03**）、无障碍与点击防抖细检（**T05**）及最终发布验证（**T06**）。以下为 T01 待确认的实体桌面行为。仅使用专用测试图，注意系统剪贴板历史。不要发布真实桌面、个人目录或识别正文。
 
-- [ ] 重新登录后核实运行会话为 `1.1.0-alpha.7`（16）。记录 GNOME、Wayland、显示器实际位置和缩放。参考布局为左侧 4K 150% 主屏、右侧 1080p 100% 副屏。
-- [ ] 用测试窗口验证单击、空白处单击全屏、自由拖动、反向框选、跨屏和空洞，以及 F1 后按 `R` 或点击按钮重复上次选区。按 F3 后核对图片、剪贴板、下一次 F1 隐藏贴图及 `Alt+F3` 截图剪贴板展开/直贴/复制/清空。核对系统 Print。
+- [ ] 重新登录后核实运行会话为 `1.1.0-alpha.8`（17）。记录 GNOME、Wayland、显示器实际位置和缩放。参考布局为左侧 4K 150% 主屏、右侧 1080p 100% 副屏。
+- [ ] 用测试窗口验证单击、空白处单击全屏、自由拖动、反向框选、跨屏和空洞，以及 F1 后按 `R` 或点击按钮重复上次选区；试用「更多 → 滚动长截图」手动滚动拼接、完成复制/贴图与取消。按 F3 后核对图片、剪贴板、下一次 F1 隐藏贴图及 `Alt+F3` 截图剪贴板展开/直贴/复制/清空。核对系统 Print。
 - [ ] 对缩放且半透明的贴图测试二次标注（悬浮按钮、右键、E 键、取消、空确认、箭/文字/遮挡/马赛克应用），确认位置/缩放/透明度与剪贴板不变，返回后贴图仍可直接拖动和右键。
 - [ ] 在专用中英文样图上分别做选区 OCR 和贴图 OCR。缩小贴图、调透明度，核对识别文字。验证取消、重试和 Ctrl+Enter 复制。
 - [ ] 在标注与校对里输入 nihao，检查候选框、数字选词、空格、Esc、Enter 以及组词中 F3。记录输入法后端与主题。
@@ -58,6 +59,7 @@ SNAPIN_TEST_DARK=1 bash tests/session.sh
 SNAPIN_EDIT=1 SNAPIN_TEST_DARK=1 bash tests/session.sh
 SNAPIN_EDIT=1 bash tests/session.sh
 SNAPIN_REPEAT=1 bash tests/session.sh
+SNAPIN_SCROLL=1 bash tests/session.sh
 SNAPIN_OCR=1 bash tests/session.sh
 SNAPIN_OCR=1 SNAPIN_FCITX=1 SNAPIN_REVERSED=1 bash tests/session.sh
 bash tests/release-verify.sh

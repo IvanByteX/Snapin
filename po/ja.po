@@ -431,6 +431,24 @@ msgstr "履歴をクリア"
 msgid "Open the session screenshot clipboard"
 msgstr "現在のセッションのスクリーンショット履歴を開く"
 
+msgid "Scroll Capture"
+msgstr "スクロールキャプチャ"
+
+msgid "Scroll Capture · %1 frames · %2 px"
+msgstr "スクロールキャプチャ · %1 フレーム · %2 px"
+
+msgid "Scroll down slowly, then finish"
+msgstr "ゆっくり下へスクロールして完了してください"
+
+msgid "Could not match scroll. Scroll more slowly."
+msgstr "重なりを検出できませんでした。ゆっくりスクロールしてください。"
+
+msgid "Repeated rows detected. Scroll past them and try again."
+msgstr "繰り返し行が検出されました。通過してから再試行してください。"
+
+msgid "Height limit reached. Copy or pin the result."
+msgstr "最大高さに達しました。コピーまたはピン留めしてください。"
+
 msgid "Version"
 msgstr "バージョン"
 

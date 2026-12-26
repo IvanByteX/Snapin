@@ -431,6 +431,24 @@ msgstr "Очистить буфер снимков"
 msgid "Open the session screenshot clipboard"
 msgstr "Открыть буфер снимков текущей сессии"
 
+msgid "Scroll Capture"
+msgstr "Длинный снимок"
+
+msgid "Scroll Capture · %1 frames · %2 px"
+msgstr "Длинный снимок · %1 кадр. · %2 пикс."
+
+msgid "Scroll down slowly, then finish"
+msgstr "Медленно прокручивайте вниз, затем завершите"
+
+msgid "Could not match scroll. Scroll more slowly."
+msgstr "Совпадение не найдено. Прокручивайте медленнее."
+
+msgid "Repeated rows detected. Scroll past them and try again."
+msgstr "Обнаружены повторяющиеся строки. Прокрутите дальше и повторите."
+
+msgid "Height limit reached. Copy or pin the result."
+msgstr "Достигнута максимальная высота. Скопируйте или закрепите."
+
 msgid "Version"
 msgstr "Версия"
 

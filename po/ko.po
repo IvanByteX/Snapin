@@ -431,6 +431,24 @@ msgstr "스크린샷 클립보드 비우기"
 msgid "Open the session screenshot clipboard"
 msgstr "현재 세션의 스크린샷 클립보드 열기"
 
+msgid "Scroll Capture"
+msgstr "스크롤 캡처"
+
+msgid "Scroll Capture · %1 frames · %2 px"
+msgstr "스크롤 캡처 · %1 프레임 · %2 px"
+
+msgid "Scroll down slowly, then finish"
+msgstr "천천히 아래로 스크롤한 뒤 완료하세요"
+
+msgid "Could not match scroll. Scroll more slowly."
+msgstr "겹치는 영역을 찾지 못했습니다. 더 천천히 스크롤하세요."
+
+msgid "Repeated rows detected. Scroll past them and try again."
+msgstr "반복된 행이 감지되었습니다. 지나친 뒤 다시 시도하세요."
+
+msgid "Height limit reached. Copy or pin the result."
+msgstr "최대 높이에 도달했습니다. 복사하거나 고정하세요."
+
 msgid "Version"
 msgstr "버전"
 
