@@ -175,19 +175,35 @@ export async function probe(ext){
         const copied = decodePngBytes(await readClipboardBytes('image/png'));
         assert(copied.width === 690 && copied.height === 420, 'copied repeated rect matches expected pixels');
 
-        // Monitor layout change and disable both clear the in-memory selection.
+        // Screenshot clipboard: Alt+F3 opens menu with submenu expanded, records exports, supports pin & clears on disable.
+        assert(ext.clips.count === 2 && ext.clips.items[0].thumbnail, 'exports recorded in screenshot clipboard');
+        keyCombo(Clutter.KEY_Alt_L, Clutter.KEY_F3);
+        await until(() => ext.indicator.menu.isOpen && ext.indicator.history.menu.isOpen, 'Alt+F3 opens screenshot clipboard');
+        await delay(60);
+        const clipRows = ext.indicator.history.menu._getMenuItems();
+        assert(clipRows.length >= 3, 'clipboard submenu renders entries and clear item');
+        const pinBtn = clipRows[0].get_children().find(c => c.name === 'snapin-pin');
+        assert(pinBtn?.mapped, 'clipboard row pin button');
+        const [px, py] = pinBtn.get_transformed_position();
+        await click(px + pinBtn.width / 2, py + pinBtn.height / 2);
+        await until(() => ext.pins.count === 1 && !ext.indicator.menu.isOpen, 'pin from screenshot clipboard');
+        ext.pins.closeAllPins();
+
+        // Monitor layout change clears lastSelection; disable clears both lastSelection and screenshot clipboard.
         Main.layoutManager.emit('monitors-changed');
         await start();
         assert(!repeatBar(), 'monitors-changed clears saved selection');
         await drag(200, 160, 500, 360);
         await close(Clutter.KEY_Return);
         ext.disable();
+        assert(ext.clips.count === 0, 'disable clears screenshot clipboard');
         ext.enable();
         await start();
         assert(!repeatBar(), 'disable clears saved selection');
         await close(Clutter.KEY_Escape);
 
         await checkPreferences();
+        console.log('SNAPIN_CLIPBOARD_OK');
         console.log('SNAPIN_REPEAT_OK');
         console.log('SNAPIN_PASS');
         return;

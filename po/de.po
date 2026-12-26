@@ -407,6 +407,30 @@ msgstr "Rückgängig"
 msgid "Use %1"
 msgstr "%1 verwenden"
 
+msgid "Clean Paragraphs"
+msgstr "Absätze bereinigen"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Undo Format"
+msgstr "Format rückgängig"
+
+msgid "Screenshot Clipboard"
+msgstr "Screenshot-Zwischenablage"
+
+msgid "Screenshot Clipboard (%1)"
+msgstr "Screenshot-Zwischenablage (%1)"
+
+msgid "No screenshots yet"
+msgstr "Noch keine Bildschirmfotos"
+
+msgid "Clear Screenshot Clipboard"
+msgstr "Zwischenablage leeren"
+
+msgid "Open the session screenshot clipboard"
+msgstr "Screenshot-Zwischenablage der Sitzung öffnen"
+
 msgid "Version"
 msgstr "Version"
 

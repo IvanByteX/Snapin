@@ -6,6 +6,7 @@ import Pango from 'gi://Pango';
 import type {Translator} from '../i18n/index.js';
 import {showCandidates} from '../platform/candidates.js';
 import {fallbackLanguage, languageLabel, placeResult, resultMonitor, type OcrLanguage, type OcrResult} from '../ocr/model.js';
+import {formatMarkdown, formatParagraphs} from '../ocr/format.js';
 
 interface Actions {
     language: OcrLanguage;
@@ -63,6 +64,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     let language = actions.language;
     let alternative: OcrLanguage | undefined;
     let original = '';
+    let undoStack: string[] = [];
     let pending: (() => void) | undefined;
     let disposed = false;
     const button = (label: string, action: () => void) => {
@@ -76,6 +78,46 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
             if (!input.has_preedit()) action();
         });
         return b;
+    };
+    const tools = row();
+    tools.name = 'snapin-ocr-tools';
+    tools.add_style_class_name('snapin-ocr-tools');
+    const applyFormat = (transform: (text: string) => string) => {
+        if (job || pending || input.has_preedit()) return;
+        const current = entry.get_text();
+        if (!current.trim()) return;
+        const next = transform(current);
+        if (next === current) return;
+        undoStack.push(current);
+        entry.set_text(next);
+        input.set_cursor_position(0);
+        input.set_selection_bound(0);
+        updateTools();
+        updateCopy();
+        layout();
+        input.grab_key_focus();
+    };
+    const undoFormat = () => {
+        if (job || pending || input.has_preedit() || !undoStack.length) return;
+        const prev = undoStack.pop()!;
+        entry.set_text(prev);
+        input.set_cursor_position(0);
+        input.set_selection_bound(0);
+        updateTools();
+        updateCopy();
+        layout();
+        input.grab_key_focus();
+    };
+    const cleanBtn = button(tr('Clean Paragraphs'), () => applyFormat(formatParagraphs));
+    const mdBtn = button(tr('Markdown'), () => applyFormat(formatMarkdown));
+    const undoBtn = button(tr('Undo Format'), undoFormat);
+    for (const b of [cleanBtn, mdBtn, undoBtn]) {
+        b.add_style_class_name('snapin-ocr-tool');
+        tools.add_child(b);
+    }
+    const updateTools = () => {
+        undoBtn.reactive = undoStack.length > 0;
+        undoBtn.opacity = undoBtn.reactive ? 255 : 110;
     };
     const back = button(tr('Back'), () => request(actions.close));
     const retry = button(tr('Retry'), () => request(run));
@@ -100,17 +142,19 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         pending = undefined;
         discard.hide();
         keep.hide();
+        tools.visible = !!entry.get_text();
         retry.visible = !alternative;
         fallback.visible = !!alternative;
         copy.show();
         hint.show();
+        updateTools();
         input.grab_key_focus();
         layout();
     }
     header.add_child(title);
     header.add_child(back);
     for (const b of [hint, fallback, retry, copy, keep, discard]) footer.add_child(b);
-    for (const child of [header, info, scroll, footer]) panel.add_child(child);
+    for (const child of [header, info, tools, scroll, footer]) panel.add_child(child);
     root.add_child(panel);
     const hasCandidates = showCandidates(root, entry, monitors);
     panel.connect('destroy', () => {
@@ -139,6 +183,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         if (input.has_preedit()) return;
         if (entry.get_text() !== original) {
             pending = action;
+            tools.hide();
             fallback.hide();
             retry.hide();
             copy.hide();
@@ -161,11 +206,13 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     function run() {
         if (job || disposed) return;
         pending = undefined;
+        undoStack = [];
         entry.reactive = input.reactive = true;
         alternative = undefined;
         const current = (job = new Gio.Cancellable());
         root.grab_key_focus();
         info.text = tr('Recognizing locally…');
+        tools.hide();
         scroll.hide();
         footer.hide();
         fallback.hide();
@@ -196,9 +243,10 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
                     }
                 }
                 const hasText = !!entry.get_text();
-                scroll.visible = copy.visible = hint.visible = hasText;
+                tools.visible = scroll.visible = copy.visible = hint.visible = hasText;
                 retry.visible = !fallback.visible;
                 footer.show();
+                updateTools();
                 updateCopy();
                 layout();
                 if (hasText) input.grab_key_focus();
@@ -240,7 +288,14 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         ) {
             request(actions.pin);
         } else if (enter && e.get_state() & Clutter.ModifierType.CONTROL_MASK) commit();
-        else return Clutter.EVENT_PROPAGATE;
+        else if (
+            (k === Clutter.KEY_z || k === Clutter.KEY_Z) &&
+            (e.get_state() & Clutter.ModifierType.CONTROL_MASK) &&
+            !(e.get_state() & Clutter.ModifierType.SHIFT_MASK) &&
+            undoStack.length > 0
+        ) {
+            undoFormat();
+        } else return Clutter.EVENT_PROPAGATE;
         return Clutter.EVENT_STOP;
     }
     input.connect('key-press-event', (_, e) => key(e));

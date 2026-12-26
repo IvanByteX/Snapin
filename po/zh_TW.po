@@ -407,6 +407,30 @@ msgstr "復原"
 msgid "Use %1"
 msgstr "使用 %1"
 
+msgid "Clean Paragraphs"
+msgstr "整理段落"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Undo Format"
+msgstr "復原整理"
+
+msgid "Screenshot Clipboard"
+msgstr "截圖剪貼簿"
+
+msgid "Screenshot Clipboard (%1)"
+msgstr "截圖剪貼簿 (%1)"
+
+msgid "No screenshots yet"
+msgstr "尚無截圖記錄"
+
+msgid "Clear Screenshot Clipboard"
+msgstr "清除截圖剪貼簿"
+
+msgid "Open the session screenshot clipboard"
+msgstr "開啟本次工作階段的截圖剪貼簿"
+
 msgid "Version"
 msgstr "版本"
 

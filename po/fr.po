@@ -407,6 +407,30 @@ msgstr "Annuler"
 msgid "Use %1"
 msgstr "Utiliser %1"
 
+msgid "Clean Paragraphs"
+msgstr "Nettoyer les paragraphes"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Undo Format"
+msgstr "Annuler le formatage"
+
+msgid "Screenshot Clipboard"
+msgstr "Presse-papiers de captures"
+
+msgid "Screenshot Clipboard (%1)"
+msgstr "Presse-papiers de captures (%1)"
+
+msgid "No screenshots yet"
+msgstr "Aucune capture pour le moment"
+
+msgid "Clear Screenshot Clipboard"
+msgstr "Vider le presse-papiers"
+
+msgid "Open the session screenshot clipboard"
+msgstr "Ouvrir le presse-papiers de captures de la session"
+
 msgid "Version"
 msgstr "Version"
 

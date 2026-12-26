@@ -407,6 +407,30 @@ msgstr "실행 취소"
 msgid "Use %1"
 msgstr "%1 사용"
 
+msgid "Clean Paragraphs"
+msgstr "문단 정리"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Undo Format"
+msgstr "정리 취소"
+
+msgid "Screenshot Clipboard"
+msgstr "스크린샷 클립보드"
+
+msgid "Screenshot Clipboard (%1)"
+msgstr "스크린샷 클립보드 (%1)"
+
+msgid "No screenshots yet"
+msgstr "저장된 스크린샷 없음"
+
+msgid "Clear Screenshot Clipboard"
+msgstr "스크린샷 클립보드 비우기"
+
+msgid "Open the session screenshot clipboard"
+msgstr "현재 세션의 스크린샷 클립보드 열기"
+
 msgid "Version"
 msgstr "버전"
 

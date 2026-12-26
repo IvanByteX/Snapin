@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {crop,mapAxis,validFrame} from '../build/capture/geometry.js';
 import {adjust,anchor,handles,hit,hoverTarget,resolveLastSelection,windowAt} from '../build/selection/model.js';
+import {ClipHistory,thumbSize} from '../build/clipboard/model.js';
 import {INTERFACE_LANGUAGES,translator} from '../build/i18n/index.js';
 import {
     PIN_LIMITS,
@@ -419,4 +420,23 @@ test('repeat last selection requires matching monitor layout and visible bounds'
     assert.equal(resolveLastSelection(saved, {bounds: rect(0, 0, 1920, 1080), monitors: [rect(0, 0, 1920, 1080)]}), null);
     assert.equal(resolveLastSelection({...saved, rect: rect(100, 1150, 300, 100)}, frame), null);
     assert.equal(resolveLastSelection({...saved, rect: rect(4400, 100, 200, 100)}, frame), null);
+});
+
+test('screenshot clipboard enforces count and byte budgets and removes/clears cleanly', () => {
+    const h = new ClipHistory({maxItems: 3, maxItemBytes: 1000, maxTotalBytes: 1500});
+    assert.equal(h.add({id: 1, width: 0, height: 100, size: 100, timestampMs: 1}), false);
+    assert.equal(h.add({id: 2, width: 100, height: 100, size: 1200, timestampMs: 2}), false);
+    assert.equal(h.add({id: 3, width: 100, height: 100, size: 600, timestampMs: 3}), true);
+    assert.equal(h.add({id: 4, width: 200, height: 100, size: 600, timestampMs: 4}), true);
+    assert.equal(h.add({id: 5, width: 300, height: 100, size: 600, timestampMs: 5}), true);
+    // Total bytes cap (1500) evicts oldest id=3.
+    assert.deepEqual(h.items.map(i => i.id), [5, 4]);
+    assert.equal(h.totalBytes, 1200);
+    assert.equal(h.remove(4), true);
+    assert.equal(h.count, 1);
+    h.clear();
+    assert.equal(h.count, 0);
+    assert.equal(h.totalBytes, 0);
+    assert.deepEqual(thumbSize(1920, 1080, 56, 36), {width: 56, height: 32});
+    assert.equal(DEFAULT_SHORTCUTS['shortcut-clipboard'], '<Alt>F3');
 });

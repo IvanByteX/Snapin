@@ -2,6 +2,12 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.1.0-alpha.7] - Development branch
+
+- Add explicit **Clean Paragraphs**, **Markdown** and **Undo Format** (`Ctrl+Z`) actions to the offline OCR review panel, fixing Chinese/English line wraps while preserving code indentation, Markdown tables, numbers and plain-text URLs without auto-execution or link opening.
+- Add an in-memory **Screenshot Clipboard** (capped at 8 items / 24 MiB) recording Snapin's own exports with thumbnails, one-click copy, direct pin, single-item delete and clear, cleared automatically on lock screen or extension disable without background clipboard monitoring.
+- Add configurable `Alt+F3` shortcut (`shortcut-clipboard`) to open the top-bar Screenshot Clipboard directly.
+
 ## [1.1.0-alpha.6] - Development branch
 
 - Preview and single-click the full hovered display when the pointer is over empty desktop after F1 (dragging still selects a custom area).

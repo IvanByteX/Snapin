@@ -407,6 +407,30 @@ msgstr "Отменить"
 msgid "Use %1"
 msgstr "Использовать %1"
 
+msgid "Clean Paragraphs"
+msgstr "Выровнять абзацы"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Undo Format"
+msgstr "Отменить формат"
+
+msgid "Screenshot Clipboard"
+msgstr "Буфер снимков"
+
+msgid "Screenshot Clipboard (%1)"
+msgstr "Буфер снимков (%1)"
+
+msgid "No screenshots yet"
+msgstr "Снимков пока нет"
+
+msgid "Clear Screenshot Clipboard"
+msgstr "Очистить буфер снимков"
+
+msgid "Open the session screenshot clipboard"
+msgstr "Открыть буфер снимков текущей сессии"
+
 msgid "Version"
 msgstr "Версия"
 

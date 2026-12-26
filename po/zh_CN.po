@@ -374,6 +374,30 @@ msgstr "重复上次选区"
 msgid "Use %1"
 msgstr "使用 %1"
 
+msgid "Clean Paragraphs"
+msgstr "整理段落"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Undo Format"
+msgstr "撤销整理"
+
+msgid "Screenshot Clipboard"
+msgstr "截图剪贴板"
+
+msgid "Screenshot Clipboard (%1)"
+msgstr "截图剪贴板 (%1)"
+
+msgid "No screenshots yet"
+msgstr "暂无截图记录"
+
+msgid "Clear Screenshot Clipboard"
+msgstr "清空截图剪贴板"
+
+msgid "Open the session screenshot clipboard"
+msgstr "打开本次会话的截图剪贴板"
+
 msgid "Traditional Chinese"
 msgstr "繁体中文"
 

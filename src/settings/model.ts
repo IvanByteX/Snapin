@@ -5,6 +5,7 @@ export const SNAPIN_SETTING_KEYS = [
     'shortcut-pin',
     'shortcut-toggle-pins',
     'shortcut-restore-clickthrough',
+    'shortcut-clipboard',
     'show-magnifier',
     'default-stroke-width',
     'default-font-size',
@@ -18,13 +19,15 @@ export type ShortcutSettingKey =
     | 'shortcut-capture'
     | 'shortcut-pin'
     | 'shortcut-toggle-pins'
-    | 'shortcut-restore-clickthrough';
+    | 'shortcut-restore-clickthrough'
+    | 'shortcut-clipboard';
 
 export const DEFAULT_SHORTCUTS: Record<ShortcutSettingKey, string> = {
     'shortcut-capture': 'F1',
     'shortcut-pin': 'F3',
     'shortcut-toggle-pins': '<Shift>F3',
     'shortcut-restore-clickthrough': '<Control><Shift>F3',
+    'shortcut-clipboard': '<Alt>F3',
 };
 
 const MODIFIER_RE = /^(?:<(?:Control|Shift|Alt|Super|Primary|Mod1|Mod4)>)*([A-Za-z0-9_]+)$/;

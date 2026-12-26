@@ -14,7 +14,7 @@ For an existing pin, use the hover strip, choose **Extract Text** in the context
 
 Open **Preferences → Capture → Offline Text Recognition** to check Tesseract and refresh the list of installed languages. Recognition supports Simplified/Traditional Chinese, English, Japanese, Korean, German, French, Spanish, Russian, Italian, Portuguese and their `+ English` combinations independently of the interface language. The choice applies to the next capture or pin extraction. If the chosen pack is missing but another installed pack is available, you can use it for the current review without changing the saved preference.
 
-Press **O** or click **Extract Text** after selecting an area. Review the editable text, then click **Copy Text** or press Ctrl+Enter to copy everything. Esc returns to the image. F3 pins the image. When you have edits, choose whether to keep editing or discard them.
+Press **O** or click **Extract Text** after selecting an area. Above the editable review box, use **Clean Paragraphs**, **Markdown** and **Undo Format** (`Ctrl+Z`) to reflow Chinese/English wraps, preserve code indentation and numbers, or turn aligned columns into Markdown tables—links stay plain text with no auto-execution or opening. Click **Copy Text** or press Ctrl+Enter to copy everything. Esc returns to the image. F3 pins the image. When you have edits, choose whether to keep editing or discard them.
 
 On Ubuntu, install Tesseract 5 and its language data. Ensure the desktop session can find the executable. Check that `tesseract --list-langs` includes `chi_sim` and `eng`.
 
@@ -48,9 +48,11 @@ Snapin displays the Fcitx 5 Classic UI XWayland candidate list beside the inline
 
 If your input method cannot display candidates in GNOME Shell, press Ctrl+E while typing to use the optional GTK4 editor. This temporarily hides the capture overlay and restores the selection on return.
 
-## Top bar
+## Top bar and screenshot clipboard
 
-Click the Snapin viewfinder at the top right to capture, pin from the clipboard, show or hide pins, restore click-through pins or open preferences. The number counts click-through pins. If the icon is missing on first install, save your work and sign out and back in.
+Click the Snapin viewfinder at the top right to capture, pin from the clipboard, open the **Screenshot Clipboard**, show or hide pins, restore click-through pins or open preferences. The number counts click-through pins. If the icon is missing on first install, save your work and sign out and back in.
+
+The **Screenshot Clipboard** keeps up to 8 recent screenshots (24 MiB max) exported by Snapin during the current session strictly in memory—no background system-clipboard monitoring and no disk storage, cleared on screen lock or disable. Press **Alt+F3** (configurable in **Preferences → Shortcuts**) to open the list directly, then copy, pin to screen, delete an item or clear all.
 
 ![Snapin menu](../testing/v1.0.4/panel-en.png)
 
@@ -64,6 +66,7 @@ Run `pnpm desktop` to show a test chart on each screen. Press F1, select the ora
 | Desktop | `F3` | Pin current clipboard image (configurable) |
 | Desktop | `Shift+F3` | Hide / restore all floating pins (configurable) |
 | Desktop | `Ctrl+Shift+F3` | Restore all click-through pins (configurable) |
+| Desktop | `Alt+F3` | Open session screenshot clipboard (configurable) |
 | Capture / Edit | `R` | Repeat last exported selection (before adding annotations) |
 | Capture / Edit | `Enter` / `Ctrl+C` | Copy flattened PNG to clipboard |
 | Capture / Edit | `Ctrl+S` | Save As PNG (cancel preserves edits) |

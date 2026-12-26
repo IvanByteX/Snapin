@@ -7,11 +7,29 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import type {Translator} from '../i18n/index.js';
 import {formatAcceleratorLabel, type ShortcutSettingKey} from '../settings/model.js';
 import type {PinManager} from '../pin/manager.js';
+import {iconButton} from './controls.js';
+
+export interface PanelClipItem {
+    id: number;
+    width: number;
+    height: number;
+    time: string;
+    thumbnail: St.ImageContent | null;
+}
+
+export interface PanelClipboard {
+    readonly items: readonly PanelClipItem[];
+    copy(id: number): void;
+    pin(id: number): void;
+    remove(id: number): void;
+    clear(): void;
+}
 
 export function createPanel(
     dir: Gio.File,
     translate: () => Translator,
     pins: PinManager,
+    clips: PanelClipboard,
     shortcut: (key: ShortcutSettingKey) => string,
     capture: () => void,
     preferences: () => void,
@@ -47,18 +65,108 @@ export function createPanel(
             },
         };
     }
-    menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem("Snapin"));
+    menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem('Snapin'));
     const shot = item(capture, 'shortcut-capture');
     const pin = item(() => void pins.pinFromClipboard(), 'shortcut-pin');
+    const history = new PopupMenu.PopupSubMenuMenuItem('');
+    const historyHint = new St.Label({
+        style_class: 'snapin-shortcut',
+        y_align: Clutter.ActorAlign.CENTER,
+    });
+    history.insert_child_at_index(historyHint, Math.max(0, history.get_n_children() - 1));
+    menu.addMenuItem(history);
     const toggle = item(() => pins.toggleAll(), 'shortcut-toggle-pins');
     const restore = item(() => pins.restoreAllClickThrough(), 'shortcut-restore-clickthrough');
     menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
     const prefs = item(preferences);
 
+    function refreshHistory(tr: Translator) {
+        const list = clips.items;
+        history.label.text = list.length
+            ? tr('Screenshot Clipboard (%1)').replace('%1', String(list.length))
+            : tr('Screenshot Clipboard');
+        historyHint.text = formatAcceleratorLabel(shortcut('shortcut-clipboard'));
+        history.menu.removeAll();
+        if (!list.length) {
+            const empty = new PopupMenu.PopupMenuItem(tr('No screenshots yet'), {reactive: false});
+            empty.setSensitive(false);
+            history.menu.addMenuItem(empty);
+            return;
+        }
+        for (const entry of list) {
+            const row = new PopupMenu.PopupBaseMenuItem({style_class: 'snapin-clip-row', activate: false, can_focus: false});
+            const mainBtn = new St.Button({
+                name: 'snapin-clip-copy',
+                style_class: 'snapin-clip-main',
+                x_expand: true,
+                reactive: true,
+                track_hover: true,
+                can_focus: true,
+                accessible_name: `${tr('Copy')} ${entry.width} × ${entry.height}`,
+            });
+            const mainBox = new St.BoxLayout({style_class: 'snapin-clip-row'});
+            const thumb = new St.Widget({
+                style_class: 'snapin-clip-thumb',
+                width: 56,
+                height: 36,
+                ...(entry.thumbnail ? {content: entry.thumbnail} : {}),
+                content_gravity: Clutter.ContentGravity.RESIZE_ASPECT,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            const meta = new St.Label({
+                text: `${entry.width} × ${entry.height}  ·  ${entry.time}`,
+                style_class: 'snapin-clip-meta',
+                x_expand: true,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            mainBox.add_child(thumb);
+            mainBox.add_child(meta);
+            mainBtn.set_child(mainBox);
+            mainBtn.connect('clicked', () => {
+                menu.close(0);
+                clips.copy(entry.id);
+            });
+            const copyBtn = iconButton('copy', tr('Copy'));
+            copyBtn.can_focus = true;
+            copyBtn.add_style_class_name('snapin-clip-action');
+            copyBtn.connect('clicked', () => {
+                menu.close(0);
+                clips.copy(entry.id);
+            });
+            const pinBtn = iconButton('pin', tr('Pin to Screen'));
+            pinBtn.can_focus = true;
+            pinBtn.add_style_class_name('snapin-clip-action');
+            pinBtn.connect('clicked', () => {
+                menu.close(0);
+                clips.pin(entry.id);
+            });
+            const delBtn = iconButton('close', tr('Delete'));
+            delBtn.can_focus = true;
+            delBtn.add_style_class_name('snapin-clip-action');
+            delBtn.connect('clicked', () => {
+                clips.remove(entry.id);
+                refresh();
+            });
+            row.add_child(mainBtn);
+            row.add_child(copyBtn);
+            row.add_child(pinBtn);
+            row.add_child(delBtn);
+            history.menu.addMenuItem(row);
+        }
+        history.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        const clear = new PopupMenu.PopupMenuItem(tr('Clear Screenshot Clipboard'));
+        clear.connect('activate', () => {
+            clips.clear();
+            refresh();
+        });
+        history.menu.addMenuItem(clear);
+    }
+
     function refresh() {
         const tr = translate();
         shot.update(tr('Capture'));
         pin.update(tr('Pin to Screen'));
+        refreshHistory(tr);
         toggle.update(pins.anyShown ? tr('Hide All Pins') : tr('Show All Pins'));
         toggle.row.setSensitive(pins.count > 0);
         restore.update(tr('Restore Click-Through Pins'));
@@ -67,8 +175,17 @@ export function createPanel(
         badge.visible = pins.clickThroughCount > 0;
         badge.text = String(pins.clickThroughCount);
     }
+    function toggleClipboard() {
+        if (menu.isOpen && history.menu.isOpen) {
+            menu.close(0);
+            return;
+        }
+        refresh();
+        menu.open(0);
+        history.menu.open(0);
+    }
     menu.connect('open-state-changed', (_, open) => { if (open) refresh(); });
     Main.panel.addToStatusArea('snapin', button, 0, 'right');
     refresh();
-    return {button, menu, shot, pin, toggle, restore, prefs, refresh, destroy: () => button.destroy()};
+    return {button, menu, shot, pin, history, toggle, restore, prefs, refresh, toggleClipboard, destroy: () => button.destroy()};
 }

@@ -95,6 +95,11 @@ export default class SnapinPreferences extends ExtensionPreferences {
                 tr('Restore Click-Through Pins'),
                 tr('Disable click-through on all floating pins'),
             ],
+            [
+                'shortcut-clipboard',
+                tr('Screenshot Clipboard'),
+                tr('Open the session screenshot clipboard'),
+            ],
         ];
 
         for (const [key, title, subtitle] of shortcutRows) {

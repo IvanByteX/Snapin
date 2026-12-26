@@ -11,6 +11,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {type Rect, type Frame, validFrame} from '../capture/geometry.js';
 import {type RenderJobSpec, formatHexColor, frameWorkerPayload} from '../annotation/model.js';
+import {thumbSize} from '../clipboard/model.js';
 import {type BudgetResult, type MonitorInfo, checkInputSize} from '../pin/model.js';
 
 const CLIPBOARD_IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/jpg'] as const;
@@ -367,6 +368,55 @@ export function decodeImage(
                 loader.close();
             } catch {
                 // Ignore loader close errors during failure cleanup.
+            }
+        }
+    }
+}
+
+export function decodeThumbnail(bytes: GLib.Bytes, maxW = 56, maxH = 36): St.ImageContent | null {
+    const data = bytes.get_data();
+    if (!data || data.length === 0) return null;
+    let loader: GdkPixbuf.PixbufLoader;
+    try {
+        loader = GdkPixbuf.PixbufLoader.new_with_mime_type('image/png');
+    } catch {
+        return null;
+    }
+    const sigId = loader.connect('size-prepared', (_, width: number, height: number) => {
+        const sized = thumbSize(width, height, maxW, maxH);
+        loader.set_size(sized.width, sized.height);
+    });
+    let closed = false;
+    try {
+        for (let offset = 0; offset < data.length; offset += DECODE_CHUNK_BYTES) {
+            loader.write(data.subarray(offset, Math.min(offset + DECODE_CHUNK_BYTES, data.length)));
+        }
+        loader.close();
+        closed = true;
+        const pixbuf = loader.get_pixbuf();
+        if (!pixbuf) return null;
+        const rgba = pixbuf.get_has_alpha() ? pixbuf : pixbuf.add_alpha(false, 0, 0, 0);
+        if (!rgba) return null;
+        const coglContext = global.stage.context.get_backend().get_cogl_context();
+        const content = St.ImageContent.new_with_preferred_size(rgba.width, rgba.height) as St.ImageContent;
+        const ok = content.set_bytes(
+            coglContext,
+            rgba.read_pixel_bytes(),
+            Cogl.PixelFormat.RGBA_8888,
+            rgba.width,
+            rgba.height,
+            rgba.rowstride,
+        );
+        return ok ? content : null;
+    } catch {
+        return null;
+    } finally {
+        loader.disconnect(sigId);
+        if (!closed) {
+            try {
+                loader.close();
+            } catch {
+                // Ignore loader close errors during cleanup.
             }
         }
     }

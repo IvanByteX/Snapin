@@ -14,6 +14,7 @@ import {
     bind,
     copy,
     copyText,
+    decodeThumbnail,
     encode,
     freeze,
     geometry,
@@ -33,6 +34,7 @@ import {
 } from './platform/gnome50.js';
 import {translator} from './i18n/index.js';
 import {crop, selectionMonitor, type Frame, type Rect} from './capture/geometry.js';
+import {ClipHistory, formatClipTime, type ClipMeta} from './clipboard/model.js';
 import {resolveLastSelection, type SavedSelection} from './selection/model.js';
 import {select, type SelectionResult, type SelectionSession} from './selection/view.js';
 import {pinEditorRect} from './pin/model.js';
@@ -57,6 +59,11 @@ interface BoundShortcut {
     unbind: () => void;
 }
 
+interface ClipEntry extends ClipMeta {
+    bytes: GLib.Bytes;
+    thumbnail: St.ImageContent | null;
+}
+
 export default class Snapin extends Extension {
     private generation = 0;
     private state: 'idle' | 'capturing' | 'selecting' | 'dialog' | 'exporting' | 'pin-ocr' = 'idle';
@@ -67,6 +74,8 @@ export default class Snapin extends Extension {
     private pins?: PinManager;
     private session?: SelectionSession;
     private lastSelection: SavedSelection | null = null;
+    private clips = new ClipHistory<ClipEntry>();
+    private nextClipId = 1;
     private settings?: Gio.Settings;
     private bindings = new Map<ShortcutSettingKey, BoundShortcut>();
     private rollingBack = new Set<ShortcutSettingKey>();
@@ -81,6 +90,7 @@ export default class Snapin extends Extension {
         const settings = (this.settings = this.getSettings());
         const restored = lockStash;
         lockStash = [];
+        const clips = this.clips;
         const pins = this.pins = new PinManager(
             () => this.translate(),
             (bytes, box) => this.extractPin(bytes, box),
@@ -90,9 +100,37 @@ export default class Snapin extends Extension {
             restored,
         );
         this.indicator = createPanel(
-            this.dir, () => this.translate(), pins,
+            this.dir,
+            () => this.translate(),
+            pins,
+            {
+                get items() {
+                    return clips.items.map(item => ({
+                        id: item.id,
+                        width: item.width,
+                        height: item.height,
+                        time: formatClipTime(item.timestampMs),
+                        thumbnail: item.thumbnail,
+                    }));
+                },
+                copy: id => {
+                    const entry = this.clips.get(id);
+                    if (entry) copy(entry.bytes, 'image/png');
+                },
+                pin: id => {
+                    const entry = this.clips.get(id);
+                    if (entry) this.pins?.pinFromBytes(entry.bytes, 'image/png');
+                },
+                remove: id => {
+                    this.clips.remove(id);
+                },
+                clear: () => {
+                    this.clips.clear();
+                },
+            },
             key => this.bindings.get(key)?.accel ?? '',
-            () => void this.start(), () => this.openPreferences(),
+            () => void this.start(),
+            () => this.openPreferences(),
         );
 
         const handlers: Record<ShortcutSettingKey, () => void> = {
@@ -100,6 +138,7 @@ export default class Snapin extends Extension {
             'shortcut-pin': () => void this.pins?.pinFromClipboard(),
             'shortcut-toggle-pins': () => this.pins?.toggleAll(),
             'shortcut-restore-clickthrough': () => void this.pins?.restoreAllClickThrough(),
+            'shortcut-clipboard': () => this.indicator?.toggleClipboard(),
         };
 
         const cleanups: (() => void)[] = [];
@@ -118,7 +157,10 @@ export default class Snapin extends Extension {
             this.stop();
         });
         const mode = Main.sessionMode.connect('updated', () => {
-            if (isSessionLocked()) this.lastSelection = null;
+            if (isSessionLocked()) {
+                this.lastSelection = null;
+                this.clips.clear();
+            }
             this.stop();
         });
         cleanups.push(
@@ -130,6 +172,7 @@ export default class Snapin extends Extension {
 
     disable() {
         this.lastSelection = null;
+        this.clips.clear();
         this.stop();
         const preserveForLock = isSessionLocked();
         lockStash = this.pins ? this.pins.dispose(preserveForLock) : [];
@@ -170,6 +213,23 @@ export default class Snapin extends Extension {
         prev?.unbind();
         this.bindings.set(key, {accel, unbind});
         return true;
+    }
+
+    private recordClip(bytes: GLib.Bytes, width: number, height: number) {
+        const size = bytes.get_size();
+        const entry: ClipEntry = {
+            id: this.nextClipId++,
+            width,
+            height,
+            size,
+            timestampMs: Date.now(),
+            bytes,
+            thumbnail: null,
+        };
+        if (this.clips.add(entry)) {
+            entry.thumbnail = decodeThumbnail(bytes);
+            this.indicator?.refresh();
+        }
     }
 
     private stop() {
@@ -363,6 +423,7 @@ export default class Snapin extends Extension {
                             }, pin.bytes, this.cancel);
                             if (id !== this.generation) return;
                             if (!pin.apply(png)) throw Error('Pin replacement rejected');
+                            this.recordClip(png, pin.width, pin.height);
                         }
                         this.stop();
                         return;
@@ -373,13 +434,17 @@ export default class Snapin extends Extension {
 
                     if (action === 'copy') {
                         copy(bytes);
+                        this.recordClip(bytes, region.pixels.width, region.pixels.height);
                         remember(rect);
                         this.stop();
                         return;
                     }
                     if (action === 'pin') {
                         this.stop();
-                        if (this.pins?.pinFromBytes(bytes, 'image/png')) remember(rect);
+                        if (this.pins?.pinFromBytes(bytes, 'image/png')) {
+                            this.recordClip(bytes, region.pixels.width, region.pixels.height);
+                            remember(rect);
+                        }
                         return;
                     }
                     if (action === 'save') {
@@ -406,6 +471,7 @@ export default class Snapin extends Extension {
                         );
                         if (id !== this.generation) return;
                         if (savedPath !== null) {
+                            this.recordClip(bytes, region.pixels.width, region.pixels.height);
                             remember(rect);
                             this.stop();
                         } else {

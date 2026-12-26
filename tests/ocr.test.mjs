@@ -10,6 +10,7 @@ import {
     placeResult,
     resultMonitor,
 } from '../build/ocr/model.js';
+import {formatMarkdown, formatParagraphs} from '../build/ocr/format.js';
 
 test('OCR requires exact language names and offers only installed options', () => {
     assert.deepEqual(languages('List of available languages (2):\neng\nchi_sim\n'), [
@@ -55,4 +56,37 @@ test('OCR panel follows the greatest visible overlap, flips above, and avoids th
     assert.deepEqual(placeResult(r, b, 510, 250), {x: 2645, y: 606});
     assert.deepEqual(placeResult({...r, x: 4400, y: 10, height: 80}, b, 510, 250), {x: 3960, y: 104});
     assert.deepEqual(placeResult(a, a, 510, 250), {x: 1025, y: 1180});
+});
+
+test('OCR paragraph cleanup fixes Chinese/English wraps and keeps code indentation, tables, numbers and URLs intact', () => {
+    const raw = [
+        '截 图 文 字 提 取 在 跨 行 时',
+        '会自动合并为完整段落，数字 3.14、1e-4 和 2026-12-27 保持不变。',
+        '',
+        'Offline recogni-',
+        'tion keeps https://example.com/a/b as plain text.',
+        '',
+        'function calc(x) {',
+        '  const y = x + 2;',
+        '  return y;',
+        '}',
+        '',
+        '项目      耗时 ms    通过率',
+        'F1 冻结   17.20     100%',
+        '1080p 贴图  18.08     100%',
+    ].join('\n');
+
+    const cleaned = formatParagraphs(raw);
+    assert.ok(cleaned.includes('截图文字提取在跨行时会自动合并为完整段落，数字 3.14、1e-4 和 2026-12-27 保持不变。'));
+    assert.ok(cleaned.includes('Offline recognition keeps https://example.com/a/b as plain text.'));
+    assert.ok(cleaned.includes('function calc(x) {\n  const y = x + 2;\n  return y;\n}'));
+    assert.ok(cleaned.includes('项目  耗时 ms  通过率\nF1 冻结  17.20  100%'));
+
+    const md = formatMarkdown(raw);
+    assert.ok(md.includes('```\nfunction calc(x) {\n  const y = x + 2;\n  return y;\n}\n```'));
+    assert.ok(md.includes('| 项目 | 耗时 ms | 通过率 |\n| --- | --- | --- |\n| F1 冻结 | 17.20 | 100% |\n| 1080p 贴图 | 18.08 | 100% |'));
+    // Plain text URLs are never auto-linked or executed.
+    assert.ok(md.includes('https://example.com/a/b') && !md.includes('[https://example.com/a/b]'));
+    // Repeated Markdown formatting stays idempotent.
+    assert.equal(formatMarkdown(md), md);
 });

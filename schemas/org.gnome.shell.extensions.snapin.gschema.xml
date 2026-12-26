@@ -59,6 +59,10 @@
       <default>'&lt;Control&gt;&lt;Shift&gt;F3'</default>
       <summary>Restore click-through pins shortcut</summary>
     </key>
+    <key name="shortcut-clipboard" type="s">
+      <default>'&lt;Alt&gt;F3'</default>
+      <summary>Open screenshot clipboard shortcut</summary>
+    </key>
     <key name="show-magnifier" type="b">
       <default>true</default>
       <summary>Show magnifier during capture</summary>

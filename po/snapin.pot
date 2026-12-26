@@ -44,6 +44,12 @@ msgstr ""
 msgid "Checking language packs…"
 msgstr ""
 
+msgid "Clean Paragraphs"
+msgstr ""
+
+msgid "Clear Screenshot Clipboard"
+msgstr ""
+
 msgid "Click Through"
 msgstr ""
 
@@ -224,6 +230,9 @@ msgstr ""
 msgid "Maintenance"
 msgstr ""
 
+msgid "Markdown"
+msgstr ""
+
 msgid "Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng."
 msgstr ""
 
@@ -239,10 +248,16 @@ msgstr ""
 msgid "No image on the clipboard"
 msgstr ""
 
+msgid "No screenshots yet"
+msgstr ""
+
 msgid "No text found. Try selecting a smaller area around the text."
 msgstr ""
 
 msgid "Offline Text Recognition"
+msgstr ""
+
+msgid "Open the session screenshot clipboard"
 msgstr ""
 
 msgid "PNG Image"
@@ -335,6 +350,12 @@ msgstr ""
 msgid "Save failed. Choose another location and try again."
 msgstr ""
 
+msgid "Screenshot Clipboard"
+msgstr ""
+
+msgid "Screenshot Clipboard (%1)"
+msgstr ""
+
 msgid "Select"
 msgstr ""
 
@@ -399,6 +420,9 @@ msgid "Traditional Chinese + English"
 msgstr ""
 
 msgid "Undo"
+msgstr ""
+
+msgid "Undo Format"
 msgstr ""
 
 msgid "Use %1"

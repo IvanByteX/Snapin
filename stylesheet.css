@@ -170,6 +170,8 @@
     background-color: #373e4d;
 }
 .snapin-ocr-button:hover { background-color: #465369; }
+.snapin-ocr-tools { spacing: 6px; }
+.snapin-ocr-tool { padding: 4px 10px; font-size: 12px; }
 .snapin-ocr-primary { background-color: #235edb; color: #fff; }
 .snapin-ocr-primary:hover { background-color: #3574ee; }
 .snapin-ocr-text:focus { box-shadow: none; }
@@ -194,3 +196,13 @@
 .snapin-pin-editor { background-color: #252b37; }
 .snapin-pin-editor.snapin-light { background-color: #edf1f7; }
 .snapin-repeat-bar { padding: 4px 6px; border-radius: 12px; }
+.snapin-clip-row { spacing: 8px; }
+.snapin-clip-main { padding: 2px 4px; border-radius: 6px; }
+.snapin-clip-main:hover, .snapin-clip-main:focus { background-color: rgba(148, 163, 184, 0.18); }
+.snapin-clip-thumb {
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 5px;
+    background-color: rgba(15, 23, 42, 0.22);
+}
+.snapin-clip-meta { font-size: 12px; margin-right: 4px; }
+.snapin-clip-action { min-width: 24px; min-height: 24px; padding: 2px 4px; border-radius: 6px; }

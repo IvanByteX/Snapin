@@ -407,6 +407,30 @@ msgstr "Deshacer"
 msgid "Use %1"
 msgstr "Usar %1"
 
+msgid "Clean Paragraphs"
+msgstr "Ordenar párrafos"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Undo Format"
+msgstr "Deshacer formato"
+
+msgid "Screenshot Clipboard"
+msgstr "Portapapeles de capturas"
+
+msgid "Screenshot Clipboard (%1)"
+msgstr "Portapapeles de capturas (%1)"
+
+msgid "No screenshots yet"
+msgstr "Aún no hay capturas"
+
+msgid "Clear Screenshot Clipboard"
+msgstr "Vaciar portapapeles"
+
+msgid "Open the session screenshot clipboard"
+msgstr "Abrir el portapapeles de capturas de la sesión"
+
 msgid "Version"
 msgstr "Versión"
 
