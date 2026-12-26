@@ -1,4 +1,4 @@
-import {clamp, type Rect} from '../capture/geometry.js';
+import {clamp, selectionMonitor, type Rect} from '../capture/geometry.js';
 import type {Point} from '../selection/model.js';
 
 export type ToolKind =
@@ -474,23 +474,10 @@ export function placeToolbar(
     gap = 10,
     margin = 8,
 ): Point {
-    const center = {x: selection.x + selection.width / 2, y: selection.y + selection.height / 2};
-    const monitor =
-        monitors.find(
-            m => center.x >= m.x && center.x < m.x + m.width && center.y >= m.y && center.y < m.y + m.height,
-        ) ??
-        monitors.find(
-            m =>
-                selection.x < m.x + m.width &&
-                selection.x + selection.width > m.x &&
-                selection.y < m.y + m.height &&
-                selection.y + selection.height > m.y,
-        ) ??
-        monitors[0];
-
+    const monitor = selectionMonitor(selection, monitors);
     const minX = monitor.x + margin;
     const maxX = Math.max(minX, monitor.x + monitor.width - toolbar.width - margin);
-    const desiredX = selection.x + selection.width - toolbar.width;
+    const desiredX = selection.x + (selection.width - toolbar.width) / 2;
     const x = Math.round(clamp(desiredX, minX, maxX));
 
     const minY = monitor.y + margin;

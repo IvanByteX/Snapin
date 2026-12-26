@@ -14,11 +14,17 @@ sudo apt install tesseract-ocr tesseract-ocr-chi-sim tesseract-ocr-eng
 
 OCR sees the flattened selection including annotations. Use solid redaction for sensitive text. Copying is explicit. Recognition assumes one block of text and may collapse whitespace or misread tables and code. Check results before use. Limits are 16 megapixels, 10 seconds and 1 MiB of returned text.
 
-![OCR on an isolated GNOME desktop](../testing/v1.1.0-alpha.1/ocr.png)
+![OCR on an isolated GNOME desktop](../testing/v1.1.0-alpha.2/ocr.png)
 
 ## Toolbar and inline text
 
-Select **More ▾** to reveal additional tools, colors, redo, delete, save and cancel. Select **Less ▴** to return to a single row.
+The toolbar follows the desktop color scheme. Hover for labels. Click **…** for additional tools, redo, delete, save and cancel. Press Esc or click outside to collapse the menu. Use Tab, arrow keys and Enter or Space to navigate and activate buttons.
+
+Choose a drawing or text tool to see its color, stroke or font controls. Use Select to change an existing annotation. Press Ctrl+Z to undo. Session styling leaves your saved defaults intact.
+
+![Annotation toolbar](../testing/v1.1.0-alpha.2/toolbar-dark.png)
+
+Hover over a pin to zoom, copy or close it. Click the percentage to restore 100% zoom. Recover click-through pins with Ctrl+Shift+F3 first.
 
 Choose **Text** and click in the selection to type or edit an existing label. In Select mode, double-click a label to edit it. Enter adds a line. Click outside the editor or press Ctrl+Enter to confirm. Esc cancels the current edit. F3 commits the text and pins the result.
 

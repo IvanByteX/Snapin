@@ -34,7 +34,9 @@ export GSETTINGS_BACKEND=keyfile
 export HOME="$LIFE_DIR" XDG_RUNTIME_DIR="$LIFE_DIR/run"
 export XDG_DATA_HOME="$HOME/data" XDG_CONFIG_HOME="$HOME/config"
 mkdir -m700 "$XDG_RUNTIME_DIR"
-dbus-run-session -- bash -eu <<'INNER'
+# Only local archives are used. Avoid spawning a GVfs metadata writer that
+# can still be flushing files while the temporary home is removed.
+GIO_USE_VFS=local dbus-run-session -- bash -eu <<'INNER'
 target="$XDG_DATA_HOME/gnome-shell/extensions/$SNAPIN_UUID"
 install_version() {
   gnome-extensions install --force "dist/v$1/$SNAPIN_UUID.shell-extension.zip"

@@ -1,0 +1,331 @@
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import St from 'gi://St';
+import {clamp, selectionMonitor, type Rect} from '../capture/geometry.js';
+import {placeToolbar, PALETTE, type ToolKind, type Annotation} from '../annotation/model.js';
+import type {Translator} from '../i18n/index.js';
+import {iconButton, toolIcon} from '../platform/controls.js';
+
+interface State {
+    rect: Rect;
+    tool: ToolKind;
+    selected?: Annotation;
+    color: string;
+    fontSize: number;
+    strokeWidth: number;
+    highlightWidth: number;
+    editing: boolean;
+    canUndo: boolean;
+    canRedo: boolean;
+}
+
+interface Actions {
+    invoke: (action: () => void) => void;
+    tool: (kind: ToolKind) => void;
+    color: (hex: string) => void;
+    size: (kind: ToolKind, size: number) => void;
+    undo: () => void;
+    redo: () => void;
+    remove: () => void;
+    extract: () => void;
+    pin: () => void;
+    copy: () => void;
+    save: () => void;
+    cancel: () => void;
+}
+
+export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator, actions: Actions) {
+    function surface(name: string, vertical = false) {
+        const box = new St.BoxLayout({
+            name,
+            vertical,
+            style_class: 'snapin-toolbar',
+            reactive: true,
+            visible: false,
+        });
+        root.add_child(box);
+        return box;
+    }
+    const bar = surface('snapin-toolbar');
+    const popup = surface('snapin-tools', true);
+    const styles = surface('snapin-properties');
+    const primary = new St.BoxLayout({style_class: 'snapin-toolbar-row'});
+    bar.add_child(primary);
+    const tooltip = new St.Label({style_class: 'snapin-caption', visible: false, reactive: false});
+    root.add_child(tooltip);
+    const tools = new Map<ToolKind, St.Button>();
+    const buttons: St.Button[] = [];
+    let state: State;
+    let hintId = 0;
+    let keyboard: St.Button | undefined;
+
+    function hideHint() {
+        if (hintId) GLib.Source.remove(hintId);
+        hintId = 0;
+        tooltip.hide();
+    }
+    root.connect('destroy', () => {
+        if (hintId) GLib.Source.remove(hintId);
+        hintId = 0;
+    });
+
+    function hint(button: St.Button) {
+        hideHint();
+        if (!button.mapped || !bar.visible) return;
+        tooltip.text = button.accessible_name ?? '';
+        const [x, y] = button.get_transformed_position();
+        const screen = selectionMonitor(state.rect, monitors);
+        const [, w] = tooltip.get_preferred_width(-1);
+        const [, h] = tooltip.get_preferred_height(w);
+        tooltip.set_position(
+            Math.round(clamp(x + (button.width - w) / 2, screen.x + 6, screen.x + screen.width - w - 6)),
+            Math.round(y - h - 10 >= screen.y ? y - h - 10 : y + button.height + 10),
+        );
+        tooltip.show();
+    }
+    function add(row: St.BoxLayout, button: St.Button, action: () => void) {
+        row.add_child(button);
+        buttons.push(button);
+        button.connect('notify::hover', () => {
+            hideHint();
+            if (!button.hover || !button.reactive) return;
+            hintId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => {
+                hintId = 0;
+                if (button.hover) hint(button);
+                return GLib.SOURCE_REMOVE;
+            });
+        });
+        button.connect('clicked', () => {
+            resetNavigation();
+            actions.invoke(() => {
+                if (row !== primary) popup.hide();
+                action();
+            });
+        });
+        return button;
+    }
+    function divider(row: St.BoxLayout) {
+        row.add_child(new St.Widget({style_class: 'snapin-toolbar-sep'}));
+    }
+    function addTool(row: St.BoxLayout, tool: ToolKind, name: string) {
+        const b = iconButton(tool, name, row === primary ? '' : name);
+        if (row !== primary) b.add_style_class_name('snapin-extra-tool');
+        tools.set(
+            tool,
+            add(row, b, () => actions.tool(tool)),
+        );
+    }
+    addTool(primary, 'select', tr('Select'));
+    addTool(primary, 'rect', tr('Rectangle'));
+    addTool(primary, 'arrow', tr('Arrow'));
+    addTool(primary, 'pen', tr('Pen'));
+    addTool(primary, 'text', tr('Text'));
+    const more = add(primary, iconButton('more', tr('More tools')), () => {
+        popup.visible = !popup.visible;
+        refresh(state);
+    });
+    divider(primary);
+    const undo = add(primary, iconButton('undo', tr('Undo') + '  Ctrl+Z'), actions.undo);
+    divider(primary);
+    add(primary, iconButton('ocr', tr('Extract Text') + '  O', tr('Extract Text')), actions.extract);
+    add(primary, iconButton('pin', tr('Pin to Screen') + '  F3', tr('Pin') + '  F3'), actions.pin);
+    const copy = add(primary, iconButton('copy', tr('Copy') + '  Enter', tr('Copy')), actions.copy);
+    copy.add_style_class_name('snapin-primary-btn');
+
+    const row = () => {
+        const box = new St.BoxLayout({style_class: 'snapin-toolbar-row'});
+        popup.add_child(box);
+        return box;
+    };
+    const first = row(),
+        second = row(),
+        last = row();
+    addTool(first, 'ellipse', tr('Ellipse'));
+    addTool(first, 'highlighter', tr('Highlighter'));
+    addTool(first, 'step', tr('Steps'));
+    addTool(second, 'redact', tr('Redact'));
+    addTool(second, 'mosaic', tr('Mosaic'));
+    addTool(second, 'picker', tr('Color Picker'));
+    const redo = add(last, iconButton('redo', tr('Redo') + '  Ctrl+Y'), actions.redo);
+    const remove = add(last, iconButton('delete', tr('Delete') + '  Del'), actions.remove);
+    divider(last);
+    add(last, iconButton('save', tr('Save As') + '  Ctrl+S', tr('Save As')), actions.save).x_expand = true;
+    add(last, iconButton('close', tr('Cancel') + '  Esc', tr('Cancel')), actions.cancel).x_expand = true;
+
+    const colors = PALETTE.map((hex) => {
+        const button = new St.Button({
+            style_class: 'snapin-swatch',
+            accessible_name: hex,
+            reactive: true,
+            track_hover: true,
+            can_focus: false,
+        });
+        const mark = toolIcon('check', 14);
+        const dot = new St.Bin({
+            style_class: 'snapin-color-dot',
+            style: 'background-color: ' + hex + '; color: ' + (hex === '#11161f' ? 'white' : '#101725') + ';',
+        });
+        dot.set_child(mark);
+        button.set_child(dot);
+        add(styles, button, () => actions.color(hex));
+        return {hex, button, mark};
+    });
+    const widths = new St.BoxLayout({style_class: 'snapin-toolbar-row'});
+    styles.add_child(widths);
+    divider(widths);
+    let kind: ToolKind;
+    let sizes: number[] = [];
+    const sizeButtons = Array.from({length: 5}, (_, i) => {
+        const b = new St.Button({
+            style_class: 'snapin-tool-btn snapin-size',
+            track_hover: true,
+            reactive: true,
+            can_focus: false,
+        });
+        return add(widths, b, () => actions.size(kind, sizes[i]));
+    });
+
+    function active(b: St.Button, on: boolean) {
+        if (on) b.add_style_class_name('snapin-tool-active');
+        else b.remove_style_class_name('snapin-tool-active');
+    }
+    function enable(b: St.Button, on: boolean) {
+        b.reactive = on;
+        b.opacity = on ? 255 : 95;
+    }
+    function updateStyles() {
+        const a = state.selected;
+        kind = a?.type ?? state.tool;
+        const hex = a && 'color' in a ? a.color : state.color;
+        for (const c of colors) {
+            c.mark.opacity = c.hex === hex ? 255 : 0;
+            active(c.button, c.hex === hex);
+        }
+        const text = kind === 'text';
+        const highlight = kind === 'highlighter';
+        widths.visible = text || highlight || ['arrow', 'rect', 'ellipse', 'pen'].includes(kind);
+        if (!widths.visible) return;
+        const value =
+            a && 'fontSize' in a
+                ? a.fontSize
+                : a && 'strokeWidth' in a
+                  ? a.strokeWidth
+                  : text
+                    ? state.fontSize
+                    : highlight
+                      ? state.highlightWidth
+                      : state.strokeWidth;
+        sizes = text ? [14, 18, 24, 32] : highlight ? [10, 15, 25, 40] : [1, 3, 5, 8];
+        if (!sizes.includes(value)) sizes.push(value);
+        sizeButtons.forEach((b, i) => {
+            const n = sizes[i];
+            b.visible = n !== undefined;
+            if (!b.visible) return;
+            const id = (text ? 'font' : 'line') + '-' + n;
+            if (b.name !== id) {
+                b.name = id;
+                if (text) b.set_child(new St.Label({text: String(n)}));
+                else
+                    b.set_child(
+                        new St.Widget({
+                            style_class: 'snapin-line-sample',
+                            width: 18,
+                            height: Math.min(10, highlight ? Math.round(n / 4) : n),
+                        }),
+                    );
+                b.accessible_name = (text ? tr('Font size') : tr('Line width')) + ' ' + n;
+            }
+            active(b, n === value);
+        });
+    }
+    function refresh(next: State) {
+        state = next;
+        if (!bar.visible) {
+            popup.hide();
+            styles.hide();
+            resetNavigation();
+            return;
+        }
+        for (const [k, b] of tools) active(b, state.tool === k);
+        active(more, popup.visible || !primary.contains(tools.get(state.tool)!));
+        more.accessible_name = popup.visible ? tr('Collapse tools') : tr('More tools');
+        enable(undo, state.canUndo);
+        enable(redo, state.canRedo);
+        enable(remove, !!state.selected);
+        const target = state.selected?.type ?? state.tool;
+        styles.visible = !popup.visible && !state.editing && !['select', 'picker', 'mosaic'].includes(target);
+        if (styles.visible) updateStyles();
+        const [, width] = bar.get_preferred_width(-1);
+        const [, height] = bar.get_preferred_height(width);
+        const p = placeToolbar(state.rect, {width, height}, monitors, 14);
+        bar.set_position(p.x, p.y);
+        if (!styles.visible && !popup.visible) return;
+        const box = popup.visible ? popup : styles;
+        const screen = selectionMonitor(state.rect, monitors);
+        const [, w] = box.get_preferred_width(-1);
+        const [, h] = box.get_preferred_height(w);
+        const top = p.y - h - 8,
+            bottom = p.y + height + 8;
+        const fitsBelow = bottom + h <= screen.y + screen.height - 8;
+        const fitsAbove = top >= screen.y + 8;
+        const y = fitsBelow && (p.y >= state.rect.y + state.rect.height || !fitsAbove) ? bottom : top;
+        box.set_position(
+            Math.round(clamp(p.x + (width - w) / 2, screen.x + 8, screen.x + screen.width - w - 8)),
+            Math.round(clamp(y, screen.y + 8, screen.y + screen.height - h - 8)),
+        );
+    }
+    function dismiss() {
+        resetNavigation();
+        if (!popup.visible) return false;
+        popup.hide();
+        refresh(state);
+        return true;
+    }
+    function resetNavigation() {
+        keyboard?.remove_style_class_name('snapin-key-focus');
+        keyboard = undefined;
+        hideHint();
+    }
+    function navigate(key: number, shift: boolean) {
+        if (!bar.visible) return false;
+        if (keyboard && [Clutter.KEY_Return, Clutter.KEY_KP_Enter, Clutter.KEY_space].includes(key)) {
+            if (keyboard.mapped && keyboard.reactive) keyboard.emit('clicked', 1);
+            else resetNavigation();
+            return true;
+        }
+        if (keyboard && key === Clutter.KEY_Escape) {
+            dismiss();
+            return true;
+        }
+        const tab = key === Clutter.KEY_Tab || key === Clutter.KEY_ISO_Left_Tab;
+        if (
+            !tab &&
+            !(keyboard && [Clutter.KEY_Left, Clutter.KEY_Right, Clutter.KEY_Up, Clutter.KEY_Down].includes(key))
+        ) {
+            resetNavigation();
+            return false;
+        }
+        const step = (tab ? shift : key === Clutter.KEY_Left || key === Clutter.KEY_Up) ? -1 : 1;
+        const list = buttons.filter((b) => b.mapped && b.reactive);
+        if (!list.length) return true;
+        const index = keyboard ? list.indexOf(keyboard) : step > 0 ? -1 : 0;
+        resetNavigation();
+        keyboard = list[(index + step + list.length) % list.length];
+        keyboard.add_style_class_name('snapin-key-focus');
+        hint(keyboard);
+        return true;
+    }
+    return {
+        bar,
+        refresh,
+        dismiss,
+        navigate,
+        contains: (a: Clutter.Actor) => [bar, popup, styles].some((b) => b.visible && (a === b || b.contains(a))),
+        hide: () => {
+            bar.hide();
+            styles.hide();
+            popup.hide();
+            resetNavigation();
+        },
+    };
+}

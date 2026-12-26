@@ -2,6 +2,13 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.1.0-alpha.2] - Development branch
+
+- Use compact vector buttons, keyboard hints and a separate menu for less common tools.
+- Adjust stroke width, font size and color inside a selection. Undo changes to an existing annotation.
+- Match GNOME's light or dark preference and show zoom, copy and close controls when hovering over a pin.
+- If Tesseract is absent from PATH, look for an executable in the user data directory at `snapin/ocr/tesseract`.
+
 ## [1.1.0-alpha.1] - Development branch
 
 - Extract text from the flattened selection with local Tesseract 5 and review it on the frozen screen.

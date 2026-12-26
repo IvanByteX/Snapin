@@ -313,3 +313,15 @@ msgstr "仅识别英文"
 
 msgid "Chinese only"
 msgstr "仅识别中文"
+
+msgid "Line width"
+msgstr "线宽"
+
+msgid "Font size"
+msgstr "字号"
+
+msgid "Zoom in"
+msgstr "放大"
+
+msgid "Zoom out"
+msgstr "缩小"

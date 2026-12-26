@@ -336,3 +336,14 @@ test('ellipse, highlighter, numbered steps, HEX formatting, and magnifier placem
     const corner=placeMagnifier({x:1900,y:1060},{width:120,height:140},monitors);
     assert.ok(corner.x+120<=1920 && corner.y+140<=1080);
 });
+
+test('toolbar centers on the selection and uses the largest visible monitor overlap',()=>{
+    const left=rect(0,0,2560,1440),right=rect(2560,0,1920,1080);
+    const bar={width:570,height:48};
+    const centered=placeToolbar(rect(200,150,1000,500),bar,[left,right],14);
+    assert.deepEqual(centered,{x:415,y:664});
+    // Center is in the shorter screen's gap, but the right screen has most visible pixels.
+    const cross=placeToolbar(rect(2500,905,1200,400),bar,[left,right],14);
+    assert.ok(cross.x>=right.x && cross.x+bar.width<=4480);
+    assert.ok(cross.y+bar.height<905 && cross.y>0);
+});

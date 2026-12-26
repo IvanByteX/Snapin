@@ -284,6 +284,33 @@ export async function probe(ext){
     // Drag across the x=1920 seam 10 times preserving grab anchor and aspect ratio.
     const pin=pins.pins[0];
     const origRatio=pin.image.width/pin.image.height;
+    // GNOME stacks chrome below top_window_group. Place the opaque test chart
+    // behind the pin so it cannot hide a missing pin/toolbar in visual checks.
+    Main.uiGroup.set_child_below_sibling(board,pin.actor);
+    const pinActions=()=>Main.uiGroup.get_children().find(a=>a.name==='snapin-pin-actions');
+    move(pin.geom.x+90,pin.geom.y+70);
+    await until(()=>pinActions()?.mapped,'pin hover controls');
+    await delay(100);
+    const barAction=async name=>{
+        const b=pinActions().get_children().find(b=>b.name===name);
+        const [x,y]=b.get_transformed_position();
+        await click(x+b.width/2,y+b.height/2);
+        await delay(90);
+    };
+    const actionShot=await freeze();
+    const actionArea={x:350,y:185,width:910,height:620};
+    const shotBytes=await encode(actionShot,actionArea,[actionArea],new Gio.Cancellable());
+    save('pin-controls',shotBytes);
+    const pinPixel=samplePixel(decodePngBytes(shotBytes),400,340);
+    assert(pinPixel[0]>185 && pinPixel[2]<70,'pin visible above chart before capture');
+    await barAction('snapin-plus');
+    assert(pin.geom.zoom>1,'zoom in from pin controls');
+    await barAction('snapin-minus');
+    assert(Math.abs(pin.geom.zoom-1)<0.01,'zoom out from pin controls');
+    pins.setClickThrough(pin,true);
+    assert(!pinActions(),'no controls while click-through');
+    pins.restoreAllClickThrough();
+    console.log('SNAPIN_PIN_TOOLS_OK');
     assert(pin.geom.x>=0 && pin.geom.x+pin.image.width<=1920,'initial pin inside left monitor');
     for(let i=0;i<10;i++){
         const targetX=i%2===0 ? 2500 : 600;
@@ -359,8 +386,9 @@ export async function probe(ext){
 
     // Place bright red pin at (400, 200) over #09243a background, press F1, capture over (450, 250).
     await drag(pin.geom.x+50,pin.geom.y+50,450,250);
+    await until(()=>pinActions()?.mapped,'pin strip visible before capture');
     await start();
-    assert(pin.actor.opacity===0 && !pin.actor.reactive,'pin hidden during capture');
+    assert(pin.actor.opacity===0 && !pin.actor.reactive && !pinActions(),'pin and controls hidden during capture');
     await drag(420,220,520,300);
     await close(Clutter.KEY_Return);
     assert(pin.actor.visible && pin.actor.opacity>0 && pin.actor.reactive,'pin restored after capture');
@@ -457,20 +485,54 @@ export async function probe(ext){
     }
     async function captureTools(name) {
         const snap=await freeze();
-        const area={x:100,y:420,width:1140,height:510};
+        const area={x:60,y:420,width:1140,height:660};
         save(name,await encode(snap,area,[area],new Gio.Cancellable()));
     }
     const bar=ext.session.toolbar;
-    const [first,second,palette]=bar.get_children();
+    const first=bar.get_first_child();
+    const second=ext.overlay.get_children().find(a=>a.name==='snapin-tools');
+    const palette=ext.overlay.get_children().find(a=>a.name==='snapin-properties');
     const more=first.get_children()[5];
     assert(!second.visible && !palette.visible && bar.width<700,'toolbar compact by default');
-    const collapsedHeight=bar.height;
+    const home=bar.get_position();
     await buttonClick(more);
-    assert(second.visible && palette.visible && bar.height>collapsedHeight,'more tools expanded');
+    assert(second.visible && !palette.visible && bar.x===home[0] && bar.y===home[1],'more tools anchored');
     await captureTools('expanded');
-    await buttonClick(more);
-    assert(!second.visible && bar.height===collapsedHeight,'tools collapsed');
+    key(Clutter.KEY_Escape);
+    await delay(90);
+    assert(!second.visible && bar.visible,'Esc collapses tools');
     await captureTools('compact');
+    await buttonClick(first.get_children()[2]);
+    assert(palette.mapped && !second.visible,'contextual properties');
+    const sizes=palette.get_last_child().get_children();
+    await buttonClick(sizes.find(b=>b.name==='line-5'));
+    await drag(190,180,400,300);
+    assert(ext.session.history.items[0]?.strokeWidth===5,'stroke chosen before drawing');
+    await buttonClick(sizes.find(b=>b.name==='line-8'));
+    assert(ext.session.history.items[0]?.strokeWidth===8,'stroke changed after drawing');
+    await captureTools('styles');
+    keyCombo(Clutter.KEY_Control_L,Clutter.KEY_z);
+    await delay(80);
+    assert(ext.session.history.items[0]?.strokeWidth===5,'stroke undo');
+    ext.session.undo();
+    await buttonClick(first.get_children()[4]);
+    await buttonClick(sizes.find(b=>b.name==='font-24'));
+    await click(310,300);
+    const textEntry=ext.overlay.get_children().find(a=>a instanceof St.Entry);
+    textEntry.set_text('字号');
+    keyCombo(Clutter.KEY_Control_L,Clutter.KEY_Return);
+    await delay(100);
+    assert(ext.session.history.items[0]?.fontSize===24,'new text size');
+    await buttonClick(sizes.find(b=>b.name==='font-32'));
+    assert(ext.session.history.items[0]?.fontSize===32,'existing text size');
+    ext.session.undo();
+    ext.session.undo();
+    key(Clutter.KEY_Tab);
+    await delay(40);
+    key(Clutter.KEY_Return);
+    await delay(100);
+    assert(!palette.visible && bar.visible,'keyboard activates select');
+    console.log('SNAPIN_TOOLBAR_STYLES_OK');
     // Near bottom edge: toolbar must flip above selection.
     await drag(100,820,600,1060);
     {

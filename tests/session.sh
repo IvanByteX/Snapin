@@ -12,6 +12,10 @@ unset DISPLAY WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS IBUS_ADDRESS IBUS_ADDRESS
 export GSETTINGS_BACKEND=keyfile LIBGL_ALWAYS_SOFTWARE=1 XDG_SESSION_TYPE=wayland
 mkdir -m700 "$XDG_RUNTIME_DIR"
 mkdir -p "$XDG_CONFIG_HOME"
+if [[ -n ${SNAPIN_TEST_OCR_RUNTIME:-} ]]; then
+    mkdir -p "$XDG_DATA_HOME/snapin"
+    ln -s "$SNAPIN_TEST_OCR_RUNTIME" "$XDG_DATA_HOME/snapin/ocr"
+fi
 cp "tests/monitors${SNAPIN_REVERSED:+-reversed}.xml" "$XDG_CONFIG_HOME/monitors.xml"
 dbus-run-session -- bash -eu <<'INNER'
 uuid=snapin@ivanbyte.local
@@ -40,6 +44,9 @@ sed -i 's/export default class Snapin/class Snapin/' "$target/extension.js"
 gsettings set org.gnome.shell enabled-extensions "['$uuid']"
 gsettings set org.gnome.shell disable-user-extensions false
 gsettings set org.gnome.desktop.interface enable-animations false
+if [[ ${SNAPIN_TEST_DARK:-0} == 1 ]]; then
+    gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+fi
 ulimit -c 0
 gnome-shell --headless "${options[@]}" --virtual-monitor 1920x1080@60 --virtual-monitor 3840x2160@60 >"$HOME/log" 2>&1 &
 pid=$!

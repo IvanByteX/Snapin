@@ -1,12 +1,12 @@
 {
   "uuid": "snapin@ivanbyte.local",
   "name": "Snapin",
-  "description": "Freeze the desktop with F1 to annotate, copy, save or pin selections, and pin clipboard images with F3.",
+  "description": "Capture, annotate, extract text offline and pin selections on GNOME Shell.",
   "shell-version": [
     "50"
   ],
-  "version": 10,
-  "version-name": "1.1.0-alpha.1",
+  "version": 11,
+  "version-name": "1.1.0-alpha.2",
   "settings-schema": "org.gnome.shell.extensions.snapin",
   "gettext-domain": "snapin",
   "url": "https://github.com/IvanByteX/Snapin"

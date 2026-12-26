@@ -1,0 +1,172 @@
+import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
+import St from 'gi://St';
+
+import Cairo from 'cairo';
+
+// Vector strokes in a 24-unit grid. Draw in the widget's actual foreground
+// colour without loading new icon textures while the selection is moving.
+const strokes: Record<string, number[][]> = {
+    select: [[5, 3, 20, 13, 13, 14, 9, 21, 5, 3]],
+    arrow: [
+        [5, 19, 19, 5],
+        [7, 5, 19, 5, 19, 17],
+    ],
+    pen: [
+        [4, 16, 16, 4, 19, 4, 21, 6, 21, 8, 8, 20, 3, 21, 4, 16],
+        [14, 6, 18, 10],
+    ],
+    text: [
+        [4, 7, 4, 4, 20, 4, 20, 7],
+        [12, 4, 12, 20],
+        [8, 20, 16, 20],
+    ],
+    ocr: [
+        [3, 8, 3, 4, 8, 4],
+        [16, 4, 21, 4, 21, 8],
+        [21, 16, 21, 20, 16, 20],
+        [8, 20, 3, 20, 3, 16],
+        [8, 9, 16, 9],
+        [12, 9, 12, 16],
+        [10, 16, 14, 16],
+    ],
+    pin: [
+        [14, 3, 21, 10],
+        [15, 4, 9, 9, 5, 10, 14, 19, 15, 15, 20, 9],
+        [9.5, 14.5, 3, 21],
+    ],
+    copy: [[15, 5, 15, 3, 3, 3, 3, 15, 5, 15]],
+    check: [[5, 12, 10, 17, 20, 7]],
+    step: [[10, 10, 12, 8, 12, 16]],
+    highlighter: [
+        [5, 13, 11, 19, 21, 9, 15, 3, 5, 13],
+        [7, 16, 3, 21, 6, 21, 9, 18],
+        [13, 21, 21, 21],
+    ],
+    picker: [
+        [7, 11, 13, 5, 19, 11, 10, 20, 4, 21, 5, 15, 7, 13],
+        [12, 4, 20, 12],
+        [15, 6, 18, 3, 21, 3, 21, 6, 18, 9],
+    ],
+    delete: [
+        [3, 6, 21, 6],
+        [9, 6, 9, 3, 15, 3, 15, 6],
+        [6, 6, 7, 21, 17, 21, 18, 6],
+        [10, 10, 10, 17],
+        [14, 10, 14, 17],
+    ],
+    save: [
+        [12, 3, 12, 15],
+        [7, 10, 12, 15, 17, 10],
+        [4, 15, 4, 20, 20, 20, 20, 15],
+    ],
+    close: [
+        [6, 6, 18, 18],
+        [18, 6, 6, 18],
+    ],
+    minus: [[5, 12, 19, 12]],
+    plus: [
+        [5, 12, 19, 12],
+        [12, 5, 12, 19],
+    ],
+};
+
+function paint(cr: Cairo.Context, name: string) {
+    cr.setLineWidth(name === 'check' ? 3 : 1.9);
+    cr.setLineJoin(Cairo.LineJoin.ROUND);
+    cr.setLineCap(Cairo.LineCap.ROUND);
+    for (const path of strokes[name] ?? []) {
+        cr.moveTo(path[0], path[1]);
+        for (let i = 2; i < path.length; i += 2) cr.lineTo(path[i], path[i + 1]);
+    }
+    switch (name) {
+        case 'rect':
+            cr.rectangle(3, 4, 18, 16);
+            break;
+        case 'copy':
+            cr.rectangle(8, 8, 13, 13);
+            break;
+        case 'redact':
+            cr.rectangle(3, 6, 18, 12);
+            cr.fill();
+            return;
+        case 'mosaic':
+            for (const x of [3, 14]) for (const y of [3, 14]) cr.rectangle(x, y, 7, 7);
+            break;
+        case 'ellipse':
+            cr.translate(12, 12);
+            cr.scale(1, 0.76);
+            cr.arc(0, 0, 9, 0, 2 * Math.PI);
+            break;
+        case 'step':
+            cr.moveTo(21, 12);
+            cr.arc(12, 12, 9, 0, 2 * Math.PI);
+            break;
+        case 'more':
+            for (const x of [4, 12, 20]) {
+                cr.arc(x, 12, 1.95, 0, 2 * Math.PI);
+                cr.fill();
+            }
+            return;
+        case 'redo':
+        case 'undo':
+            if (name === 'redo') {
+                cr.translate(24, 0);
+                cr.scale(-1, 1);
+            }
+            cr.moveTo(9, 5);
+            cr.lineTo(3, 11);
+            cr.lineTo(9, 17);
+            cr.moveTo(3, 11);
+            cr.lineTo(14, 11);
+            cr.curveTo(20, 11, 21, 15, 21, 19);
+            break;
+    }
+    cr.stroke();
+}
+
+export function toolIcon(name: string, size = 18) {
+    const icon = new St.DrawingArea({
+        width: size,
+        height: size,
+        style_class: 'snapin-tool-icon',
+        x_align: Clutter.ActorAlign.CENTER,
+        y_align: Clutter.ActorAlign.CENTER,
+    });
+    icon.connect('style-changed', () => icon.queue_repaint());
+    icon.connect('repaint', () => {
+        const cr = icon.get_context();
+        try {
+            const [w, h] = icon.get_surface_size();
+            const c = icon.get_theme_node().get_foreground_color();
+            cr.scale(w / 24, h / 24);
+            cr.setSourceRGBA(c.red / 255, c.green / 255, c.blue / 255, c.alpha / 255);
+            paint(cr, name);
+        } finally {
+            cr.$dispose();
+        }
+    });
+    return icon;
+}
+
+// Read once per overlay. A preference change takes effect on the next capture.
+export function surfaceTheme() {
+    const settings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+    return settings.get_string('color-scheme') === 'prefer-dark' ? 'snapin-dark' : 'snapin-light';
+}
+
+export function iconButton(name: string, title: string, caption = '') {
+    const button = new St.Button({
+        name: 'snapin-' + name,
+        style_class: 'snapin-tool-btn',
+        accessible_name: title,
+        reactive: true,
+        track_hover: true,
+        can_focus: false,
+    });
+    const box = new St.BoxLayout({style_class: 'snapin-button-content'});
+    box.add_child(toolIcon(name));
+    if (caption) box.add_child(new St.Label({text: caption, y_align: Clutter.ActorAlign.CENTER}));
+    button.set_child(box);
+    return button;
+}

@@ -122,6 +122,9 @@ msgstr ""
 msgid "Follow System"
 msgstr ""
 
+msgid "Font size"
+msgstr ""
+
 msgid "Freeze the desktop and select an area"
 msgstr ""
 
@@ -158,7 +161,7 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-msgid "Less ▴"
+msgid "Line width"
 msgstr ""
 
 msgid "Logical %1 × %2   ·   PNG %3 × %4 px"
@@ -171,9 +174,6 @@ msgid "Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-en
 msgstr ""
 
 msgid "More tools"
-msgstr ""
-
-msgid "More ▾"
 msgstr ""
 
 msgid "Mosaic"
@@ -309,4 +309,10 @@ msgid "Undo"
 msgstr ""
 
 msgid "Version"
+msgstr ""
+
+msgid "Zoom in"
+msgstr ""
+
+msgid "Zoom out"
 msgstr ""

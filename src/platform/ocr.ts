@@ -10,7 +10,9 @@ export async function recognize(
     language: OcrLanguage,
     job: Gio.Cancellable,
 ): Promise<OcrResult> {
-    const engine = GLib.find_program_in_path('tesseract');
+    const local = GLib.build_filenamev([GLib.get_user_data_dir(), 'snapin', 'ocr', 'tesseract']);
+    const engine = GLib.find_program_in_path('tesseract') ??
+        (GLib.file_test(local, GLib.FileTest.IS_EXECUTABLE) ? local : null);
     if (!engine) return {status: 'missing'};
     let expired = false;
     const timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 10_000, () => {

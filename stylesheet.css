@@ -2,14 +2,14 @@
     background-color: rgba(17, 23, 33, 0.96);
     color: #ffffff;
     padding: 7px 13px;
-    border: 1px solid #9db0c4;
+    border: 1px solid rgba(255,255,255,0.16);
     border-radius: 9px;
     font-weight: bold;
     font-size: 14px;
 }
 .snapin-mask { background-color: rgba(5, 12, 24, 0.36); }
-.snapin-border { border: 1px solid #63e4ff; }
-.snapin-handle { background-color: #ffffff; border: 1px solid #056382; border-radius: 5px; }
+.snapin-border { border: 1px solid #69aeff; }
+.snapin-handle { background-color: #ffffff; border: 1px solid #246fe0; border-radius: 3px; }
 .snapin-pin {
     border: 2px solid rgba(255, 255, 255, 0.28);
     box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
@@ -32,66 +32,67 @@
 }
 .snapin-shortcut { margin-left: 24px; color: inherit; font-size: 0.9em; }
 .snapin-toolbar {
-    background-color: rgba(17, 23, 33, 0.96);
-    border: 1px solid #9db0c4;
-    border-radius: 10px;
-    padding: 5px 8px;
-    spacing: 4px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.52);
+    background-color: #232731;
+    color: #f1f4fb;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 14px;
+    padding: 6px;
+    spacing: 3px;
+    box-shadow: 0 6px 18px rgba(6,12,26,0.28);
 }
 .snapin-toolbar-sep {
     width: 1px;
-    background-color: rgba(255, 255, 255, 0.28);
-    margin: 3px 3px;
+    background-color: rgba(148,163,184,0.38);
+    margin: 6px 5px;
 }
-.snapin-tool-btn,
-.snapin-action-btn {
-    color: #ffffff;
+.snapin-tool-btn, .snapin-swatch {
+    color: inherit;
     background-color: transparent;
+    min-width: 18px;
+    min-height: 32px;
+    padding: 0 7px;
     border: 1px solid transparent;
-    border-radius: 6px;
-    padding: 4px 8px;
-    font-size: 12px;
-    font-weight: bold;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
 }
-.snapin-tool-btn:hover,
-.snapin-action-btn:hover {
-    background-color: rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.35);
+.snapin-button-content { spacing: 6px; }
+.snapin-tool-icon { color: inherit; }
+.snapin-extra-tool { min-width: 108px; }
+.snapin-tool-btn:hover, .snapin-swatch:hover { background-color: #393f4c; }
+.snapin-tool-active, .snapin-tool-active:hover { background-color: #324e78; color: #c1dfff; }
+.snapin-primary-btn { background-color: #235edb; padding: 0 12px; color: white; }
+.snapin-primary-btn:hover { background-color: #3574ee; }
+.snapin-swatch { padding: 0 4px; min-height: 27px; }
+.snapin-color-dot { width: 17px; height: 17px; border-radius: 10px; border: 1px solid rgba(130,146,168,0.42); }
+.snapin-size { padding: 0 5px; min-height: 27px; }
+.snapin-line-sample { background-color: #e2eafb; border-radius: 5px; }
+.snapin-light .snapin-toolbar, .snapin-light .snapin-ocr, .snapin-light .snapin-context-menu {
+    background-color: #fcfdff;
+    border-color: rgba(27,32,41,0.16);
+    color: #202632;
 }
-.snapin-tool-active {
-    background-color: rgba(99, 228, 255, 0.28);
-    border: 1px solid #63e4ff;
-    color: #ffffff;
+.snapin-light .snapin-menu-item, .snapin-light .snapin-tool-btn { color: #202632; }
+.snapin-light .snapin-line-sample { background-color: #232731; }
+.snapin-light .snapin-tool-btn:hover, .snapin-light .snapin-swatch:hover,
+.snapin-light .snapin-menu-item:hover { background-color: #ebeff5; }
+.snapin-light .snapin-tool-active, .snapin-light .snapin-tool-active:hover {
+    background-color: #dce9ff;
+    color: #174fc1;
 }
-.snapin-primary-btn {
-    background-color: #0b7aa3;
-    border: 1px solid #63e4ff;
-    color: #ffffff;
-}
-.snapin-primary-btn:hover {
-    background-color: #1092c2;
-}
-.snapin-swatch {
-    width: 18px;
-    height: 18px;
-    border-radius: 9px;
-    border: 2px solid rgba(255, 255, 255, 0.55);
-    margin: 4px 1px;
-}
-.snapin-swatch-active {
-    border: 2px solid #63e4ff;
-}
+.snapin-light .snapin-primary-btn, .snapin-light .snapin-ocr-primary { background-color: #235edb; color: white; }
+.snapin-light .snapin-primary-btn:hover, .snapin-light .snapin-ocr-primary:hover { background-color: #3574ee; }
+.snapin-toolbar .snapin-key-focus { border-color: #5c96ed; }
 .snapin-magnifier {
     background-color: rgba(17, 23, 33, 0.96);
-    border: 1px solid #9db0c4;
+    border: 1px solid rgba(255,255,255,0.16);
     border-radius: 8px;
     padding: 4px;
     spacing: 4px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52);
 }
 .snapin-magnifier-view {
-    border: 1px solid #63e4ff;
+    border: 1px solid #69aeff;
     border-radius: 4px;
 }
 .snapin-magnifier-cross {
@@ -105,7 +106,7 @@
 }
 .snapin-context-menu {
     background-color: rgba(17, 23, 33, 0.98);
-    border: 1px solid #9db0c4;
+    border: 1px solid rgba(255,255,255,0.16);
     border-radius: 8px;
     padding: 4px;
     spacing: 2px;
@@ -125,7 +126,7 @@
 .snapin-toolbar-row { spacing: 4px; }
 .snapin-inline-text, .snapin-inline-text:focus {
     background-color: rgba(17, 23, 33, 0.82);
-    border: 1px solid #63e4ff;
+    border: 1px solid #69aeff;
     border-radius: 4px;
     padding: 4px 6px;
     font-weight: bold;
@@ -171,3 +172,20 @@
 .snapin-ocr-primary { background-color: #235edb; color: #fff; }
 .snapin-ocr-primary:hover { background-color: #3574ee; }
 .snapin-ocr-text:focus { box-shadow: none; }
+
+.snapin-light .snapin-ocr-info, .snapin-light .snapin-ocr-hint { color: #505e73; }
+.snapin-light .snapin-ocr-text, .snapin-light .snapin-ocr-text:focus, .snapin-light .snapin-ocr-scroll {
+    background-color: #f2f5fa;
+    color: #202632;
+    caret-color: #202632;
+}
+.snapin-light .snapin-ocr-button { background-color: #ebeff5; color: #202632; }
+.snapin-light .snapin-ocr-button:hover { background-color: #dbe4f1; }
+.snapin-light .snapin-ocr-button.snapin-ocr-primary { background-color: #235edb; color: white; }
+.snapin-light .snapin-ocr-button.snapin-ocr-primary:hover { background-color: #3574ee; }
+.snapin-pin-actions { padding: 4px; spacing: 2px; border-radius: 12px; }
+.snapin-pin-actions.snapin-light, .snapin-context-menu.snapin-light {
+    background-color: #fcfdff; color: #202632; border-color: rgba(27,32,41,0.16);
+}
+.snapin-pin-actions .snapin-tool-btn { min-height: 28px; padding: 0 5px; }
+.snapin-pin-actions .snapin-zoom { min-width: 44px; }

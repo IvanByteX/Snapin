@@ -38,6 +38,8 @@ gnome-extensions info snapin@ivanbyte.local
 ## 当前进度
 
 - **1.0.4** 支持 100% 和 150% 混合缩放。[验证记录](docs/testing/report.md)包含虚拟双屏和 Fcitx 5 拼音测试。XWayland 候选窗镜像目前仅支持键盘选词，实机登录会话仍需复测。
-- **1.1.0-alpha.1** 开发分支已支持本地文字提取。需安装 Tesseract 和语言包。见[识别说明](docs/guides/zh-CN.md#离线文字提取)和[实测截图](docs/testing/v1.1.0-alpha.1/ocr.png)。[其他界面改版](docs/roadmap/v1.1/)仍在规划，主分支 1.0.4 未包含 OCR。
+- **1.1.0-alpha.2** 开发分支支持[离线文字提取](docs/guides/zh-CN.md#离线文字提取)、深浅色工具栏、线宽与字号调整和贴图快捷操作。主分支 1.0.4 未包含这些改动。识别依赖 Tesseract 和语言包。
+
+[浅色工具栏](docs/testing/v1.1.0-alpha.2/toolbar-light.png) · [深色工具栏](docs/testing/v1.1.0-alpha.2/toolbar-dark.png) · [文字提取](docs/testing/v1.1.0-alpha.2/ocr.png) · [开发计划](docs/roadmap/v1.1/)
 
 [参与开发](CONTRIBUTING.md) · [文档目录](docs/README.md) · [GPL-3.0-or-later](COPYING.md) · [许可证全文](LICENSE)

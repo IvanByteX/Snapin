@@ -38,6 +38,8 @@ The top-bar icon opens capture, pin controls and preferences. See the [user guid
 ## Project status
 
 - **1.0.4** supports mixed 100% and 150% displays. [Test results](docs/testing/report.md) include virtual dual-monitor and Fcitx 5 Pinyin sessions. The XWayland candidate mirror supports keyboard selection only. Physical desktop checks remain open.
-- **1.1.0-alpha.1** on this branch adds [offline text extraction](docs/guides/en.md#offline-text-extraction) with Tesseract. See the [tested overlay](docs/testing/v1.1.0-alpha.1/ocr.png) and [planned UI changes](docs/roadmap/v1.1/). The 1.0.4 main branch does not include OCR.
+- **1.1.0-alpha.2** on this branch includes [offline text extraction](docs/guides/en.md#offline-text-extraction), a light and dark toolbar, stroke and font controls, and hover actions for pins. OCR requires Tesseract and language data. The 1.0.4 main branch does not include these features.
+
+[Light toolbar](docs/testing/v1.1.0-alpha.2/toolbar-light.png) · [Dark toolbar](docs/testing/v1.1.0-alpha.2/toolbar-dark.png) · [OCR](docs/testing/v1.1.0-alpha.2/ocr.png) · [Roadmap](docs/roadmap/v1.1/)
 
 [Contributing](CONTRIBUTING.md) · [Documentation](docs/README.md) · [GPL-3.0-or-later](COPYING.md) · [License text](LICENSE)

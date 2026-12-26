@@ -1,3 +1,5 @@
+import {createToolbar} from './toolbar.js';
+import {surfaceTheme} from '../platform/controls.js';
 import {openOcrPanel} from './ocr-panel.js';
 import type {OcrResult, OcrLanguage} from '../ocr/model.js';
 import type Gio from 'gi://Gio';
@@ -5,7 +7,7 @@ import {showCandidates} from '../platform/candidates.js';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
-import {crop, clamp, type Frame, type Rect} from '../capture/geometry.js';
+import {crop, clamp, selectionMonitor, type Frame, type Rect} from '../capture/geometry.js';
 import {adjust, anchor, handles, hit, type Mode, type Point} from './model.js';
 import {
     type Annotation,
@@ -15,7 +17,6 @@ import {
     DEFAULT_FONT_SIZE,
     DEFAULT_MOSAIC_BLOCK,
     DEFAULT_STROKE_WIDTH,
-    PALETTE,
     cloneAnnotation,
     hitAnnotation,
     moveAnnotation,
@@ -23,7 +24,6 @@ import {
     normalizeRect,
     parseHexColor,
     placeMagnifier,
-    placeToolbar,
     recolorAnnotation,
 } from '../annotation/model.js';
 import {renderAnnotations} from '../annotation/render.js';
@@ -117,8 +117,10 @@ export function select(
 ): SelectionSession {
     const {bounds, monitors} = frame;
     const {submit, editText, pickColor, copyText, stop, fail} = callbacks;
-    const strokeWidth = options.strokeWidth || DEFAULT_STROKE_WIDTH;
-    const fontSize = options.fontSize || DEFAULT_FONT_SIZE;
+    root.add_style_class_name(surfaceTheme());
+    let strokeWidth = options.strokeWidth || DEFAULT_STROKE_WIDTH;
+    let highlightWidth = Math.max(14, strokeWidth * 5);
+    let fontSize = options.fontSize || DEFAULT_FONT_SIZE;
     const mosaicBlock = options.mosaicBlock || DEFAULT_MOSAIC_BLOCK;
 
     function child(style_class: string) {
@@ -231,105 +233,30 @@ export function select(
         magnifier.set_position(pos.x, pos.y);
     }
 
-    // --- Adaptive bilingual toolbar ---
-    const toolbar = new St.BoxLayout({
-        style_class: 'snapin-toolbar',
-        vertical: true,
-        reactive: true,
-        visible: false,
-    });
-    root.add_child(toolbar);
-
-    function toolbarRow() {
-        const row = new St.BoxLayout({style_class: 'snapin-toolbar-row'});
-        toolbar.add_child(row);
-        return row;
-    }
-    const primary = toolbarRow();
-    const secondary = toolbarRow();
-    const palette = toolbarRow();
-    secondary.hide();
-    palette.hide();
-
-    const toolButtons = new Map<ToolKind, St.Button>();
-    const swatchButtons = new Map<string, St.Button>();
-
-    function makeButton(row: St.BoxLayout, label: string, accessibleName: string, styleClass: string, onClick: () => void): St.Button {
-        const btn = new St.Button({
-            label,
-            style_class: styleClass,
-            reactive: true,
-            can_focus: false,
-            accessible_name: accessibleName,
-        });
-        btn.connect('clicked', () => {
-            if (busy) return;
+    const controls = createToolbar(root, monitors, tr, {
+        invoke(action) {
+            if (busy || ocr) return;
             closeContextMenu();
             try {
                 if (editor && !finishText(true)) return;
-                onClick();
+                action();
             } catch {
                 fail();
             }
-        });
-        row.add_child(btn);
-        return btn;
-    }
-
-    function addSep(row: St.BoxLayout) {
-        row.add_child(new St.Widget({style_class: 'snapin-toolbar-sep'}));
-    }
-
-    function addTools(row: St.BoxLayout, tools: [ToolKind, string][]) {
-        for (const [kind, name] of tools) {
-            const btn = makeButton(row, name, name, 'snapin-tool-btn', () => setTool(kind));
-            toolButtons.set(kind, btn);
-        }
-    }
-    addTools(primary, [
-        ['select', tr('Select')], ['rect', tr('Rectangle')], ['arrow', tr('Arrow')],
-        ['pen', tr('Pen')], ['text', tr('Text')],
-    ]);
-    const moreBtn = makeButton(primary, tr('More ▾'), tr('More tools'), 'snapin-tool-btn', () => {
-        const expanded = !secondary.visible;
-        secondary.visible = palette.visible = expanded;
-        moreBtn.label = expanded ? tr('Less ▴') : tr('More ▾');
-        moreBtn.accessible_name = expanded ? tr('Collapse tools') : tr('More tools');
-        draw();
+        },
+        tool: setTool,
+        color: setColor,
+        size: setSize,
+        undo: doUndo,
+        redo: doRedo,
+        remove: doDeleteSelected,
+        extract: extractText,
+        pin: () => triggerExport('pin'),
+        copy: () => triggerExport('copy'),
+        save: () => triggerExport('save'),
+        cancel: stop,
     });
-    addTools(secondary, [
-        ['ellipse', tr('Ellipse')], ['highlighter', tr('Highlighter')], ['step', tr('Steps')],
-        ['mosaic', tr('Mosaic')], ['redact', tr('Redact')], ['picker', tr('Color Picker')],
-    ]);
-    addSep(primary);
-    for (const hex of PALETTE) {
-        const swatch = new St.Button({
-            style_class: 'snapin-swatch',
-            style: `background-color: ${hex};`,
-            reactive: true,
-            can_focus: false,
-            accessible_name: hex,
-        });
-        swatch.connect('clicked', () => {
-            if (busy) return;
-            closeContextMenu();
-            if (editor && !finishText(true)) return;
-            setColor(hex);
-        });
-        palette.add_child(swatch);
-        swatchButtons.set(hex, swatch);
-    }
-
-    addSep(palette);
-    const undoBtn = makeButton(primary, tr('Undo'), tr('Undo'), 'snapin-tool-btn', doUndo);
-    const redoBtn = makeButton(palette, tr('Redo'), tr('Redo'), 'snapin-tool-btn', doRedo);
-    const delBtn = makeButton(palette, tr('Delete'), tr('Delete'), 'snapin-tool-btn', doDeleteSelected);
-    addSep(primary);
-    makeButton(primary, tr('Extract Text'), tr('Extract Text'), 'snapin-action-btn', extractText);
-    makeButton(primary, tr('Pin'), tr('Pin to Screen'), 'snapin-action-btn', () => triggerExport('pin'));
-    makeButton(primary, tr('Copy'), tr('Copy'), 'snapin-action-btn snapin-primary-btn', () => triggerExport('copy'));
-    makeButton(palette, tr('Save As'), tr('Save As'), 'snapin-action-btn', () => triggerExport('save'));
-    makeButton(palette, tr('Cancel'), tr('Cancel'), 'snapin-action-btn', stop);
+    const toolbar = controls.bar;
 
     // Keep caption label as the last child of root.
     const label = new St.Label({style_class: 'snapin-caption'});
@@ -399,26 +326,26 @@ export function select(
         return hex;
     }
 
-    function syncToolbarState() {
-        for (const [kind, btn] of toolButtons) {
-            if (kind === tool) btn.add_style_class_name('snapin-tool-active');
-            else btn.remove_style_class_name('snapin-tool-active');
+    function setSize(kind: ToolKind, value: number) {
+        if (kind === 'text') fontSize = value;
+        else if (kind === 'highlighter') highlightWidth = value;
+        else strokeWidth = value;
+        const selected = history.items.find(a => a.id === selectedId);
+        if (selected?.type === kind) {
+            let changed: Annotation | undefined;
+            if ('fontSize' in selected && selected.fontSize !== value) changed = {...selected, fontSize: value};
+            if ('strokeWidth' in selected && selected.strokeWidth !== value) changed = {...selected, strokeWidth: value};
+            if (changed) history.commit(history.items.map(a => a.id === selectedId ? changed : a));
         }
-        for (const [hex, btn] of swatchButtons) {
-            if (hex.toLowerCase() === color.toLowerCase()) btn.add_style_class_name('snapin-swatch-active');
-            else btn.remove_style_class_name('snapin-swatch-active');
-        }
-        undoBtn.reactive = history.canUndo;
-        undoBtn.opacity = history.canUndo ? 255 : 110;
-        redoBtn.reactive = history.canRedo;
-        redoBtn.opacity = history.canRedo ? 255 : 110;
-        const hasSel = selectedId != null;
-        delBtn.reactive = hasSel;
-        delBtn.opacity = hasSel ? 255 : 110;
+        repaint();
     }
 
     function repaint() {
-        syncToolbarState();
+        if (!draft && !movingAnn) controls.refresh({
+            rect: r, tool, color, strokeWidth, highlightWidth, fontSize, editing: Boolean(editor),
+            selected: history.items.find(a => a.id === selectedId),
+            canUndo: history.canUndo, canRedo: history.canRedo,
+        });
         updateMagnifier();
         if (canvas.visible) canvas.queue_repaint();
     }
@@ -468,7 +395,7 @@ export function select(
         if (ocr || busy || editor || drag || draft || movingAnn || !r.width || !r.height || !crop(r, frame)) return;
         closeContextMenu();
         sampleId++;
-        toolbar.hide();
+        controls.hide();
         magnifier.hide();
         label.hide();
         root.grab_key_focus();
@@ -639,25 +566,21 @@ export function select(
 
         const showBar = full && !drag && Boolean(region);
         toolbar.visible = showBar;
-        if (showBar) {
-            const [, tw] = toolbar.get_preferred_width(-1);
-            const [, th] = toolbar.get_preferred_height(-1);
-            const barPos = placeToolbar(r, {width: Math.ceil(tw), height: Math.ceil(th)}, monitors);
-            toolbar.set_position(barPos.x, barPos.y);
-        }
-
-        const m =
-            monitors.find(
-                mon =>
-                    pointer.x >= mon.x &&
-                    pointer.x < mon.x + mon.width &&
-                    pointer.y >= mon.y &&
-                    pointer.y < mon.y + mon.height,
-            ) ?? monitors[0];
-        const [, lw] = label.get_preferred_width(-1),
-            [, lh] = label.get_preferred_height(-1);
+        const m = full ? selectionMonitor(r,monitors) : monitors.find(mon =>
+            pointer.x >= mon.x && pointer.x < mon.x + mon.width &&
+            pointer.y >= mon.y && pointer.y < mon.y + mon.height) ?? monitors[0];
+        const [, lw] = label.get_preferred_width(-1);
+        const [, lh] = label.get_preferred_height(-1);
         const left = full ? x : m.x + (m.width - lw) / 2;
-        const top = full ? (y - lh - 14 >= m.y ? y - lh - 14 : y + h + 14) : m.y + 46;
+        // Keep the caption off the primary actions when a side has no room.
+        let top = m.y + 46;
+        if (full) {
+            const above = y - lh - 14;
+            const below = y + h + 14;
+            if (above >= m.y && (!showBar || below + 52 <= m.y + m.height)) top = above;
+            else if (!showBar && below + lh <= m.y + m.height) top = below;
+            else top = y + 10;
+        }
         label.set_position(
             Math.round(clamp(left, m.x, m.x + m.width - lw)),
             Math.round(clamp(top, m.y, m.y + m.height - lh)),
@@ -676,7 +599,7 @@ export function select(
         const target = global.stage.get_event_actor(e) ?? e.get_source();
         if (!target) return false;
         if (editor && (target === editor.entry || editor.entry.contains(target))) return true;
-        if (toolbar.visible && (target === toolbar || toolbar.contains(target))) return true;
+        if (controls.contains(target)) return true;
         if (contextMenu && (target === contextMenu || contextMenu.contains(target))) return true;
         return false;
     }
@@ -713,6 +636,7 @@ export function select(
 
     listen('button-press-event', e => {
         pointer = point(e);
+        if (controls.dismiss()) return;
         const btn = e.get_button();
         if (btn === 3) {
             if (r.width > 0 && r.height > 0) openContextMenu(pointer.x, pointer.y);
@@ -761,7 +685,7 @@ export function select(
             } else if (tool === 'pen') {
                 draft = {id, type: 'pen', points: [local], color, strokeWidth};
             } else if (tool === 'highlighter') {
-                draft = {id, type: 'highlighter', points: [local], color, strokeWidth: Math.max(14, strokeWidth * 5)};
+                draft = {id, type: 'highlighter', points: [local], color, strokeWidth: highlightWidth};
             } else if (tool === 'mosaic') {
                 draft = {id, type: 'mosaic', x: local.x, y: local.y, width: 0, height: 0, blockSize: mosaicBlock};
             } else if (tool === 'redact') {
@@ -909,7 +833,10 @@ export function select(
 
     listen('key-press-event', e => {
         const k = e.get_key_symbol();
+        if (!contextMenu && !drag && !draft && !movingAnn &&
+            controls.navigate(k, Boolean(e.get_state() & Clutter.ModifierType.SHIFT_MASK))) return;
         if (k === Clutter.KEY_Escape) {
+            if (controls.dismiss()) return;
             if (contextMenu) {
                 closeContextMenu();
                 return;

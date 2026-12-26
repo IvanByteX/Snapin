@@ -1,4 +1,4 @@
-import {clamp, intersect, type Rect} from '../capture/geometry.js';
+import {clamp, type Rect} from '../capture/geometry.js';
 
 export type OcrLanguage = 'chi_sim+eng' | 'chi_sim' | 'eng';
 export type OcrResult =
@@ -20,18 +20,7 @@ export function decodeResult(bytes: Uint8Array): OcrResult {
     return text.trim() ? {status: 'ok', text} : {status: 'empty'};
 }
 
-export function resultMonitor(rect: Rect, monitors: Rect[]) {
-    let best = monitors[0],
-        area = 0;
-    for (const monitor of monitors) {
-        const part = intersect(rect, monitor);
-        if (part && part.width * part.height > area) {
-            area = part.width * part.height;
-            best = monitor;
-        }
-    }
-    return best;
-}
+export {selectionMonitor as resultMonitor} from '../capture/geometry.js';
 
 export function placeResult(rect: Rect, screen: Rect, width: number, height: number) {
     const gap = 14,

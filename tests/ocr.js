@@ -43,12 +43,12 @@ export async function testOcr({ext, board, click, key, keyCombo, start, drag, de
     const extract = ext.session.toolbar
         .get_first_child()
         .get_children()
-        .find((b) => b.label === '提取文字');
+        .find((b) => b.name === 'snapin-ocr');
     assert(extract, 'primary OCR action');
     const [x, y] = extract.get_transformed_position();
     await click(x + extract.width / 2, y + extract.height / 2);
     await until(() => panel()?.mapped, 'OCR panel');
-    if (!GLib.find_program_in_path('tesseract')) {
+    if (!GLib.find_program_in_path('tesseract') && !GLib.file_test(GLib.get_user_data_dir()+'/snapin/ocr/tesseract', GLib.FileTest.IS_EXECUTABLE)) {
         await until(() => status()?.includes('tesseract-ocr'), 'missing engine hint');
         key(Clutter.KEY_Escape);
         await until(() => !panel() && ext.session?.toolbar.visible, 'missing engine back');

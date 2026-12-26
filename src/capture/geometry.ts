@@ -32,3 +32,16 @@ export function crop(selection:Rect,frame:Frame){
     const visible=frame.monitors.map(m=>intersect(pixels,map(m))).filter(r=>r!==null);
     return visible.length?{pixels,visible}:null;
 }
+
+export function selectionMonitor(rect: Rect, monitors: Rect[]) {
+    let best = monitors[0],
+        area = 0;
+    for (const monitor of monitors) {
+        const part = intersect(rect, monitor);
+        if (part && part.width * part.height > area) {
+            area = part.width * part.height;
+            best = monitor;
+        }
+    }
+    return best;
+}

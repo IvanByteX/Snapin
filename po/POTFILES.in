@@ -1,6 +1,8 @@
 src/extension.ts
 src/pin/manager.ts
+src/pin/toolbar.ts
 src/platform/panel.ts
 src/prefs.ts
 src/selection/ocr-panel.ts
+src/selection/toolbar.ts
 src/selection/view.ts

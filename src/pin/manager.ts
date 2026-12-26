@@ -1,3 +1,5 @@
+import {PinToolbar} from './toolbar.js';
+import {surfaceTheme} from '../platform/controls.js';
 import Clutter from 'gi://Clutter';
 import type Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -71,6 +73,7 @@ interface DragState {
 }
 
 export class PinManager {
+    private readonly toolbar: PinToolbar<PinItem>;
     private nextId = 1;
     private pins: PinItem[] = [];
     private focused?: PinItem;
@@ -94,6 +97,21 @@ export class PinManager {
         private readonly onClickThroughChange?: (count: number) => void,
         restored: PinSnapshot[] = [],
     ) {
+        this.toolbar = new PinToolbar<PinItem>(
+            this.translate,
+            p => !this.disposed && !this.capturing && !this.locked && !this.inOverview &&
+                !this.drag && !this.contextMenu && p.desiredVisible && !p.clickThrough && this.pins.includes(p),
+            (pin, step) => {
+                const r = pinBox(pin.geom);
+                pin.geom = step === 0 ? resetPinZoom(pin.geom, stageBounds()) :
+                    zoomPinAt(pin.geom, step, {x: r.x + r.width / 2, y: r.y + r.height / 2});
+                this.applyGeometry(pin);
+            },
+            p => copy(p.bytes, p.mime),
+            p => this.closePin(p, true),
+        );
+        const screens = Main.layoutManager.connect('monitors-changed', () => this.toolbar.hide());
+        this.cleanup.push(() => Main.layoutManager.disconnect(screens));
         this.inOverview = Boolean(Main.overview.visible);
         this.locked = isSessionLocked();
 
@@ -353,6 +371,7 @@ export class PinManager {
 
     dispose(preserveForLock: boolean): PinSnapshot[] {
         this.disposed = true;
+        this.toolbar.hide();
         if (this.gcIdleId) {
             GLib.Source.remove(this.gcIdleId);
             this.gcIdleId = 0;
@@ -450,6 +469,7 @@ export class PinManager {
         this.applyGeometry(pin);
         actor.set_opacity(Math.round(pin.geom.opacity * 255));
         this.wireEvents(pin);
+        this.toolbar.watch(pin);
         addPinChrome(actor);
         this.pins.push(pin);
         this.syncVisibility();
@@ -460,13 +480,14 @@ export class PinManager {
         const box = pinBox(pin.geom);
         pin.image.set_size(box.width, box.height);
         pin.actor.set_position(box.x, box.y);
+        this.toolbar.update(pin);
     }
 
     private openContextMenu(pin: PinItem, x: number, y: number): void {
         this.closeContextMenu();
         const tr = this.translate();
         const menu = new St.BoxLayout({
-            style_class: 'snapin-context-menu',
+            style_class: 'snapin-context-menu ' + surfaceTheme(),
             vertical: true,
             reactive: true,
         });
@@ -543,6 +564,7 @@ export class PinManager {
         pin.actor.connect('button-press-event', (_, event: Clutter.Event) => {
             if (pin.clickThrough) return Clutter.EVENT_PROPAGATE;
             const button = event.get_button();
+            this.toolbar.hide();
             if (button === 3) {
                 raisePinChrome(pin.actor);
                 this.focusPin(pin, event.get_time());
@@ -593,6 +615,7 @@ export class PinManager {
             pin.geom.y = next.y;
             pin.actor.set_position(next.x, next.y);
             this.endDrag();
+            this.toolbar.schedule(pin);
             return Clutter.EVENT_STOP;
         });
 
@@ -668,7 +691,7 @@ export class PinManager {
             const hitMenu = Boolean(
                 this.contextMenu && source && (source === this.contextMenu || this.contextMenu.contains(source)),
             );
-            if (hitMenu) return Clutter.EVENT_PROPAGATE;
+            if (hitMenu || (source && this.toolbar.contains(source))) return Clutter.EVENT_PROPAGATE;
             const hitAnyPin = Boolean(
                 source &&
                     this.pins.some(
@@ -704,6 +727,7 @@ export class PinManager {
         const wasClickThrough = pin.clickThrough;
         if (wasFocused) this.clearFocusVisuals();
         const idx = this.pins.indexOf(pin);
+        this.toolbar.hide(pin);
         if (idx >= 0) this.pins.splice(idx, 1);
         if (wasFocused) blurPinActor(pin.actor, restoreWindow);
         pin.actor.hide();
@@ -755,6 +779,7 @@ export class PinManager {
             locked: this.locked,
         });
         this.pins.forEach((pin, i) => {
+            if (!visibleList[i] || this.capturing || pin.clickThrough) this.toolbar.hide(pin);
             pin.actor.visible = visibleList[i];
             pin.actor.reactive = !this.capturing && !pin.clickThrough;
             pin.actor.can_focus = pin.actor.reactive;
