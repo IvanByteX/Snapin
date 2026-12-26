@@ -1,7 +1,13 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {communicateSubprocess} from './process.js';
-import {type OcrLanguage, type OcrResult, languages, decodeResult} from '../ocr/model.js';
+import {
+    type OcrLanguage,
+    type OcrResult,
+    decodeResult,
+    languages,
+    resolveTesseractLanguage,
+} from '../ocr/model.js';
 
 export type OcrEngine =
     | {status: 'ready'; engine: string; packs: OcrLanguage[]}
@@ -33,6 +39,7 @@ export async function recognize(
     image: () => Promise<GLib.Bytes | null>,
     language: OcrLanguage,
     job: Gio.Cancellable,
+    locale?: string,
 ): Promise<OcrResult> {
     let expired = false;
     const timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 10_000, () => {
@@ -45,11 +52,12 @@ export async function recognize(
         if (job.is_cancelled()) return {status: expired ? 'timeout' : 'failed'};
         if (probe.status !== 'ready') return probe;
         const {engine, packs} = probe;
-        if (!packs.includes(language)) return {status: 'languages', packs};
+        const tesseractLang = resolveTesseractLanguage(language, packs, locale ?? GLib.get_language_names()[0]);
+        if (!tesseractLang) return {status: 'languages', packs};
         const png = await image();
         if (!png || job.is_cancelled()) return {status: expired ? 'timeout' : 'failed'};
         const result = await communicateSubprocess(
-            [engine, 'stdin', 'stdout', '-l', language, '--psm', '6'],
+            [engine, 'stdin', 'stdout', '-l', tesseractLang, '--psm', '6'],
             png,
             job,
         );

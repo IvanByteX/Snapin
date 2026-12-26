@@ -56,12 +56,16 @@ for (const [lang, expectedTitle] of [['en', 'General'], ['zh_CN', '常规'], ['j
         throw Error('OCR language check not finished');
     if (GLib.getenv('SNAPIN_TEST_OCR_RUNTIME') && lang !== 'ja' && !engine.subtitle.includes('English'))
         throw Error('Expected Chinese and English packs');
-    language.selected = 2;
+    if (settings.get_string('ocr-language') !== 'auto' || language.selected !== 0)
+        throw Error('Default OCR language should be auto');
+    if (language.model.get_n_items() > 6)
+        throw Error('OCR language dropdown should only show Auto + installed packs, got ' + language.model.get_n_items());
+    settings.set_string('ocr-language', 'eng');
     if (settings.get_string('ocr-language') !== 'eng') throw Error('OCR language not persisted');
-    language.selected = 5;
+    settings.set_string('ocr-language', 'jpn+eng');
     if (settings.get_string('ocr-language') !== 'jpn+eng') throw Error('Extended OCR language not persisted');
     settings.reset('ocr-language');
-    if (language.selected !== 0) throw Error('OCR language not reset');
+    if (language.selected !== 0 || settings.get_string('ocr-language') !== 'auto') throw Error('OCR language not reset');
     print('SNAPIN_OCR_PREFERENCES_OK',lang);
     print('SNAPIN_PREFERENCES',page.title,win.get_width(),win.get_height());
     win.destroy();

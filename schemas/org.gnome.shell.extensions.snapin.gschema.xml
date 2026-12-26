@@ -18,6 +18,7 @@
     </key>
     <key name="ocr-language" type="s">
       <choices>
+        <choice value="auto"/>
         <choice value="chi_sim+eng"/>
         <choice value="chi_sim"/>
         <choice value="eng"/>
@@ -40,7 +41,7 @@
         <choice value="por+eng"/>
         <choice value="por"/>
       </choices>
-      <default>'chi_sim+eng'</default>
+      <default>'auto'</default>
       <summary>Text recognition language</summary>
     </key>
     <key name="shortcut-capture" type="s">

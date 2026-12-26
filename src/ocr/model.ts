@@ -1,7 +1,7 @@
 import type {Translator} from '../i18n/index.js';
 import {clamp, type Rect} from '../capture/geometry.js';
 
-export const OCR_LANGUAGES = [
+export const CONCRETE_OCR_LANGUAGES = [
     'chi_sim+eng',
     'chi_sim',
     'eng',
@@ -24,14 +24,18 @@ export const OCR_LANGUAGES = [
     'por+eng',
     'por',
 ] as const;
+
+export const OCR_LANGUAGES = ['auto', ...CONCRETE_OCR_LANGUAGES] as const;
+export type ConcreteOcrLanguage = typeof CONCRETE_OCR_LANGUAGES[number];
 export type OcrLanguage = typeof OCR_LANGUAGES[number];
 
 export function ocrLanguage(value: string): OcrLanguage {
-    return OCR_LANGUAGES.find(lang => lang === value) ?? OCR_LANGUAGES[0];
+    return OCR_LANGUAGES.find(lang => lang === value) ?? 'auto';
 }
 
 export function languageLabel(language: OcrLanguage, tr: Translator): string {
     switch (language) {
+        case 'auto': return tr('Auto');
         case 'chi_sim+eng': return tr('Simplified Chinese + English');
         case 'chi_sim': return tr('Simplified Chinese');
         case 'eng': return tr('English');
@@ -61,13 +65,84 @@ export type OcrResult =
     | {status: 'languages'; packs: OcrLanguage[]}
     | {status: 'missing' | 'timeout' | 'empty' | 'large' | 'failed'};
 
-export function languages(report: string): OcrLanguage[] {
+export function languages(report: string): ConcreteOcrLanguage[] {
     const names = new Set(report.split(/\s+/));
-    return OCR_LANGUAGES.filter(option => option.split('+').every(pack => names.has(pack)));
+    return CONCRETE_OCR_LANGUAGES.filter(option => option.split('+').every(pack => names.has(pack)));
+}
+
+function localePreferredPack(locale?: string): ConcreteOcrLanguage | null {
+    const low = (locale ?? '').toLowerCase();
+    if (!low) return null;
+    if (low.startsWith('zh_tw') || low.startsWith('zh_hk') || low.includes('hant')) return 'chi_tra';
+    if (low.startsWith('zh')) return 'chi_sim';
+    if (low.startsWith('ja')) return 'jpn';
+    if (low.startsWith('ko')) return 'kor';
+    if (low.startsWith('de')) return 'deu';
+    if (low.startsWith('fr')) return 'fra';
+    if (low.startsWith('es')) return 'spa';
+    if (low.startsWith('ru')) return 'rus';
+    if (low.startsWith('it')) return 'ita';
+    if (low.startsWith('pt')) return 'por';
+    if (low.startsWith('en')) return 'eng';
+    return null;
+}
+
+/**
+ * Resolves the effective Tesseract `-l` argument for `'auto'` or an explicit choice.
+ * For `'auto'`, combines up to 3 installed base packs (prioritizing system locale + English
+ * + other installed languages) so mixed-language desktops work without manual switching.
+ */
+export function resolveTesseractLanguage(
+    requested: OcrLanguage,
+    packs: readonly OcrLanguage[],
+    locale?: string,
+): string | null {
+    if (requested !== 'auto') {
+        return packs.includes(requested) ? requested : null;
+    }
+    const singles = packs.filter(p => p !== 'auto' && !p.includes('+')) as ConcreteOcrLanguage[];
+    if (singles.length === 0) return null;
+    const preferred = localePreferredPack(locale);
+    const ordered: ConcreteOcrLanguage[] = [];
+    const pushIf = (code: ConcreteOcrLanguage | null) => {
+        if (code && singles.includes(code) && !ordered.includes(code)) ordered.push(code);
+    };
+    if (preferred && preferred !== 'eng') pushIf(preferred);
+    // Keep non-English installed packs ahead of English so CJK recognition stays primary.
+    for (const s of singles) if (s !== 'eng') pushIf(s);
+    pushIf('eng');
+    return ordered.slice(0, 3).join('+');
+}
+
+export function resolvedAutoLabel(packs: readonly OcrLanguage[], tr: Translator, locale?: string): string {
+    const resolved = resolveTesseractLanguage('auto', packs, locale);
+    if (!resolved) return '';
+    const exact = OCR_LANGUAGES.find(opt => opt === resolved);
+    if (exact) return languageLabel(exact, tr);
+    return resolved
+        .split('+')
+        .map(part => {
+            const match = OCR_LANGUAGES.find(opt => opt === part);
+            return match ? languageLabel(match, tr) : part;
+        })
+        .join(' + ');
+}
+
+/**
+ * Returns only `auto` + installed language options (plus `selected` if explicitly saved while unavailable)
+ * so the Preferences dropdown stays concise instead of showing dozens of uninstalled languages.
+ */
+export function visibleOcrOptions(packs: readonly OcrLanguage[], selected: OcrLanguage): OcrLanguage[] {
+    const options: OcrLanguage[] = ['auto'];
+    for (const pack of packs) {
+        if (pack !== 'auto' && !options.includes(pack)) options.push(pack);
+    }
+    if (selected !== 'auto' && !options.includes(selected)) options.push(selected);
+    return options;
 }
 
 export function availableLanguagesLabel(packs: readonly OcrLanguage[], tr: Translator): string {
-    const singles = packs.filter(pack => !pack.includes('+'));
+    const singles = packs.filter(pack => pack !== 'auto' && !pack.includes('+'));
     if (singles.length === 0) return '';
     if (packs.includes('chi_sim+eng')) {
         const rest = singles.filter(pack => pack !== 'chi_sim' && pack !== 'eng');
@@ -81,9 +156,11 @@ export function availableLanguagesLabel(packs: readonly OcrLanguage[], tr: Trans
 }
 
 export function fallbackLanguage(requested: OcrLanguage, packs: readonly OcrLanguage[]): OcrLanguage | undefined {
-    if (packs.length === 0) return undefined;
+    const concrete = packs.filter(p => p !== 'auto');
+    if (concrete.length === 0) return undefined;
+    if (requested === 'auto') return concrete[0];
     const parts = requested.split('+');
-    return packs.find(pack => parts.some(part => pack === part)) ?? packs[0];
+    return concrete.find(pack => parts.some(part => pack === part)) ?? concrete[0];
 }
 
 export function decodeResult(bytes: Uint8Array): OcrResult {

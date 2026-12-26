@@ -2,7 +2,14 @@ import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {OCR_LANGUAGES, type OcrLanguage, availableLanguagesLabel, languageLabel, ocrLanguage} from './ocr/model.js';
+import {
+    type OcrLanguage,
+    availableLanguagesLabel,
+    languageLabel,
+    ocrLanguage,
+    resolvedAutoLabel,
+    visibleOcrOptions,
+} from './ocr/model.js';
 import {readAiConfig, runAiCleanup} from './platform/ai.js';
 import {probeOcr} from './platform/ocr.js';
 import Gtk from 'gi://Gtk?version=4.0';
@@ -150,23 +157,55 @@ export default class SnapinPreferences extends ExtensionPreferences {
         });
         engine.add_suffix(refresh);
         engine.activatable_widget = refresh;
+        let probe: Gio.Cancellable | undefined;
+        let packs: OcrLanguage[] = [];
+        let displayedOptions: OcrLanguage[] = [];
+        let syncingLanguage = false;
         const language = new Adw.ComboRow({
             name: 'snapin-ocr-language',
             title: tr('Recognition Language'),
-            model: Gtk.StringList.new(OCR_LANGUAGES.map(value => languageLabel(value, tr))),
         });
-        let probe: Gio.Cancellable | undefined;
-        let packs: OcrLanguage[] = [];
         const syncLanguage = () => {
-            const selected = ocrLanguage(settings.get_string('ocr-language'));
-            language.selected = OCR_LANGUAGES.indexOf(selected);
-            language.subtitle = packs.length && !packs.includes(selected)
-                ? tr('Selected language unavailable. Choose an installed language.')
-                : '';
+            syncingLanguage = true;
+            try {
+                const selected = ocrLanguage(settings.get_string('ocr-language'));
+                const nextOptions = visibleOcrOptions(packs, selected);
+                if (
+                    nextOptions.length !== displayedOptions.length ||
+                    nextOptions.some((opt, idx) => opt !== displayedOptions[idx])
+                ) {
+                    displayedOptions = nextOptions;
+                    language.model = Gtk.StringList.new(
+                        displayedOptions.map(value => languageLabel(value, tr)),
+                    );
+                }
+                const idx = displayedOptions.indexOf(selected);
+                language.selected = idx >= 0 ? idx : 0;
+                if (selected === 'auto') {
+                    const autoResolved = resolvedAutoLabel(
+                        packs,
+                        tr,
+                        settings.get_string('language') === 'system'
+                            ? GLib.get_language_names()[0]
+                            : settings.get_string('language'),
+                    );
+                    language.subtitle = autoResolved
+                        ? tr('Automatic · %1').replace('%1', autoResolved)
+                        : '';
+                } else {
+                    language.subtitle =
+                        packs.length && !packs.includes(selected)
+                            ? tr('Selected language unavailable. Choose an installed language.')
+                            : '';
+                }
+            } finally {
+                syncingLanguage = false;
+            }
         };
         syncLanguage();
         language.connect('notify::selected', () => {
-            const next = OCR_LANGUAGES[language.selected];
+            if (syncingLanguage) return;
+            const next = displayedOptions[language.selected];
             if (next && settings.get_string('ocr-language') !== next)
                 settings.set_string('ocr-language', next);
         });
@@ -264,6 +303,8 @@ export default class SnapinPreferences extends ExtensionPreferences {
                 aiTestRow.subtitle = tr('AI request timed out. Try again.');
             else if (result.status === 'http_error')
                 aiTestRow.subtitle = tr('AI request failed (HTTP %1).').replace('%1', String(result.code ?? ''));
+            else if (result.status === 'empty')
+                aiTestRow.subtitle = tr('AI returned empty output.');
             else
                 aiTestRow.subtitle = tr('AI request failed. Check the endpoint and model.');
         });
@@ -361,6 +402,50 @@ export default class SnapinPreferences extends ExtensionPreferences {
             title: tr('Version'),
             subtitle: String(this.metadata['version-name'] ?? this.metadata.version ?? '0.4.0'),
         });
+        const repoUrl = String(this.metadata.url ?? '').trim();
+        const authorUrl = repoUrl ? repoUrl.replace(/\/[^/]+$/, '') : '';
+        const openExternal = (uri: string) => {
+            if (!uri) return;
+            try {
+                new Gtk.UriLauncher({uri}).launch(window, null, null);
+            } catch {
+                // Ignore if desktop portal is unavailable in headless checks.
+            }
+        };
+        const authorRow = new Adw.ActionRow({
+            name: 'snapin-about-author',
+            title: tr('Author'),
+            subtitle: 'IvanByteX',
+            activatable: Boolean(authorUrl),
+        });
+        if (authorUrl) {
+            const authorBtn = new Gtk.Button({
+                icon_name: 'external-link-symbolic',
+                tooltip_text: authorUrl,
+                valign: Gtk.Align.CENTER,
+                css_classes: ['flat'],
+            });
+            authorBtn.connect('clicked', () => openExternal(authorUrl));
+            authorRow.add_suffix(authorBtn);
+            authorRow.activatable_widget = authorBtn;
+        }
+        const repoRow = new Adw.ActionRow({
+            name: 'snapin-about-github',
+            title: tr('GitHub'),
+            subtitle: repoUrl ? repoUrl.replace(/^[^:]+:\/\//, '') : 'IvanByteX/Snapin',
+            activatable: Boolean(repoUrl),
+        });
+        if (repoUrl) {
+            const repoBtn = new Gtk.Button({
+                icon_name: 'external-link-symbolic',
+                tooltip_text: repoUrl,
+                valign: Gtk.Align.CENTER,
+                css_classes: ['flat'],
+            });
+            repoBtn.connect('clicked', () => openExternal(repoUrl));
+            repoRow.add_suffix(repoBtn);
+            repoRow.activatable_widget = repoBtn;
+        }
         const platformRow = new Adw.ActionRow({
             title: tr('Target Platform'),
             subtitle: 'Ubuntu 24.04–26.04 · GNOME Shell 46–50 · Wayland',
@@ -371,6 +456,8 @@ export default class SnapinPreferences extends ExtensionPreferences {
         });
         versionRow.add_prefix(logo);
         aboutGroup.add(versionRow);
+        aboutGroup.add(authorRow);
+        aboutGroup.add(repoRow);
         aboutGroup.add(platformRow);
         aboutGroup.add(systemPrintRow);
         aboutPage.add(aboutGroup);

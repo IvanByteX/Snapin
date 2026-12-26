@@ -571,3 +571,15 @@ msgstr "Снимок через %1 с"
 
 msgid "Capturing in %1 s"
 msgstr "Снимок через %1 с"
+
+msgid "Auto"
+msgstr "Авто"
+
+msgid "Automatic · %1"
+msgstr "Авто · %1"
+
+msgid "Author"
+msgstr "Автор"
+
+msgid "GitHub"
+msgstr "Репозиторий GitHub"

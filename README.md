@@ -6,13 +6,14 @@
 
 **Native Wayland screenshot, annotation, offline OCR, and floating pin extension for GNOME Shell.**
 
-[![Latest Release](https://img.shields.io/github/v/release/IvanByteX/Snapin?sort=semver&color=235edb)](https://github.com/IvanByteX/Snapin/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/IvanByteX/Snapin?display_name=tag&label=Release&color=235edb)](https://github.com/IvanByteX/Snapin/releases/latest)
 [![CI](https://github.com/IvanByteX/Snapin/actions/workflows/check.yml/badge.svg)](https://github.com/IvanByteX/Snapin/actions/workflows/check.yml)
+[![Release Workflow](https://github.com/IvanByteX/Snapin/actions/workflows/release.yml/badge.svg)](https://github.com/IvanByteX/Snapin/actions/workflows/release.yml)
 [![GNOME Shell](https://img.shields.io/badge/GNOME%20Shell-46%E2%80%9350-4a86cf?logo=gnome&logoColor=white)](https://extensions.gnome.org/)
 [![Wayland](https://img.shields.io/badge/Display-Wayland-orange)](https://wayland.freedesktop.org/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-**English** · [简体中文](README.zh-CN.md) · [Releases](https://github.com/IvanByteX/Snapin/releases) · [User Guide](docs/guides/en.md) · [Changelog](CHANGELOG.md)
+**English** · [简体中文](README.zh-CN.md) · [Latest Release (`v1.2.1`)](https://github.com/IvanByteX/Snapin/releases/latest) · [User Guide](docs/guides/en.md) · [Changelog](CHANGELOG.md) · [1.3 Roadmap](docs/roadmap/v1.3/README.md)
 
 </div>
 
@@ -42,7 +43,7 @@ Snapin is built directly for GNOME Shell on Wayland with mixed-DPI multi-monitor
   - Arrows, rectangles, ellipses, pen, highlighter, numbered steps, inline text (with Fcitx 5 candidate support and `Ctrl+E` GTK4 fallback), solid redaction, and **live pixelated mosaic preview**.
   - Drag corner handles on shapes/mosaics/redactions and endpoint handles on arrows to resize or reshape cleanly; press `Tab` in Color Picker mode to cycle **`HEX` / `RGB` / `HSL`**.
 - **Offline OCR & Optional AI Text Cleanup (`O`)**
-  - Extract text from selections or existing pins locally with Tesseract 5 (21 language options + automatic installed-pack fallback) and review inline before copying (`Ctrl+Enter`).
+  - Extract text from selections or existing pins locally with Tesseract 5: defaults to **Auto** (automatically combines installed packs) and shows only installed languages in Preferences, with inline review before copying (`Ctrl+Enter`).
   - Built-in offline **Clean Paragraphs**, **Markdown**, and **Undo Format** (`Ctrl+Z`), plus optional **AI Tidy** / **AI Markdown** connecting to local Ollama or any OpenAI-compatible API (off by default, isolated `Soup 3.0` worker, zero background traffic).
 - **Floating Screenshot Clipboard (`Alt+F3`)**
   - Centered card-grid panel keeping up to 8 recent Snapin captures (24 MiB max) strictly in memory. Press `1–8` for instant copy, or `Enter` copy / `F3` pin / `E` annotate / `O` OCR / `S` save / `Del` delete.
@@ -65,6 +66,8 @@ Snapin is built directly for GNOME Shell on Wayland with mixed-DPI multi-monitor
 ## Installation
 
 ### Option 1: Install from GitHub Releases (Recommended)
+
+> **Current Release:** [`v1.2.1`](https://github.com/IvanByteX/Snapin/releases/tag/v1.2.1) · [All Releases](https://github.com/IvanByteX/Snapin/releases)
 
 Download `snapin@ivanbyte.local.shell-extension.zip` and `SHA256SUMS` from the [Latest Release](https://github.com/IvanByteX/Snapin/releases/latest), then verify and install:
 
@@ -138,7 +141,7 @@ Automated verification reports, isolated GNOME Shell dual-monitor benchmarks, an
 - [Contributing Guide](CONTRIBUTING.md)
 - [Verification Report](docs/testing/report.md)
 - [Current Status & Real-Desktop Checklist](docs/STATUS.md)
-- [Roadmap](docs/roadmap/v1.2/README.md) · [Documentation Index](docs/README.md)
+- [1.3 Roadmap](docs/roadmap/v1.3/README.md) · [Documentation Index](docs/README.md)
 
 ## License
 

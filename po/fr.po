@@ -571,3 +571,15 @@ msgstr "Capture dans %1 s"
 
 msgid "Capturing in %1 s"
 msgstr "Capture dans %1 s"
+
+msgid "Auto"
+msgstr "Automatique"
+
+msgid "Automatic · %1"
+msgstr "Automatique · %1"
+
+msgid "Author"
+msgstr "Auteur"
+
+msgid "GitHub"
+msgstr "Dépôt GitHub"

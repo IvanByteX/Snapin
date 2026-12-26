@@ -2,6 +2,16 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.2.1] - 2026-12-27
+
+### Fixed
+- **Reasoning/thinking AI models in Test Connection** (e.g. `deepseek-flash`, `deepseek-reasoner`, `qwen3`): Increase test-connection `max_tokens` from 16 to 128, treat valid `reasoning_content` responses during connection tests as connected without leaking reasoning text into OCR output, raise AI cleanup timeout to 45 s, and display the explicit empty-output message in Preferences when applicable.
+
+### Improved
+- **Automatic OCR language mode (`Auto`) & concise dropdown**: Default `ocr-language` to `auto`, automatically combining installed Tesseract packs (up to 3 languages, prioritizing system locale + installed languages + English) so bilingual desktops work without manual switching. Filter the **Recognition Language** dropdown in Preferences to show only **Auto** and actually installed language packs.
+- **About page author & GitHub links**: Add clickable **Author (`IvanByteX`)** and **GitHub (`github.com/IvanByteX/Snapin`)** rows in **Preferences → About** opening the profile and repository via GTK's `UriLauncher`.
+- **Documentation & Roadmap**: Refresh README release badges and direct download links, and publish the [1.3 Roadmap](docs/roadmap/v1.3/README.md).
+
 ## [1.2.0] - 2026-12-27
 
 ### Added

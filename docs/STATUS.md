@@ -1,10 +1,10 @@
 # Snapin 当前进度与交接
 
-更新于 2026-12-27，适用于 **1.2.0（扩展版本 26，正式版基线 `main` / 标签 `v1.2.0`）**。[开发计划](PLAN.md) · [1.2 路线图](roadmap/v1.2/README.md) · [验收记录](testing/report.md) · [使用手册](guides/zh-CN.md) · [构建与测试](../CONTRIBUTING.md)
+更新于 2026-12-27，适用于 **1.2.1（扩展版本 27，正式版基线 `main` / 标签 `v1.2.1`）**。[开发计划](PLAN.md) · [1.3 路线图](roadmap/v1.3/README.md) · [验收记录](testing/report.md) · [使用手册](guides/zh-CN.md) · [构建与测试](../CONTRIBUTING.md)
 
 ## 从这里接手
 
-当前正式基线为 `main` 的 `1.2.0`（标签 `v1.2.0`）。先核对本地改动和三个版本，再决定测试对象。以下命令只读取状态。
+当前正式基线为 `main` 的 `1.2.1`（标签 `v1.2.1`）。先核对本地改动和三个版本，再决定测试对象。以下命令只读取状态。
 
 ```bash
 git status -sb
@@ -30,6 +30,7 @@ gnome-extensions info snapin@ivanbyte.local
 | 1.2.0 | **贴图工作台增强** | `src/pin/model.ts`、`src/pin/manager.ts`、`src/pin/toolbar.ts`。支持 `Ctrl+S` 另存为 PNG、`R` 顺时针 90° 旋转、`H`/`V` 水平/垂直翻转、多贴图拖动边线/中心磁吸对齐（按住 `Alt` 临时关闭）与引导线、并排整理贴图及隐藏当前贴图 |
 | 1.2.0 | **实时马赛克预览、标注控制手柄与多格式取色** | `src/annotation/model.ts`、`src/annotation/render.ts`、`src/selection/view.ts`。选区与贴图编辑内实时像素化预览马赛克；选中矩形/椭圆/马赛克/遮挡/箭头后拖动角点或端点手柄实时调整；取色器按 `Tab` 循环切换 `HEX` / `RGB` / `HSL` |
 | 1.2.0 | **延时截图（3 s / 5 s）与 OCR 60 样本基准 / 故障注入** | `src/extension.ts` + `src/platform/panel.ts` 提供非阻塞倒计时悬浮条（可正常打开右键菜单/悬停气泡并一键取消）；`scripts/ocr-benchmark.mjs`（60 样本 CER 0%–1.72%，P95 `110.6 ms`）与 `tests/ocr-faults.test.mjs`（20 次连续取消 0 残留进程） |
+| 1.2.1 | **OCR 默认 `Auto` 与精简语言下拉 + 关于页作者与 GitHub 跳转** | `src/ocr/model.ts`、`src/platform/ocr.ts`、`src/prefs.ts`。默认 `ocr-language='auto'` 自动组合已装语言包（最多 3 个），首选项仅显示 `Auto` + 本机已装包；关于页新增可点击的作者 `IvanByteX` 与 GitHub 仓库跳转 |
 
 ## 本轮验证
 

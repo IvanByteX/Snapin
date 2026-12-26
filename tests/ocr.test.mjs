@@ -10,7 +10,10 @@ import {
     languages,
     ocrLanguage,
     placeResult,
+    resolveTesseractLanguage,
+    resolvedAutoLabel,
     resultMonitor,
+    visibleOcrOptions,
 } from '../build/ocr/model.js';
 import {formatMarkdown, formatParagraphs} from '../build/ocr/format.js';
 import {buildChatEndpoint, buildChatPayload, extractChatContent, isAiConfigured} from '../build/ocr/ai.js';
@@ -32,9 +35,17 @@ test('OCR requires exact language names and offers only installed options', () =
         'deu+eng',
         'deu',
     ]);
+    assert.equal(ocrLanguage('auto'), 'auto');
     assert.equal(ocrLanguage('jpn+eng'), 'jpn+eng');
-    assert.equal(ocrLanguage('unknown'), 'chi_sim+eng');
+    assert.equal(ocrLanguage('unknown'), 'auto');
     const id = s => s;
+    const zhEn = languages('chi_sim\neng\n');
+    assert.deepEqual(visibleOcrOptions(zhEn, 'auto'), ['auto', 'chi_sim+eng', 'chi_sim', 'eng']);
+    assert.deepEqual(visibleOcrOptions(zhEn, 'jpn+eng'), ['auto', 'chi_sim+eng', 'chi_sim', 'eng', 'jpn+eng']);
+    assert.equal(resolveTesseractLanguage('auto', zhEn, 'en_US'), 'chi_sim+eng');
+    assert.equal(resolveTesseractLanguage('auto', languages('eng\n'), 'zh_CN'), 'eng');
+    assert.equal(resolveTesseractLanguage('auto', languages('chi_sim\neng\njpn\n'), 'ja_JP'), 'jpn+chi_sim+eng');
+    assert.equal(resolvedAutoLabel(zhEn, id, 'en_US'), 'Simplified Chinese + English');
     assert.equal(
         availableLanguagesLabel(languages('chi_sim\neng\njpn\n'), id),
         'Simplified Chinese + English, Japanese',
@@ -123,7 +134,21 @@ test('AI endpoint normalization, config validation and response extraction handl
         ),
         '| A | B |\n| --- | --- |\n| 1 | 2 |',
     );
-    assert.equal(buildChatPayload('qwen2.5', 'test', 'ping').max_tokens, 16);
+    assert.equal(
+        extractChatContent(
+            JSON.stringify({choices: [{message: {content: '', reasoning_content: 'We should reply OK'}}]}),
+            'test',
+        ),
+        'OK',
+    );
+    assert.equal(
+        extractChatContent(
+            JSON.stringify({choices: [{message: {content: '', reasoning_content: 'Only thinking'}}]}),
+            'tidy',
+        ),
+        null,
+    );
+    assert.equal(buildChatPayload('qwen2.5', 'test', 'ping').max_tokens, 128);
 });
 
 test('ai-worker subprocess talks OpenAI chat completions over Soup 3.0 to a local loopback server', async () => {

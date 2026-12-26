@@ -1,3 +1,11 @@
+# 1.2.1 · OCR 自动语言精简、思考模型连接修复与关于页跳转
+
+[1.3 路线图](../roadmap/v1.3/README.md) · [交接](../STATUS.md)
+
+- `pnpm typecheck`（8 份 `.po` 全部 198 条词条与占位符校验）、46 项测试与静态隐私审计全部通过。
+- 新增 `ocr-language='auto'` 默认模式与已装语言包精简过滤单测（自动按 CJK 优先组合最多 3 个已装语言包，首选项仅显示 `Auto` + 本机实际已装包）；修复思考型 AI 模型（如 `deepseek-flash`、`deepseek-reasoner`）在测试连接中因 `max_tokens: 16` 耗尽于 `reasoning_content` 而误报失败的问题，并放宽 AI 整理超时至 45 s；在「关于」页补齐可点击的作者 `IvanByteX` 与 GitHub 仓库跳转（由 `metadata.json` 的 `url` 动态派生，零硬编码远程地址）。
+- 实测本机已安装的 `1.2.1`（27）对 DeepSeek `deepseek-flash` 的 `ai-worker.js` 测试连接返回 `{"status":"ok","text":"OK"}`；发行包 `dist/v1.2.1/snapin@ivanbyte.local.shell-extension.zip` SHA-256：`8053b59096659e56c9b02dd2f139103aa325987aa8b7d9a432214b9d98d7ecbd`，已直接安装至用户扩展目录并通过 GitHub Actions 自动发布 `v1.2.1`。
+
 # 1.2.0 · 正式版发布验证
 
 [验证记录](v1.2.0/verification.log) · [1.2 计划](../roadmap/v1.2/README.md) · [交接](../STATUS.md)

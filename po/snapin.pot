@@ -59,6 +59,15 @@ msgstr ""
 msgid "Arrow"
 msgstr ""
 
+msgid "Author"
+msgstr ""
+
+msgid "Auto"
+msgstr ""
+
+msgid "Automatic · %1"
+msgstr ""
+
 msgid "Available languages · %1"
 msgstr ""
 
@@ -255,6 +264,9 @@ msgid "German"
 msgstr ""
 
 msgid "German + English"
+msgstr ""
+
+msgid "GitHub"
 msgstr ""
 
 msgid "Height limit reached. Copy or pin the result."

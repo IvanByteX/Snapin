@@ -571,3 +571,15 @@ msgstr "延時 %1 秒截圖"
 
 msgid "Capturing in %1 s"
 msgstr "%1 秒後截圖"
+
+msgid "Auto"
+msgstr "自動"
+
+msgid "Automatic · %1"
+msgstr "自動 · %1"
+
+msgid "Author"
+msgstr "作者"
+
+msgid "GitHub"
+msgstr "GitHub 儲存庫"

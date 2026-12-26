@@ -571,3 +571,15 @@ msgstr "%1초 후 캡처"
 
 msgid "Capturing in %1 s"
 msgstr "%1초 후 캡처 중"
+
+msgid "Auto"
+msgstr "자동"
+
+msgid "Automatic · %1"
+msgstr "자동 · %1"
+
+msgid "Author"
+msgstr "작성자"
+
+msgid "GitHub"
+msgstr "GitHub 저장소"

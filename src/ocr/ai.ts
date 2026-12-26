@@ -24,8 +24,8 @@ export type AiResult =
       };
 
 export const AI_MAX_INPUT_CHARS = 32_000;
-export const AI_TIMEOUT_MS = 25_000;
-export const AI_TEST_TIMEOUT_MS = 12_000;
+export const AI_TIMEOUT_MS = 45_000;
+export const AI_TEST_TIMEOUT_MS = 15_000;
 
 const VALID_URL = /^https?:\/\/[^/\s]+(?:\/[^\s]*)?$/i;
 
@@ -61,7 +61,7 @@ export function buildChatPayload(model: string, mode: AiMode, text: string): Rec
         return {
             model: model.trim(),
             temperature: 0,
-            max_tokens: 16,
+            max_tokens: 128,
             messages: [
                 {role: 'system', content: 'Reply with OK.'},
                 {role: 'user', content: 'ping'},
@@ -87,7 +87,7 @@ export function extractChatContent(rawJson: string, mode: AiMode = 'tidy'): stri
     }
     const choices = (parsed as {choices?: unknown[]})?.choices;
     if (!Array.isArray(choices) || choices.length === 0) return null;
-    const message = (choices[0] as {message?: {content?: unknown}})?.message;
+    const message = (choices[0] as {message?: {content?: unknown; reasoning_content?: unknown}})?.message;
     const content = message?.content;
     let text = '';
     if (typeof content === 'string') {
@@ -97,7 +97,13 @@ export function extractChatContent(rawJson: string, mode: AiMode = 'tidy'): stri
             .map(part => (typeof part === 'object' && part && 'text' in part ? String((part as {text: unknown}).text) : ''))
             .join('');
     }
-    if (!text) return null;
+    if (!text) {
+        // Reasoning/thinking models (e.g. deepseek-flash, deepseek-reasoner) may spend test tokens in reasoning_content.
+        if (mode === 'test' && typeof message?.reasoning_content === 'string' && message.reasoning_content.trim()) {
+            return 'OK';
+        }
+        return null;
+    }
 
     // Strip optional reasoning blocks from thinking models (e.g. DeepSeek-R1 / QwQ).
     text = text.replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, '');

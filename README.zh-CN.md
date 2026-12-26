@@ -6,13 +6,14 @@
 
 **面向 GNOME Shell Wayland 的原生截图、标注、离线 OCR 与桌面贴图扩展。**
 
-[![最新发布](https://img.shields.io/github/v/release/IvanByteX/Snapin?sort=semver&color=235edb)](https://github.com/IvanByteX/Snapin/releases/latest)
+[![最新发布](https://img.shields.io/github/v/release/IvanByteX/Snapin?display_name=tag&label=Release&color=235edb)](https://github.com/IvanByteX/Snapin/releases/latest)
 [![CI](https://github.com/IvanByteX/Snapin/actions/workflows/check.yml/badge.svg)](https://github.com/IvanByteX/Snapin/actions/workflows/check.yml)
+[![Release Workflow](https://github.com/IvanByteX/Snapin/actions/workflows/release.yml/badge.svg)](https://github.com/IvanByteX/Snapin/actions/workflows/release.yml)
 [![GNOME Shell](https://img.shields.io/badge/GNOME%20Shell-46%E2%80%9350-4a86cf?logo=gnome&logoColor=white)](https://extensions.gnome.org/)
 [![Wayland](https://img.shields.io/badge/Display-Wayland-orange)](https://wayland.freedesktop.org/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-[English](README.md) · **简体中文** · [发行版下载](https://github.com/IvanByteX/Snapin/releases) · [使用手册](docs/guides/zh-CN.md) · [更新日志](CHANGELOG.md)
+[English](README.md) · **简体中文** · [最新版本 (`v1.2.1`)](https://github.com/IvanByteX/Snapin/releases/latest) · [使用手册](docs/guides/zh-CN.md) · [更新日志](CHANGELOG.md) · [1.3 路线图](docs/roadmap/v1.3/README.md)
 
 </div>
 
@@ -42,7 +43,7 @@ Snapin 原生构建于 GNOME Shell Wayland 之上，支持混合缩放双屏（�
   - 内置箭头、矩形、椭圆、画笔、荧光笔、序号、原位文字（支持 Fcitx 5 候选窗与 `Ctrl+E` 独立 GTK4 输入回退）、实色遮挡与**实时像素化马赛克预览**。
   - 选择模式下拖动图形/马赛克/遮挡的四角手柄或箭头端点手柄实时调整大小与方向；取色器按 `Tab` 循环切换 **`HEX` / `RGB` / `HSL`**。
 - **离线 OCR 与可选 AI 文字整理（`O`）**
-  - 基于本机 Tesseract 5 对选区或贴图原图离线识字（21 项语言组合 + 已装语言包自动回退），原位校对后按 `Ctrl+Enter` 复制。
+  - 基于本机 Tesseract 5 对选区或贴图原图离线识字：默认 **自动（Auto）** 组合本机已装语言包，设置下拉只显示已装语言，原位校对后按 `Ctrl+Enter` 复制。
   - 内置离线**整理段落**、**Markdown 排版**与**撤销整理（`Ctrl+Z`）**，另支持可选 **AI 整理 / AI Markdown**（默认关闭，可接本地 Ollama 或任意 OpenAI 兼容接口，仅点击时由独立 `Soup 3.0` 子进程发送当前校对文本）。
 - **独立浮动截图剪贴板面板（`Alt+F3`）**
   - 居中卡片网格展示本次会话最近 8 条截图（上限 24 MiB，纯内存、锁屏与停用即清），支持 `1–8` 瞬时复制，或 `Enter` 复制 / `F3` 贴图 / `E` 标注 / `O` 识字 / `S` 保存 / `Del` 删除。
@@ -65,6 +66,8 @@ Snapin 原生构建于 GNOME Shell Wayland 之上，支持混合缩放双屏（�
 ## 安装方式
 
 ### 方式一：从 GitHub Releases 下载预构建包（推荐）
+
+> **当前正式版：** [`v1.2.1`](https://github.com/IvanByteX/Snapin/releases/tag/v1.2.1) · [查看全部版本](https://github.com/IvanByteX/Snapin/releases)
 
 前往 [最新发布页](https://github.com/IvanByteX/Snapin/releases/latest) 下载 `snapin@ivanbyte.local.shell-extension.zip` 与 `SHA256SUMS`，校验并安装：
 
@@ -138,7 +141,7 @@ pnpm run package     # 构建带版本目录的扩展包与 SHA256SUMS
 - [参与贡献指南](CONTRIBUTING.md)
 - [测试与性能验收报告](docs/testing/report.md)
 - [当前进度与实机复测清单](docs/STATUS.md)
-- [1.2 路线图](docs/roadmap/v1.2/README.md) · [文档总目录](docs/README.md)
+- [1.3 路线图](docs/roadmap/v1.3/README.md) · [文档总目录](docs/README.md)
 
 ## 开源许可
 
