@@ -1,0 +1,284 @@
+import Adw from 'gi://Adw';
+import Gdk from 'gi://Gdk?version=4.0';
+import Gio from 'gi://Gio';
+import Gtk from 'gi://Gtk?version=4.0';
+import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import {translator} from './i18n/index.js';
+import {
+    type ShortcutSettingKey,
+    formatAcceleratorLabel,
+    isValidAccelerator,
+    resetOnlySnapinKeys,
+} from './settings/model.js';
+
+const LANGUAGE_VALUES = ['system', 'zh_CN', 'en'] as const;
+
+export default class SnapinPreferences extends ExtensionPreferences {
+    async fillPreferencesWindow(window: Adw.PreferencesWindow): Promise<void> {
+        const settings = this.getSettings();
+        const tr = translator(settings.get_string('language'), s => this.gettext(s));
+        window.set_default_size(640, 560);
+        window.set_search_enabled(true);
+
+        // --- Page 1: General ---
+        const generalPage = new Adw.PreferencesPage({
+            title: tr('General'),
+            icon_name: 'preferences-system-symbolic',
+        });
+
+        const langGroup = new Adw.PreferencesGroup({
+            title: tr('Language'),
+            description: tr('Changes take effect the next time you reopen Snapin or Preferences.'),
+        });
+        const langModel = Gtk.StringList.new([
+            tr('Follow System'),
+            '简体中文',
+            'English',
+        ]);
+        const langRow = new Adw.ComboRow({
+            title: tr('Interface Language'),
+            model: langModel,
+        });
+        const syncLangRow = () => {
+            const idx = LANGUAGE_VALUES.indexOf(
+                settings.get_string('language') as (typeof LANGUAGE_VALUES)[number],
+            );
+            langRow.selected = idx >= 0 ? idx : 0;
+        };
+        syncLangRow();
+        langRow.connect('notify::selected', () => {
+            const next = LANGUAGE_VALUES[langRow.selected] ?? 'system';
+            if (settings.get_string('language') !== next)
+                settings.set_string('language', next);
+        });
+        settings.connect('changed::language', syncLangRow);
+        langGroup.add(langRow);
+        generalPage.add(langGroup);
+
+        const resetGroup = new Adw.PreferencesGroup({
+            title: tr('Maintenance'),
+        });
+        const resetRow = new Adw.ActionRow({
+            title: tr('Reset Snapin Settings'),
+            subtitle: tr('Restore default values for Snapin without affecting other GNOME settings.'),
+        });
+        const resetBtn = new Gtk.Button({
+            label: tr('Reset'),
+            valign: Gtk.Align.CENTER,
+            css_classes: ['destructive-action'],
+        });
+        resetBtn.connect('clicked', () => {
+            resetOnlySnapinKeys(settings.settings_schema.list_keys(), key => settings.reset(key));
+        });
+        resetRow.add_suffix(resetBtn);
+        resetGroup.add(resetRow);
+        generalPage.add(resetGroup);
+        window.add(generalPage);
+
+        // --- Page 2: Shortcuts ---
+        const shortcutsPage = new Adw.PreferencesPage({
+            title: tr('Shortcuts'),
+            icon_name: 'preferences-desktop-keyboard-shortcuts-symbolic',
+        });
+        const shortcutsGroup = new Adw.PreferencesGroup({
+            title: tr('Keyboard Shortcuts'),
+            description: tr('If a new shortcut is already in use, the previous shortcut is kept.'),
+        });
+
+        const shortcutRows: [ShortcutSettingKey, string, string][] = [
+            ['shortcut-capture', tr('Capture'), tr('Freeze the desktop and select an area')],
+            ['shortcut-pin', tr('Pin to Screen'), tr('Pin the current clipboard image')],
+            ['shortcut-toggle-pins', tr('Hide All Pins'), tr('Toggle visibility of all floating pins')],
+            [
+                'shortcut-restore-clickthrough',
+                tr('Restore Click-Through Pins'),
+                tr('Disable click-through on all floating pins'),
+            ],
+        ];
+
+        for (const [key, title, subtitle] of shortcutRows) {
+            const row = new Adw.ActionRow({title, subtitle});
+            const badge = new Gtk.Label({
+                valign: Gtk.Align.CENTER,
+                css_classes: ['dim-label'],
+            });
+            const syncBadge = () => {
+                badge.label = formatAcceleratorLabel(settings.get_string(key));
+            };
+            syncBadge();
+            settings.connect(`changed::${key}`, syncBadge);
+
+            const changeBtn = new Gtk.Button({
+                label: tr('Change'),
+                valign: Gtk.Align.CENTER,
+            });
+            changeBtn.connect('clicked', () => {
+                this.openShortcutCaptureDialog(window, tr, title, accel => {
+                    if (isValidAccelerator(accel)) settings.set_string(key, accel);
+                });
+            });
+            row.add_suffix(badge);
+            row.add_suffix(changeBtn);
+            shortcutsGroup.add(row);
+        }
+        shortcutsPage.add(shortcutsGroup);
+        window.add(shortcutsPage);
+
+        // --- Page 3: Capture ---
+        const capturePage = new Adw.PreferencesPage({
+            title: tr('Capture'),
+            icon_name: 'camera-photo-symbolic',
+        });
+        const captureGroup = new Adw.PreferencesGroup({
+            title: tr('Capture and Annotations'),
+        });
+
+        const magRow = new Adw.SwitchRow({
+            title: tr('Show Magnifier'),
+            subtitle: tr('Display a zoomed loupe and pixel color readout near the pointer'),
+        });
+        settings.bind('show-magnifier', magRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        captureGroup.add(magRow);
+
+        const strokeRow = new Adw.SpinRow({
+            title: tr('Default Stroke Width'),
+            adjustment: new Gtk.Adjustment({lower: 1, upper: 16, step_increment: 1}),
+        });
+        settings.bind('default-stroke-width', strokeRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        captureGroup.add(strokeRow);
+
+        const fontRow = new Adw.SpinRow({
+            title: tr('Default Font Size'),
+            adjustment: new Gtk.Adjustment({lower: 10, upper: 48, step_increment: 2}),
+        });
+        settings.bind('default-font-size', fontRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        captureGroup.add(fontRow);
+
+        const mosaicRow = new Adw.SpinRow({
+            title: tr('Default Mosaic Block Size'),
+            adjustment: new Gtk.Adjustment({lower: 4, upper: 32, step_increment: 2}),
+        });
+        settings.bind('default-mosaic-block', mosaicRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        captureGroup.add(mosaicRow);
+
+        const saveDirRow = new Adw.EntryRow({
+            title: tr('Default Save Directory'),
+        });
+        settings.bind('save-directory', saveDirRow, 'text', Gio.SettingsBindFlags.DEFAULT);
+        captureGroup.add(saveDirRow);
+
+        capturePage.add(captureGroup);
+        window.add(capturePage);
+
+        // --- Page 4: Pins ---
+        const pinsPage = new Adw.PreferencesPage({
+            title: tr('Pins'),
+            icon_name: 'view-pin-symbolic',
+        });
+        const pinsGroup = new Adw.PreferencesGroup({
+            title: tr('Floating Pins'),
+            description: tr('Click-through pins can always be restored from the top panel or shortcut.'),
+        });
+
+        const opacityRow = new Adw.SpinRow({
+            title: tr('Default Pin Opacity'),
+            digits: 2,
+            adjustment: new Gtk.Adjustment({lower: 0.2, upper: 1.0, step_increment: 0.05}),
+        });
+        settings.bind('default-pin-opacity', opacityRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        pinsGroup.add(opacityRow);
+
+        const borderRow = new Adw.SwitchRow({
+            title: tr('Show Pin Border and Shadow'),
+        });
+        settings.bind('pin-show-border', borderRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        pinsGroup.add(borderRow);
+
+        pinsPage.add(pinsGroup);
+        window.add(pinsPage);
+
+        // --- Page 5: About ---
+        const aboutPage = new Adw.PreferencesPage({
+            title: tr('About'),
+            icon_name: 'help-about-symbolic',
+        });
+        const aboutGroup = new Adw.PreferencesGroup({
+            title: 'Snapin',
+            description: tr('Native GNOME Shell 50 screenshot, annotation and floating pin extension.'),
+        });
+        const logo = new Gtk.Image({gicon: new Gio.FileIcon({file: this.dir.resolve_relative_path("icons/snapin.svg")}), pixel_size: 36});
+        const versionRow = new Adw.ActionRow({
+            title: tr('Version'),
+            subtitle: String(this.metadata['version-name'] ?? this.metadata.version ?? '0.4.0'),
+        });
+        const platformRow = new Adw.ActionRow({
+            title: tr('Target Platform'),
+            subtitle: 'Ubuntu 26.04 LTS · GNOME Shell 50 · Wayland',
+        });
+        const systemPrintRow = new Adw.ActionRow({
+            title: tr('System Screenshot'),
+            subtitle: tr('GNOME Print shortcut is always preserved.'),
+        });
+        versionRow.add_prefix(logo);
+        aboutGroup.add(versionRow);
+        aboutGroup.add(platformRow);
+        aboutGroup.add(systemPrintRow);
+        aboutPage.add(aboutGroup);
+        window.add(aboutPage);
+    }
+
+    private openShortcutCaptureDialog(
+        parent: Adw.PreferencesWindow,
+        tr: (id: string) => string,
+        label: string,
+        onCaptured: (accel: string) => void,
+    ): void {
+        const dialog = new Gtk.Window({
+            transient_for: parent,
+            modal: true,
+            title: label,
+            default_width: 360,
+            default_height: 150,
+            resizable: false,
+        });
+        const box = new Gtk.Box({
+            orientation: Gtk.Orientation.VERTICAL,
+            spacing: 12,
+            margin_top: 18,
+            margin_bottom: 18,
+            margin_start: 18,
+            margin_end: 18,
+            valign: Gtk.Align.CENTER,
+        });
+        const prompt = new Gtk.Label({
+            label: tr('Press a new shortcut key, or Esc to cancel.'),
+            wrap: true,
+        });
+        const cancelBtn = new Gtk.Button({
+            label: tr('Cancel'),
+            halign: Gtk.Align.CENTER,
+        });
+        cancelBtn.connect('clicked', () => dialog.close());
+        box.append(prompt);
+        box.append(cancelBtn);
+        dialog.set_child(box);
+
+        const controller = new Gtk.EventControllerKey();
+        controller.connect('key-pressed', (_, keyval: number, _keycode: number, state: Gdk.ModifierType) => {
+            if (keyval === Gdk.KEY_Escape) {
+                dialog.close();
+                return true;
+            }
+            const mask = state & Gtk.accelerator_get_default_mod_mask();
+            const accel = Gtk.accelerator_name(keyval, mask);
+            if (accel && isValidAccelerator(accel)) {
+                onCaptured(accel);
+                dialog.close();
+                return true;
+            }
+            return false;
+        });
+        dialog.add_controller(controller);
+        dialog.present();
+    }
+}

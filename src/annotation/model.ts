@@ -1,0 +1,586 @@
+import {clamp, type Rect} from '../capture/geometry.js';
+import type {Point} from '../selection/model.js';
+
+export type ToolKind =
+    | 'select'
+    | 'rect'
+    | 'ellipse'
+    | 'arrow'
+    | 'pen'
+    | 'highlighter'
+    | 'step'
+    | 'text'
+    | 'mosaic'
+    | 'redact'
+    | 'picker';
+
+export const PALETTE = [
+    '#ff3b30',
+    '#ff9500',
+    '#ffcc00',
+    '#34c759',
+    '#32ade6',
+    '#ffffff',
+    '#11161f',
+] as const;
+
+export const DEFAULT_COLOR = PALETTE[0];
+export const DEFAULT_STROKE_WIDTH = 3;
+export const DEFAULT_FONT_SIZE = 18;
+export const DEFAULT_MOSAIC_BLOCK = 12;
+
+export interface RectAnnotation {
+    id: number;
+    type: 'rect';
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    color: string;
+    strokeWidth: number;
+}
+
+export interface EllipseAnnotation {
+    id: number;
+    type: 'ellipse';
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    color: string;
+    strokeWidth: number;
+}
+
+export interface ArrowAnnotation {
+    id: number;
+    type: 'arrow';
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    color: string;
+    strokeWidth: number;
+}
+
+export interface PenAnnotation {
+    id: number;
+    type: 'pen';
+    points: Point[];
+    color: string;
+    strokeWidth: number;
+}
+
+export interface HighlighterAnnotation {
+    id: number;
+    type: 'highlighter';
+    points: Point[];
+    color: string;
+    strokeWidth: number;
+}
+
+export interface StepAnnotation {
+    id: number;
+    type: 'step';
+    x: number;
+    y: number;
+    number: number;
+    radius: number;
+    color: string;
+}
+
+export interface TextAnnotation {
+    id: number;
+    type: 'text';
+    x: number;
+    y: number;
+    text: string;
+    color: string;
+    fontSize: number;
+}
+
+export interface MosaicAnnotation {
+    id: number;
+    type: 'mosaic';
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    blockSize: number;
+}
+
+export interface RedactAnnotation {
+    id: number;
+    type: 'redact';
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    color: string;
+}
+
+export type Annotation =
+    | RectAnnotation
+    | EllipseAnnotation
+    | ArrowAnnotation
+    | PenAnnotation
+    | HighlighterAnnotation
+    | StepAnnotation
+    | TextAnnotation
+    | MosaicAnnotation
+    | RedactAnnotation;
+
+export interface MosaicTile {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    r: number;
+    g: number;
+    b: number;
+    a: number;
+}
+
+export interface RenderJobSpec {
+    /** Monitor union relative to the crop, in output pixels. */
+    visible?: Rect[];
+    annotations: Annotation[];
+    selectionWidth: number;
+    selectionHeight: number;
+    scaleX: number;
+    scaleY: number;
+}
+
+export function cloneAnnotation(ann: Annotation): Annotation {
+    if (ann.type === 'pen' || ann.type === 'highlighter')
+        return {...ann, points: ann.points.map(p => ({x: p.x, y: p.y}))};
+    return {...ann};
+}
+
+export function formatHexColor(r: number, g: number, b: number): string {
+    const hex = (v: number) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0').toUpperCase();
+    return `#${hex(r)}${hex(g)}${hex(b)}`;
+}
+
+export function nextStepNumber(list: Annotation[]): number {
+    let max = 0;
+    for (const ann of list) {
+        if (ann.type === 'step' && ann.number > max) max = ann.number;
+    }
+    return max + 1;
+}
+
+export function placeMagnifier(
+    pointer: Point,
+    size: {width: number; height: number},
+    monitors: Rect[],
+    offset = 20,
+    margin = 8,
+): Point {
+    const m =
+        monitors.find(
+            mon =>
+                pointer.x >= mon.x &&
+                pointer.x < mon.x + mon.width &&
+                pointer.y >= mon.y &&
+                pointer.y < mon.y + mon.height,
+        ) ?? monitors[0];
+    let x = pointer.x + offset;
+    let y = pointer.y + offset;
+    if (x + size.width + margin > m.x + m.width) x = pointer.x - size.width - offset;
+    if (y + size.height + margin > m.y + m.height) y = pointer.y - size.height - offset;
+    return {
+        x: Math.round(clamp(x, m.x + margin, Math.max(m.x + margin, m.x + m.width - size.width - margin))),
+        y: Math.round(clamp(y, m.y + margin, Math.max(m.y + margin, m.y + m.height - size.height - margin))),
+    };
+}
+
+export function normalizeRect(a: Point, b: Point, bounds?: {width: number; height: number}): Rect {
+    const x1 = bounds ? clamp(a.x, 0, bounds.width) : a.x;
+    const y1 = bounds ? clamp(a.y, 0, bounds.height) : a.y;
+    const x2 = bounds ? clamp(b.x, 0, bounds.width) : b.x;
+    const y2 = bounds ? clamp(b.y, 0, bounds.height) : b.y;
+    return {
+        x: Math.min(x1, x2),
+        y: Math.min(y1, y2),
+        width: Math.abs(x2 - x1),
+        height: Math.abs(y2 - y1),
+    };
+}
+
+export function parseHexColor(hex: string): {r: number; g: number; b: number; a: number} {
+    const clean = hex.replace('#', '');
+    if (clean.length === 6) {
+        const r = parseInt(clean.slice(0, 2), 16) / 255;
+        const g = parseInt(clean.slice(2, 4), 16) / 255;
+        const b = parseInt(clean.slice(4, 6), 16) / 255;
+        if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b))
+            return {r, g, b, a: 1};
+    }
+    return {r: 1, g: 0.23, b: 0.19, a: 1};
+}
+
+export function arrowHead(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    strokeWidth: number,
+): {tip: Point; left: Point; right: Point; shaftEnd: Point} | null {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 1) return null;
+    const angle = Math.atan2(dy, dx);
+    const headLen = Math.min(len * 0.6, Math.max(12, strokeWidth * 4.5));
+    const spread = Math.PI / 6.5;
+    return {
+        tip: {x: x2, y: y2},
+        left: {x: x2 - headLen * Math.cos(angle - spread), y: y2 - headLen * Math.sin(angle - spread)},
+        right: {x: x2 - headLen * Math.cos(angle + spread), y: y2 - headLen * Math.sin(angle + spread)},
+        shaftEnd: {
+            x: x2 - headLen * 0.72 * Math.cos(angle),
+            y: y2 - headLen * 0.72 * Math.sin(angle),
+        },
+    };
+}
+
+export function estimateTextBounds(ann: TextAnnotation): Rect {
+    const lines = ann.text.split('\n');
+    let maxUnits = 1;
+    for (const line of lines) {
+        let units = 0;
+        for (const ch of line) units += ch.charCodeAt(0) > 0xff ? 1 : 0.6;
+        if (units > maxUnits) maxUnits = units;
+    }
+    const width = Math.max(24, Math.ceil(maxUnits * ann.fontSize * 1.05));
+    const height = Math.max(ann.fontSize * 1.35, Math.ceil(lines.length * ann.fontSize * 1.45));
+    return {x: ann.x, y: ann.y, width, height};
+}
+
+export function annotationBounds(ann: Annotation): Rect {
+    switch (ann.type) {
+        case 'rect':
+        case 'ellipse':
+        case 'mosaic':
+        case 'redact':
+            return {x: ann.x, y: ann.y, width: ann.width, height: ann.height};
+        case 'step':
+            return {
+                x: ann.x - ann.radius,
+                y: ann.y - ann.radius,
+                width: ann.radius * 2,
+                height: ann.radius * 2,
+            };
+        case 'arrow': {
+            const x = Math.min(ann.x1, ann.x2);
+            const y = Math.min(ann.y1, ann.y2);
+            return {
+                x,
+                y,
+                width: Math.max(1, Math.abs(ann.x2 - ann.x1)),
+                height: Math.max(1, Math.abs(ann.y2 - ann.y1)),
+            };
+        }
+        case 'pen':
+        case 'highlighter': {
+            if (ann.points.length === 0) return {x: 0, y: 0, width: 0, height: 0};
+            let minX = ann.points[0].x;
+            let maxX = minX;
+            let minY = ann.points[0].y;
+            let maxY = minY;
+            for (const p of ann.points) {
+                if (p.x < minX) minX = p.x;
+                if (p.x > maxX) maxX = p.x;
+                if (p.y < minY) minY = p.y;
+                if (p.y > maxY) maxY = p.y;
+            }
+            return {x: minX, y: minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY)};
+        }
+        case 'text':
+            return estimateTextBounds(ann);
+    }
+}
+
+function pointToSegmentDistance(p: Point, a: Point, b: Point): number {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return Math.hypot(p.x - a.x, p.y - a.y);
+    const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq, 0, 1);
+    return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+export function hitTestAnnotation(ann: Annotation, p: Point, tolerance = 8): boolean {
+    switch (ann.type) {
+        case 'rect': {
+            const left = ann.x;
+            const right = ann.x + ann.width;
+            const top = ann.y;
+            const bottom = ann.y + ann.height;
+            const t = Math.max(tolerance, ann.strokeWidth / 2 + 4);
+            const inOuter = p.x >= left - t && p.x <= right + t && p.y >= top - t && p.y <= bottom + t;
+            if (!inOuter) return false;
+            const inInner = p.x > left + t && p.x < right - t && p.y > top + t && p.y < bottom - t;
+            return !inInner;
+        }
+        case 'ellipse': {
+            const rx = ann.width / 2;
+            const ry = ann.height / 2;
+            if (rx < 1 || ry < 1) return false;
+            const cx = ann.x + rx;
+            const cy = ann.y + ry;
+            const t = Math.max(tolerance, ann.strokeWidth / 2 + 4);
+            const nxOut = (p.x - cx) / (rx + t);
+            const nyOut = (p.y - cy) / (ry + t);
+            if (nxOut * nxOut + nyOut * nyOut > 1) return false;
+            const irx = Math.max(0.5, rx - t);
+            const iry = Math.max(0.5, ry - t);
+            if (rx <= t || ry <= t) return true;
+            const nxIn = (p.x - cx) / irx;
+            const nyIn = (p.y - cy) / iry;
+            return nxIn * nxIn + nyIn * nyIn >= 1;
+        }
+        case 'step':
+            return Math.hypot(p.x - ann.x, p.y - ann.y) <= ann.radius + 4;
+        case 'mosaic':
+        case 'redact':
+            return (
+                p.x >= ann.x - 2 &&
+                p.x <= ann.x + ann.width + 2 &&
+                p.y >= ann.y - 2 &&
+                p.y <= ann.y + ann.height + 2
+            );
+        case 'arrow':
+            return (
+                pointToSegmentDistance(p, {x: ann.x1, y: ann.y1}, {x: ann.x2, y: ann.y2}) <=
+                Math.max(tolerance, ann.strokeWidth + 4)
+            );
+        case 'pen':
+        case 'highlighter': {
+            const t = Math.max(tolerance, ann.strokeWidth + 4);
+            if (ann.points.length === 1)
+                return Math.hypot(p.x - ann.points[0].x, p.y - ann.points[0].y) <= t;
+            for (let i = 1; i < ann.points.length; i++) {
+                if (pointToSegmentDistance(p, ann.points[i - 1], ann.points[i]) <= t) return true;
+            }
+            return false;
+        }
+        case 'text': {
+            const b = estimateTextBounds(ann);
+            return p.x >= b.x - 4 && p.x <= b.x + b.width + 4 && p.y >= b.y - 4 && p.y <= b.y + b.height + 4;
+        }
+    }
+}
+
+export function hitAnnotation(list: Annotation[], p: Point): Annotation | null {
+    for (let i = list.length - 1; i >= 0; i--) {
+        if (hitTestAnnotation(list[i], p)) return list[i];
+    }
+    return null;
+}
+
+export function moveAnnotation(ann: Annotation, dx: number, dy: number, bounds?: {width: number; height: number}): Annotation {
+    const b = annotationBounds(ann);
+    let clampedDx = dx;
+    let clampedDy = dy;
+    if (bounds) {
+        const minDx = -b.x;
+        const maxDx = bounds.width - (b.x + b.width);
+        const minDy = -b.y;
+        const maxDy = bounds.height - (b.y + b.height);
+        clampedDx = minDx <= maxDx ? clamp(dx, minDx, maxDx) : clamp(dx, maxDx, minDx);
+        clampedDy = minDy <= maxDy ? clamp(dy, minDy, maxDy) : clamp(dy, maxDy, minDy);
+    }
+    switch (ann.type) {
+        case 'rect':
+        case 'ellipse':
+        case 'mosaic':
+        case 'redact':
+        case 'text':
+        case 'step':
+            return {...ann, x: ann.x + clampedDx, y: ann.y + clampedDy};
+        case 'arrow':
+            return {
+                ...ann,
+                x1: ann.x1 + clampedDx,
+                y1: ann.y1 + clampedDy,
+                x2: ann.x2 + clampedDx,
+                y2: ann.y2 + clampedDy,
+            };
+        case 'pen':
+        case 'highlighter':
+            return {
+                ...ann,
+                points: ann.points.map(pt => ({x: pt.x + clampedDx, y: pt.y + clampedDy})),
+            };
+    }
+}
+
+export function recolorAnnotation(ann: Annotation, color: string): Annotation {
+    if (ann.type === 'mosaic') return ann;
+    return {...ann, color};
+}
+
+export class AnnotationHistory {
+    private past: Annotation[][] = [];
+    private present: Annotation[] = [];
+    private future: Annotation[][] = [];
+
+    get items(): Annotation[] {
+        return this.present;
+    }
+
+    get canUndo(): boolean {
+        return this.past.length > 0;
+    }
+
+    get canRedo(): boolean {
+        return this.future.length > 0;
+    }
+
+    commit(next: Annotation[]): void {
+        this.past.push(this.present.map(cloneAnnotation));
+        this.present = next.map(cloneAnnotation);
+        this.future = [];
+    }
+
+    undo(): Annotation[] | null {
+        const prev = this.past.pop();
+        if (!prev) return null;
+        this.future.push(this.present.map(cloneAnnotation));
+        this.present = prev;
+        return this.present;
+    }
+
+    redo(): Annotation[] | null {
+        const next = this.future.pop();
+        if (!next) return null;
+        this.past.push(this.present.map(cloneAnnotation));
+        this.present = next;
+        return this.present;
+    }
+
+    clear(): void {
+        this.past = [];
+        this.present = [];
+        this.future = [];
+    }
+}
+
+export function placeToolbar(
+    selection: Rect,
+    toolbar: {width: number; height: number},
+    monitors: Rect[],
+    gap = 10,
+    margin = 8,
+): Point {
+    const center = {x: selection.x + selection.width / 2, y: selection.y + selection.height / 2};
+    const monitor =
+        monitors.find(
+            m => center.x >= m.x && center.x < m.x + m.width && center.y >= m.y && center.y < m.y + m.height,
+        ) ??
+        monitors.find(
+            m =>
+                selection.x < m.x + m.width &&
+                selection.x + selection.width > m.x &&
+                selection.y < m.y + m.height &&
+                selection.y + selection.height > m.y,
+        ) ??
+        monitors[0];
+
+    const minX = monitor.x + margin;
+    const maxX = Math.max(minX, monitor.x + monitor.width - toolbar.width - margin);
+    const desiredX = selection.x + selection.width - toolbar.width;
+    const x = Math.round(clamp(desiredX, minX, maxX));
+
+    const minY = monitor.y + margin;
+    const maxY = Math.max(minY, monitor.y + monitor.height - toolbar.height - margin);
+    const belowY = selection.y + selection.height + gap;
+    if (belowY <= maxY) return {x, y: Math.round(clamp(belowY, minY, maxY))};
+
+    const aboveY = selection.y - toolbar.height - gap;
+    if (aboveY >= minY) return {x, y: Math.round(clamp(aboveY, minY, maxY))};
+
+    // Insufficient room below and above: place inside the visible monitor near selection bottom/top.
+    const insideBottom = Math.min(selection.y + selection.height - toolbar.height - gap, maxY);
+    return {x, y: Math.round(clamp(insideBottom, minY, maxY))};
+}
+
+/**
+ * Computes averaged RGBA tiles for a mosaic region in chunks (one row of blocks at a time).
+ * Coordinates are in target pixel space.
+ */
+export function computeMosaicTiles(
+    pixels: Uint8Array,
+    imageWidth: number,
+    imageHeight: number,
+    rowstride: number,
+    channels: number,
+    rectPx: Rect,
+    blockSizePx: number,
+): MosaicTile[] {
+    const block = Math.max(2, Math.round(blockSizePx));
+    const x0 = clamp(Math.floor(rectPx.x), 0, imageWidth);
+    const y0 = clamp(Math.floor(rectPx.y), 0, imageHeight);
+    const x1 = clamp(Math.ceil(rectPx.x + rectPx.width), 0, imageWidth);
+    const y1 = clamp(Math.ceil(rectPx.y + rectPx.height), 0, imageHeight);
+    if (x1 <= x0 || y1 <= y0) return [];
+
+    const tiles: MosaicTile[] = [];
+    for (let by = y0; by < y1; by += block) {
+        const bh = Math.min(block, y1 - by);
+        for (let bx = x0; bx < x1; bx += block) {
+            const bw = Math.min(block, x1 - bx);
+            let sr = 0;
+            let sg = 0;
+            let sb = 0;
+            let sa = 0;
+            let count = 0;
+            for (let py = by; py < by + bh; py++) {
+                const row = py * rowstride;
+                for (let px = bx; px < bx + bw; px++) {
+                    const idx = row + px * channels;
+                    sr += pixels[idx];
+                    sg += pixels[idx + 1];
+                    sb += pixels[idx + 2];
+                    sa += channels >= 4 ? pixels[idx + 3] : 255;
+                    count++;
+                }
+            }
+            if (count > 0) {
+                tiles.push({
+                    x: bx,
+                    y: by,
+                    width: bw,
+                    height: bh,
+                    r: sr / (count * 255),
+                    g: sg / (count * 255),
+                    b: sb / (count * 255),
+                    a: sa / (count * 255),
+                });
+            }
+        }
+    }
+    return tiles;
+}
+
+export function frameWorkerPayload(spec: RenderJobSpec, pngBytes: Uint8Array): Uint8Array {
+    const json = new TextEncoder().encode(JSON.stringify(spec));
+    const out = new Uint8Array(4 + json.length + pngBytes.length);
+    const view = new DataView(out.buffer);
+    view.setUint32(0, json.length, false);
+    out.set(json, 4);
+    out.set(pngBytes, 4 + json.length);
+    return out;
+}
+
+export function parseWorkerPayload(buf: Uint8Array): {spec: RenderJobSpec; pngBytes: Uint8Array} {
+    if (buf.length < 4) throw Error('Invalid worker payload');
+    const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    const jsonLen = view.getUint32(0, false);
+    if (4 + jsonLen > buf.length) throw Error('Truncated worker payload');
+    const jsonStr = new TextDecoder().decode(buf.subarray(4, 4 + jsonLen));
+    const spec = JSON.parse(jsonStr) as RenderJobSpec;
+    const pngBytes = buf.subarray(4 + jsonLen);
+    return {spec, pngBytes};
+}

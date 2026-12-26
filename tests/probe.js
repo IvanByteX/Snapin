@@ -1,19 +1,50 @@
 // Injected only into the private headless test session.
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
+import GdkPixbuf from 'gi://GdkPixbuf';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {freeze,geometry,encode} from './platform/gnome50.js';
+import {freeze,geometry,encode,runRenderWorker} from './platform/gnome50.js';
+
 const delay=ms=>new Promise(resolve=>GLib.timeout_add(0,ms,()=>{resolve();return false;}));
 const now=()=>GLib.get_monotonic_time();
-async function until(condition,message){
-    for(let i=0;i<300;i++){
+
+async function until(condition,message,limit=400){
+    for(let i=0;i<limit;i++){
         if(condition())return;
         await delay(10);
     }
     throw Error(message);
 }
+
+function assert(condition,message){
+    if(!condition)throw Error('ASSERT FAILED: '+message);
+}
+
+function makeEncodedImage(width,height,rgbaHex,format){
+    const pixbuf=GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB,format==='png',8,width,height);
+    pixbuf.fill(rgbaHex);
+    const [ok,buffer]=pixbuf.save_to_bufferv(format,[],[]);
+    assert(ok && buffer.length>0,'encode '+format);
+    return GLib.Bytes.new(buffer);
+}
+
+function decodePngBytes(bytes){
+    const loader=GdkPixbuf.PixbufLoader.new_with_mime_type('image/png');
+    loader.write(bytes.get_data());
+    loader.close();
+    const pb=loader.get_pixbuf();
+    assert(pb,'decode png pixbuf');
+    return pb;
+}
+
+function samplePixel(pb,x,y){
+    const px=pb.get_pixels();
+    const off=y*pb.rowstride+x*pb.n_channels;
+    return [px[off],px[off+1],px[off+2],pb.n_channels>=4?px[off+3]:255];
+}
+
 export async function probe(ext){
     await delay(1800);
     Main.overview.hide();
@@ -25,22 +56,38 @@ export async function probe(ext){
         keyboard.notify_keyval(now(),k,Clutter.KeyState.PRESSED);
         keyboard.notify_keyval(now(),k,Clutter.KeyState.RELEASED);
     };
+    const keyCombo=(mod,k)=>{
+        keyboard.notify_keyval(now(),mod,Clutter.KeyState.PRESSED);
+        keyboard.notify_keyval(now(),k,Clutter.KeyState.PRESSED);
+        keyboard.notify_keyval(now(),k,Clutter.KeyState.RELEASED);
+        keyboard.notify_keyval(now(),mod,Clutter.KeyState.RELEASED);
+    };
     const move=(x,y)=>mouse.notify_absolute_motion(now(),x,y);
+    const click=async(x,y)=>{
+        move(x,y);
+        await delay(15);
+        mouse.notify_button(now(),1,Clutter.ButtonState.PRESSED);
+        await delay(15);
+        mouse.notify_button(now(),1,Clutter.ButtonState.RELEASED);
+        await delay(15);
+    };
     async function drag(x,y,u,v){
         move(x,y);
-        await delay(25);
+        await delay(20);
         mouse.notify_button(now(),1,Clutter.ButtonState.PRESSED);
-        await delay(25);
+        await delay(20);
         move(u,v);
-        await delay(25);
+        await delay(20);
         mouse.notify_button(now(),1,Clutter.ButtonState.RELEASED);
-        await delay(25);
+        await delay(20);
     }
+
     const board=new St.Widget({width:4480,height:1440,style:'background-color: #09243a;'});
     Main.uiGroup.add_child(board);
     for(const x of [200,1880,1960,2200])
         board.add_child(new St.Widget({x,y:0,width:40,height:1440,style:'background-color: #fa982e;'}));
     await delay(200);
+
     const save=(name,bytes)=>GLib.file_set_contents(GLib.get_home_dir()+'/'+name+'.png',bytes.get_data());
     async function sample(name){
         const snapshot=await freeze();
@@ -49,18 +96,25 @@ export async function probe(ext){
         const area={x:0,y:0,width:frame.width,height:750};
         save(name,await encode(snapshot,area,[area],new Gio.Cancellable()));
     }
+    async function readClipboardBytes(mime='image/png'){
+        return await new Promise(resolve=>clipboard.get_content(type,mime,(_,data)=>
+            resolve(data ? GLib.Bytes.new(data.get_data().slice()) : null)));
+    }
     async function readPng(name){
-        const bytes=await new Promise(resolve=>clipboard.get_content(type,"image/png",(_,data)=>resolve(GLib.Bytes.new(data.get_data().slice()))));
-        console.log("SNAPIN_BYTES",bytes?.get_size());
-        const file=Gio.File.new_for_path(GLib.get_home_dir()+"/"+name+".png");
+        const bytes=await readClipboardBytes('image/png');
+        assert(bytes && bytes.get_size()>0,'clipboard png '+name);
+        console.log('SNAPIN_BYTES',bytes.get_size());
+        const file=Gio.File.new_for_path(GLib.get_home_dir()+'/'+name+'.png');
         await new Promise((resolve,reject)=>file.replace_contents_bytes_async(bytes,null,false,0,null,(_,res)=>{
             try{resolve(file.replace_contents_finish(res));}catch(e){reject(e);}
         }));
     }
+
     const clipboard=St.Clipboard.get_default();
     const type=St.ClipboardType.CLIPBOARD;
     clipboard.set_text(type,'sentinel');
     await sample('before');
+
     async function start(){
         const begin=now();
         key(Clutter.KEY_F1);
@@ -72,15 +126,70 @@ export async function probe(ext){
         await until(()=>ext.state==='idle','exit');
         if(ext.overlay||Main.actionMode!==1)throw Error('modal leak');
     }
+
+    // Click the real panel button with a virtual pointer. Only the synthetic
+    // test session is captured. Keep the menu images for visual inspection.
+    board.hide();
+    await delay(150);
+    const indicator=ext.indicator;
+    const [ix,iy]=indicator.button.get_transformed_position();
+    for (const language of ['zh_CN','en']) {
+        ext.getSettings().set_string('language',language);
+        await click(ix+indicator.button.width/2,iy+indicator.button.height/2);
+        await until(()=>indicator.menu.isOpen,'open panel by click');
+        await delay(150);
+        const snapshot=await freeze();
+        const frame=geometry(snapshot);
+        const area={x:frame.width-750,y:0,width:750,height:520};
+        save('panel-'+language,await encode(snapshot,area,[area],new Gio.Cancellable()));
+        const [x,y]=indicator.shot.row.get_transformed_position();
+        await click(x+20,y+indicator.shot.row.height/2);
+        await until(()=>ext.state==='selecting','capture by actual panel click');
+        await close(Clutter.KEY_Escape);
+    }
+    board.show();
+    await delay(120);
+
+    // --- v0.1 regression checks ---
     for(const language of ['en','zh_CN']){
         ext.getSettings().set_string('language',language);
         move(500,400);
         await start();
-        await delay(100);
+        await delay(80);
         await sample(language);
         await close(Clutter.KEY_Escape);
         const text=await new Promise(resolve=>clipboard.get_text(type,(_,text)=>resolve(text)));
-        if(text!=='sentinel') throw Error('clipboard changed');
+        assert(text==='sentinel','clipboard changed on Esc');
+    }
+
+    // The physical desktop has the high-DPI panel on the left.
+    if (GLib.getenv('SNAPIN_REVERSED') === '1') {
+        const frame = geometry(await freeze());
+        assert(frame.monitors.some(m => m.x === 2560 && m.width === 1920), 'reversed layout');
+        for (const [name, args, width, height] of [
+            ['primary', [100,100,500,300], 600,300],
+            ['secondary',[2800,800,2600,200],300,900],
+            ['seam',[2460,100,2660,200],300,150],
+            ['gap',[2700,1000,2400,1200],450,300],
+        ]) {
+            for (let i=0; i<(name==='gap'?1:10); i++) {
+                await start();
+                await drag(...args);
+                if (name==='gap') ext.session.addAnnotation({type:'redact',x:0,y:0,width:300,height:200,color:'#11161f'});
+                await close(Clutter.KEY_Return);
+                const pb=decodePngBytes(await readClipboardBytes());
+                assert(pb.width===width && pb.height===height,'reversed '+name+' size');
+                if (name==='gap') {
+                    assert(samplePixel(pb,239,120)[3]===255,'left edge opaque');
+                    assert(samplePixel(pb,240,119)[3]===255,'top edge opaque');
+                    assert(samplePixel(pb,240,120)[3]===0,'annotated gap transparent');
+                }
+            }
+            console.log('SNAPIN_REVERSED_OK',name);
+        }
+        board.destroy();
+        console.log('SNAPIN_PASS');
+        return;
     }
     for(const [name,args] of [
         ['left',[100,100,500,300]],['right',[2800,800,2000,200]],
@@ -91,12 +200,704 @@ export async function probe(ext){
         console.log('SNAPIN_REGION',name,ext.overlay?.get_last_child().text);
         await close(Clutter.KEY_Return);
         await readPng(name);
-        if(name!=="gap")continue;
+        if(name!=='gap')continue;
         const proc=Gio.Subprocess.new(['gjs','-m',GLib.getenv('SNAPIN_READER'),GLib.get_home_dir()+'/'+name+'-gtk.png'],0);
         await new Promise((resolve,reject)=>proc.wait_check_async(null,(_,res)=>{
             try{resolve(proc.wait_check_finish(res));}catch(e){reject(e);}
         }));
     }
+
+    // --- v0.2 regression checks ---
+    const pins=ext.pins;
+    assert(pins,'PinManager missing');
+
+    {
+    // 1. Text-only & malformed clipboard do not create pins and do not alter clipboard.
+    clipboard.set_text(type,'keep-my-text');
+    await delay(40);
+    key(Clutter.KEY_F3);
+    await delay(120);
+    assert(pins.count===0,'text clipboard should not pin');
+    const keptText=await new Promise(resolve=>clipboard.get_text(type,(_,t)=>resolve(t)));
+    assert(keptText==='keep-my-text','text clipboard altered on F3');
+
+    clipboard.set_content(type,'image/png',GLib.Bytes.new(new TextEncoder().encode('not-a-valid-png')));
+    await delay(40);
+    key(Clutter.KEY_F3);
+    await delay(120);
+    assert(pins.count===0,'malformed png should not pin');
+    const keptBad=await readClipboardBytes('image/png');
+    assert(keptBad && new TextDecoder().decode(keptBad.get_data())==='not-a-valid-png','malformed clipboard altered');
+
+    // 2. JPEG decoding test (Task 07).
+    const jpegBytes=makeEncodedImage(320,180,0x22cc66ff,'jpeg');
+    clipboard.set_content(type,'image/jpeg',jpegBytes);
+    move(400,300);
+    await delay(40);
+    key(Clutter.KEY_F3);
+    await until(()=>pins.count===1,'JPEG pin created');
+    assert(pins.pins[0].imageWidth===320 && pins.pins[0].imageHeight===180,'JPEG decoded size');
+    assert(pins.pins[0].mime==='image/jpeg','JPEG mime');
+    console.log('SNAPIN_JPEG_PIN_OK');
+
+    // Double-click closes pin (Task 09).
+    {
+        const p=pins.pins[0];
+        const cx=p.geom.x+Math.round(p.image.width/2);
+        const cy=p.geom.y+Math.round(p.image.height/2);
+        move(cx,cy);
+        await delay(20);
+        mouse.notify_button(now(),1,Clutter.ButtonState.PRESSED);
+        await delay(15);
+        mouse.notify_button(now(),1,Clutter.ButtonState.RELEASED);
+        await delay(40);
+        mouse.notify_button(now(),1,Clutter.ButtonState.PRESSED);
+        await delay(15);
+        mouse.notify_button(now(),1,Clutter.ButtonState.RELEASED);
+        await until(()=>pins.count===0,'double-click close');
+    }
+    console.log('SNAPIN_DBLCLICK_CLOSE_OK');
+
+    // 3. Cross-monitor drag 10 times + pointer-centered zoom + opacity + focus isolation (Tasks 08, 09, 10).
+    const brightPng=makeEncodedImage(300,150,0xe03322ff,'png');
+    clipboard.set_content(type,'image/png',brightPng);
+    move(500,350);
+    await delay(40);
+    const pinBegin=now();
+    key(Clutter.KEY_F3);
+    await until(()=>pins.count===1,'PNG pin created');
+    console.log('SNAPIN_PIN_MS',(now()-pinBegin)/1000);
+
+    // Unfocused pin ignores Esc (Task 10).
+    assert(!pins.focused,'new pin should not steal focus');
+    key(Clutter.KEY_Escape);
+    await delay(60);
+    assert(pins.count===1,'unfocused pin closed by Esc');
+
+    // Drag across the x=1920 seam 10 times preserving grab anchor and aspect ratio.
+    const pin=pins.pins[0];
+    const origRatio=pin.image.width/pin.image.height;
+    assert(pin.geom.x>=0 && pin.geom.x+pin.image.width<=1920,'initial pin inside left monitor');
+    for(let i=0;i<10;i++){
+        const targetX=i%2===0 ? 2500 : 600;
+        const targetY=i%2===0 ? 420 : 340;
+        const gx=pin.geom.x+80;
+        const gy=pin.geom.y+45;
+        await drag(gx,gy,targetX,targetY);
+        assert(Math.abs((targetX-pin.geom.x)-80)<=1,'drag anchor X drift on step '+i);
+        assert(Math.abs((targetY-pin.geom.y)-45)<=1,'drag anchor Y drift on step '+i);
+        assert(Math.abs(pin.image.width/pin.image.height-origRatio)<0.01,'aspect ratio drift on step '+i);
+    }
+    console.log('SNAPIN_DRAG_10X_OK');
+
+    // Pointer-centered wheel zoom, Ctrl+wheel opacity, 1 reset zoom, Ctrl+C copy.
+    {
+        const zoomX=pin.geom.x+Math.round(pin.image.width*0.25);
+        const zoomY=pin.geom.y+Math.round(pin.image.height*0.25);
+        move(zoomX,zoomY);
+        await delay(20);
+        const oldZoom=pin.geom.zoom;
+        mouse.notify_discrete_scroll(now(),Clutter.ScrollDirection.UP,Clutter.ScrollSource.WHEEL);
+        await delay(40);
+        assert(pin.geom.zoom>oldZoom,'wheel zoom in');
+        const ratioX=(zoomX-pin.geom.x)/pin.image.width;
+        const ratioY=(zoomY-pin.geom.y)/pin.image.height;
+        assert(Math.abs(ratioX-0.25)<0.03 && Math.abs(ratioY-0.25)<0.03,'pointer-centered zoom anchor');
+        assert(Math.abs(pin.image.width/pin.image.height-origRatio)<0.01,'zoom aspect ratio');
+
+        keyboard.notify_keyval(now(),Clutter.KEY_Control_L,Clutter.KeyState.PRESSED);
+        await delay(15);
+        mouse.notify_discrete_scroll(now(),Clutter.ScrollDirection.DOWN,Clutter.ScrollSource.WHEEL);
+        await delay(30);
+        keyboard.notify_keyval(now(),Clutter.KEY_Control_L,Clutter.KeyState.RELEASED);
+        await delay(20);
+        assert(pin.geom.opacity<1 && pin.actor.opacity<255,'Ctrl+wheel opacity down');
+
+        // Focus pin and test '1' reset zoom and Ctrl+C copy.
+        await click(pin.geom.x+40,pin.geom.y+40);
+        assert(pins.focused===pin,'pin focused on click');
+        key(Clutter.KEY_1);
+        await delay(40);
+        assert(pin.geom.zoom===1,'1 resets zoom');
+
+        clipboard.set_text(type,'before-pin-copy');
+        await delay(30);
+        keyCombo(Clutter.KEY_Control_L,Clutter.KEY_c);
+        await delay(60);
+        const copied=await readClipboardBytes('image/png');
+        assert(copied && copied.get_size()===brightPng.get_size(),'Ctrl+C copied pin image');
+
+        // Clicking outside unfocuses pin so Esc does not close it.
+        await click(50,50);
+        await delay(40);
+        assert(!pins.focused,'outside click unfocuses pin');
+        key(Clutter.KEY_Escape);
+        await delay(50);
+        assert(pins.count===1,'unfocused pin kept open after Esc');
+    }
+    console.log('SNAPIN_ZOOM_OPACITY_FOCUS_OK');
+
+    // 4. Shift+F3 hide/restore, Overview hide/restore, Capture exclusion, Lock hide (Tasks 10 & 11).
+    keyCombo(Clutter.KEY_Shift_L,Clutter.KEY_F3);
+    await delay(50);
+    assert(!pin.actor.visible,'Shift+F3 hides pin');
+    keyCombo(Clutter.KEY_Shift_L,Clutter.KEY_F3);
+    await delay(50);
+    assert(pin.actor.visible,'Shift+F3 restores pin');
+
+    Main.overview.show();
+    await until(()=>!pin.actor.visible,'overview hides pin');
+    Main.overview.hide();
+    await until(()=>pin.actor.visible,'overview restores pin');
+
+    // Place bright red pin at (400, 200) over #09243a background, press F1, capture over (450, 250).
+    await drag(pin.geom.x+50,pin.geom.y+50,450,250);
+    await start();
+    assert(pin.actor.opacity===0 && !pin.actor.reactive,'pin hidden during capture');
+    await drag(420,220,520,300);
+    await close(Clutter.KEY_Return);
+    assert(pin.actor.visible && pin.actor.opacity>0 && pin.actor.reactive,'pin restored after capture');
+    {
+        const capBytes=await readClipboardBytes('image/png');
+        const loader=GdkPixbuf.PixbufLoader.new_with_mime_type('image/png');
+        loader.write(capBytes.get_data());
+        loader.close();
+        const pb=loader.get_pixbuf();
+        const px=pb.get_pixels();
+        const off=Math.floor(pb.height/2)*pb.rowstride+Math.floor(pb.width/2)*pb.n_channels;
+        // #09243a has R=9, G=36, B=58; bright red pin had R=224.
+        assert(px[off]<40 && px[off+2]>40,'captured pixel must exclude hidden pin, got R='+px[off]+' B='+px[off+2]);
+    }
+    console.log('SNAPIN_CAPTURE_EXCLUDE_OK');
+
+    // Lock hides pins and requires explicit Shift+F3 restore after unlock.
+    pins.hideForLock();
+    await delay(30);
+    assert(!pin.actor.visible,'lock hides pin');
+    keyCombo(Clutter.KEY_Shift_L,Clutter.KEY_F3);
+    await delay(40);
+    assert(pin.actor.visible,'explicit Shift+F3 restores after lock');
+
+    // Close via Esc when focused.
+    await click(pin.geom.x+40,pin.geom.y+40);
+    key(Clutter.KEY_Escape);
+    await until(()=>pins.count===0,'Esc closes focused pin');
+    console.log('SNAPIN_VISIBILITY_LOCK_OK');
+
+    // 5. 20 rounds of F1 -> Enter -> F3 -> close (v0.2 Gate).
+    for(let round=0;round<20;round++){
+        await start();
+        await drag(120,120,260,220);
+        await close(Clutter.KEY_Return);
+        move(300,300);
+        key(Clutter.KEY_F3);
+        await until(()=>pins.count===1,'round '+round+' pin');
+        const cur=pins.pins[0];
+        await click(cur.geom.x+30,cur.geom.y+30);
+        key(Clutter.KEY_Escape);
+        await until(()=>pins.count===0,'round '+round+' close');
+    }
+    console.log('SNAPIN_20_ROUNDS_OK');
+
+    // 6. Five 1920x1080 pins load test + budget limit without silent discard (Task 12).
+    const fullHdPng=makeEncodedImage(1920,1080,0x336699ff,'png');
+    clipboard.set_content(type,'image/png',fullHdPng);
+    move(2600,400);
+    await delay(40);
+    for(let i=1;i<=5;i++){
+        key(Clutter.KEY_F3);
+        await until(()=>pins.count===i,'1080p pin #'+i);
+    }
+    assert(pins.totalPixels===5*1920*1080,'5x1080p pixel total');
+    // Push past 16M pixel budget (6th=12.4M, 7th=14.5M, 8th=16.6M rejected).
+    for(let i=6;i<=7;i++){
+        key(Clutter.KEY_F3);
+        await until(()=>pins.count===i,'1080p pin #'+i);
+    }
+    key(Clutter.KEY_F3);
+    await delay(150);
+    assert(pins.count===7,'budget exceeded must reject without dropping existing pins');
+    console.log('SNAPIN_5X1080_BUDGET_OK');
+
+    // Close all pins and verify zero leftover tracked chrome or uiGroup actors.
+    while(pins.count>0){
+        const p=pins.pins[pins.count-1];
+        pins.closePin(p,false);
+    }
+    await delay(40);
+    const leakedChrome=Main.layoutManager._trackedActors.filter(a=>a.actor?.has_style_class_name?.('snapin-pin'));
+    const leakedUi=Main.uiGroup.get_children().filter(a=>a.has_style_class_name?.('snapin-pin'));
+    assert(leakedChrome.length===0,'leaked chrome actors: '+leakedChrome.length);
+    assert(leakedUi.length===0,'leaked uiGroup actors: '+leakedUi.length);
+    console.log('SNAPIN_CLEANUP_OK');
+
+    }
+    console.log('SNAPIN_V02_REGRESSION_OK');
+
+    // --- v0.3 annotation & export checks ---
+    // 1. Toolbar visibility & positioning (below vs above near bottom edge).
+    await start();
+    await drag(100,100,700,460);
+    assert(ext.session && ext.session.toolbar.visible,'toolbar visible after selection');
+    {
+        const [tx,ty]=ext.session.toolbar.get_position();
+        assert(tx>=0 && ty>=460 && ty<1080,'toolbar below selection inside left monitor');
+    }
+    async function buttonClick(button) {
+        const [x,y]=button.get_transformed_position();
+        await click(x+button.width/2,y+button.height/2);
+        await delay(80);
+    }
+    async function captureTools(name) {
+        const snap=await freeze();
+        const area={x:100,y:420,width:1140,height:510};
+        save(name,await encode(snap,area,[area],new Gio.Cancellable()));
+    }
+    const bar=ext.session.toolbar;
+    const [first,second,palette]=bar.get_children();
+    const more=first.get_children()[5];
+    assert(!second.visible && !palette.visible && bar.width<700,'toolbar compact by default');
+    const collapsedHeight=bar.height;
+    await buttonClick(more);
+    assert(second.visible && palette.visible && bar.height>collapsedHeight,'more tools expanded');
+    await captureTools('expanded');
+    await buttonClick(more);
+    assert(!second.visible && bar.height===collapsedHeight,'tools collapsed');
+    await captureTools('compact');
+    // Near bottom edge: toolbar must flip above selection.
+    await drag(100,820,600,1060);
+    {
+        const [,ty]=ext.session.toolbar.get_position();
+        assert(ty<820 && ty>=0,'toolbar flips above near bottom edge');
+    }
+    await close(Clutter.KEY_Escape);
+    console.log('SNAPIN_V03_TOOLBAR_OK');
+
+    // 2. Full annotation editing: rect, arrow, pen, mosaic, redact, move, recolor, undo/redo, delete,
+    //    GTK4 text-dialog (cancel & confirm multiline), Save-As cancel preservation, and output parity!
+    const sampleText='训练轮次 Epoch 20，学习率 1e-4\n第二行';
+    await start();
+    // Selection covers [100..700, 100..460] (600x360 logical -> 900x540 PNG at scale 1.5).
+    // Orange vertical stripe sits at stage x=200..240 => selection-local x=100..140!
+    await drag(100,100,700,460);
+    const s=ext.session;
+    assert(s,'selection session present');
+
+    // Draw rectangle via pointer drag.
+    s.setTool('rect');
+    s.setColor('#ff3b30');
+    await drag(120,120,260,220); // local (20,20,140,100)
+    assert(s.history.items.length===1 && s.history.items[0].type==='rect','rect drawn');
+
+    // Draw arrow via pointer drag.
+    s.setTool('arrow');
+    s.setColor('#32ade6');
+    await drag(300,140,480,200);
+    assert(s.history.items.length===2 && s.history.items[1].type==='arrow','arrow drawn');
+
+    // Draw pen stroke via pointer drag.
+    s.setTool('pen');
+    s.setColor('#ffcc00');
+    await drag(320,240,420,300);
+    assert(s.history.items.length===3 && s.history.items[2].type==='pen','pen drawn');
+
+    // Draw mosaic over orange/blue edge at stage x=180..260 (local x=80..160, y=150..230).
+    s.setTool('mosaic');
+    await drag(180,250,260,330);
+    assert(s.history.items.length===4 && s.history.items[3].type==='mosaic','mosaic drawn');
+
+    // Draw opaque solid redaction over orange stripe at stage x=200..240, y=350..410 (local x=100..140, y=250..310).
+    s.setTool('redact');
+    s.setColor('#11161f');
+    await drag(200,350,240,410);
+    assert(s.history.items.length===5 && s.history.items[4].type==='redact','redact drawn');
+
+    // Test move, recolor, undo, redo, delete on rect (#1).
+    s.setTool('select');
+    const rectId=s.history.items[0].id;
+    s.selectAnnotation(rectId);
+    s.setColor('#34c759');
+    assert(s.history.items[0].color==='#34c759','recolor applied');
+    keyCombo(Clutter.KEY_Control_L,Clutter.KEY_z);
+    await delay(30);
+    assert(s.history.items[0].color==='#ff3b30','Ctrl+Z undone recolor');
+    keyCombo(Clutter.KEY_Control_L,Clutter.KEY_y);
+    await delay(30);
+    assert(s.history.items[0].color==='#34c759','Ctrl+Y redone recolor');
+
+    // Delete a temporary annotation and undo.
+    const tmpId=s.addAnnotation({type:'rect',x:450,y:250,width:60,height:40,color:'#ffffff',strokeWidth:3});
+    assert(s.history.items.length===6 && !s.history.canRedo,'new edit clears redo');
+    s.selectAnnotation(tmpId);
+    key(Clutter.KEY_Delete);
+    await delay(30);
+    assert(s.history.items.length===5,'Delete removed selected annotation');
+    console.log('SNAPIN_V03_EDIT_UNDO_OK');
+
+    const editor=()=>ext.overlay?.get_children().find(a=>a instanceof St.Entry);
+    await buttonClick(s.toolbar.get_first_child().get_children()[4]);
+    s.setColor('#ffffff');
+    await click(400,340);
+    assert(editor() && ext.state==='selecting' && ext.overlay.visible && ext.grab,'inline edit keeps overlay');
+    key(Clutter.KEY_Escape);
+    await until(()=>!editor(),'inline Esc');
+    assert(ext.state==='selecting' && s.history.items.length===5,'cancel only inline edit');
+    await click(400,340);
+    await until(()=>editor(),'inline editor re-opened');
+    for(const k of [Clutter.KEY_E,Clutter.KEY_p,Clutter.KEY_Return,Clutter.KEY_1]){
+        key(k);
+        await delay(30);
+    }
+    await captureTools('inline');
+    keyCombo(Clutter.KEY_Control_L,Clutter.KEY_Return);
+    await until(()=>s.history.items.length===6,'text annotation committed');
+    assert(s.history.items[5].type==='text' && s.history.items[5].text==='Ep\n1','inline multiline='+JSON.stringify(s.history.items[5].text));
+    assert(s.history.items[5].x===300 && s.history.items[5].y===240,'text origin');
+    s.undo();
+    await click(360,340);
+    editor().set_text(sampleText);
+    await delay(100);
+    await captureTools('inline-zh');
+    await click(630,230);
+    assert(!editor() && s.history.items[5]?.text===sampleText,'click outside commits bilingual text');
+    s.setTool('select');
+    await click(375,350);
+    await click(375,350);
+    assert(editor()?.get_text()===sampleText,'double-click text reopens it in place');
+    editor().set_text('replacement');
+    key(Clutter.KEY_Escape);
+    await until(()=>!editor(),'cancel replacement');
+    assert(s.history.items[5].text===sampleText,'old text restored');
+    console.log('SNAPIN_INLINE_TEXT_OK');
+    // Test Save-As (Ctrl+S) cancel preserves selection & all 6 annotations!
+    keyCombo(Clutter.KEY_Control_L,Clutter.KEY_s);
+    await until(()=>ext.state==='dialog','save dialog opened');
+    await delay(700);
+    key(Clutter.KEY_Escape);
+    await until(()=>ext.state==='selecting','save dialog canceled');
+    assert(s.history.items.length===6,'Save-As cancel preserves all annotations');
+    console.log('SNAPIN_V03_SAVE_CANCEL_OK');
+
+    // Snapshot the exact annotation list so we can compare Clipboard (Ctrl+C), Pin (Ctrl+T), and direct PNG file!
+    const exactAnnotations=JSON.parse(JSON.stringify(s.history.items));
+
+    // Export 1: Ctrl+C -> Clipboard flattened PNG.
+    keyCombo(Clutter.KEY_Control_L,Clutter.KEY_c);
+    await until(()=>ext.state==='idle','Ctrl+C finished');
+    const clipBytes=await readClipboardBytes('image/png');
+    assert(clipBytes && clipBytes.get_size()>0,'annotated clipboard PNG');
+    save('v03-clipboard',clipBytes);
+
+    // Export 2: Ctrl+T -> Direct Pin with identical selection & annotations.
+    await start();
+    await drag(100,100,700,460);
+    for(const ann of exactAnnotations){
+        const {id,...rest}=ann;
+        ext.session.addAnnotation(rest);
+    }
+    keyCombo(Clutter.KEY_Control_L,Clutter.KEY_t);
+    await until(()=>ext.state==='idle','Ctrl+T finished');
+    await until(()=>pins.count===1,'Ctrl+T pinned directly');
+    const pinBytes=pins.pins[0].bytes;
+    save('v03-pin',pinBytes);
+
+    // F3 with a selected region must not read or overwrite the clipboard.
+    pins.closeAllPins();
+    clipboard.set_text(type,'keep-original-text');
+    await start();
+    key(Clutter.KEY_F3);
+    await delay(60);
+    assert(ext.state==='selecting' && !pins.count,'empty F3 keeps selection open');
+    await drag(100,100,700,460);
+    keyCombo(Clutter.KEY_Shift_L,Clutter.KEY_F3);
+    await delay(60);
+    assert(ext.state==='selecting' && !pins.count,'Shift+F3 is not direct pin');
+    key(Clutter.KEY_F3);
+    await until(()=>ext.state==='idle' && pins.count===1,'F3 direct pin');
+    assert(pins.pins[0].imageWidth===900 && pins.pins[0].imageHeight===540,'F3 pin dimensions');
+    pins.closeAllPins();
+    await start();
+    await drag(100,100,700,460);
+    for (const {id,...ann} of exactAnnotations) ext.session.addAnnotation(ann);
+    key(Clutter.KEY_F3);
+    await until(()=>ext.state==='idle' && pins.count===1,'F3 annotated pin');
+    assert(pins.pins[0].bytes.equal(pinBytes),'F3 matches Ctrl+T including annotations');
+    const preserved=await new Promise(resolve=>clipboard.get_text(type,(_,text)=>resolve(text)));
+    assert(preserved==='keep-original-text','F3 preserves clipboard');
+    console.log('SNAPIN_DIRECT_F3_OK');
+
+    // Confirm an actual GTK save in the isolated temporary home.
+    pins.closeAllPins();
+    const folder=GLib.get_home_dir()+'/exports';
+    GLib.mkdir_with_parents(folder,0o700);
+    ext.getSettings().set_string('save-directory',folder);
+    await start();
+    await drag(100,100,700,460);
+    for (const {id,...ann} of exactAnnotations) ext.session.addAnnotation(ann);
+    keyCombo(Clutter.KEY_Control_L,Clutter.KEY_s);
+    await until(()=>ext.state==='dialog','save confirm opened');
+    await delay(900);
+    key(Clutter.KEY_Return);
+    await until(()=>ext.state==='idle','save confirm completed');
+    const files=Gio.File.new_for_path(folder).enumerate_children('standard::name',0,null);
+    const name=files.next_file(null)?.get_name();
+    assert(name?.endsWith('.png') && !files.next_file(null),'exactly one PNG saved');
+    files.close(null);
+    const [ok,raw]=GLib.file_get_contents(folder+'/'+name);
+    assert(ok && GLib.Bytes.new(raw).equal(clipBytes),'saved PNG identical to clipboard');
+    console.log('SNAPIN_SAVE_CONFIRMED_OK');
+    // Compare Clipboard PNG vs Pin PNG: exact pixel dimensions & identical flattened output!
+    const clipPb=decodePngBytes(clipBytes);
+    const pinPb=decodePngBytes(pinBytes);
+    assert(clipPb.width===900 && clipPb.height===540,'annotated PNG size 900x540, got '+clipPb.width+'x'+clipPb.height);
+    assert(clipPb.width===pinPb.width && clipPb.height===pinPb.height,'clipboard and pin PNG dimensions match');
+    const clipRaw=clipPb.get_pixels();
+    const pinRaw=pinPb.get_pixels();
+    let maxDiff=0;
+    for(let i=0;i<clipRaw.length;i++){
+        const d=Math.abs(clipRaw[i]-pinRaw[i]);
+        if(d>maxDiff)maxDiff=d;
+    }
+    assert(maxDiff===0,'clipboard and pin flattened PNG pixels must match identically, maxDiff='+maxDiff);
+
+    // Verify rendered annotations at exact scaled pixel positions (scale=1.5):
+    // 1. Solid redaction at local (100..140, 250..310) -> pixel (150..210, 375..465): must be solid #11161f (17,22,31,255), NOT orange!
+    const redPx=samplePixel(clipPb,180,420);
+    assert(redPx[0]===17 && redPx[1]===22 && redPx[2]===31 && redPx[3]===255,'solid redaction pixel='+redPx.join(','));
+
+    // 2. Mosaic over orange/blue edge at local (80..160, 150..230) -> pixel (120..240, 225..345):
+    //    Check that pixels inside the mosaic region differ from raw sharp #fa982e (250,152,46) or are averaged!
+    let foundAveragedMosaic=false;
+    for(let x=120;x<240;x++){
+        const [r,g,b]=samplePixel(clipPb,x,260);
+        if(r>30 && r<220 && g>50 && g<145){
+            foundAveragedMosaic=true;
+            break;
+        }
+    }
+    assert(foundAveragedMosaic,'mosaic region must contain averaged pixels');
+
+    // 3. Recolored green rectangle border at local x=20, y=20..120 -> pixel x=30, y=30..180 (#34c759 => 52,199,89).
+    const rectPx=samplePixel(clipPb,30,90);
+    assert(rectPx[1]>160 && rectPx[0]<90,'green rect border at exact scaled pixel='+rectPx.join(','));
+
+    // 4. Bilingual multiline text "训练轮次 Epoch 20，学习率 1e-4\n第二行" at local (260, 240) -> pixel (390, 360):
+    //    Check bright text pixels exist on BOTH line 1 (y~360..395) and line 2 (y~398..445)!
+    let line1Lit=0,line2Lit=0;
+    for(let x=390;x<820;x++){
+        for(let y=360;y<396;y++){
+            const [r,g,b]=samplePixel(clipPb,x,y);
+            if(r>180 && g>180 && b>180) line1Lit++;
+        }
+        for(let y=398;y<448;y++){
+            const [r,g,b]=samplePixel(clipPb,x,y);
+            if(r>180 && g>180 && b>180) line2Lit++;
+        }
+    }
+    assert(line1Lit>100 && line2Lit>40,'bilingual multiline text pixels line1='+line1Lit+' line2='+line2Lit);
+    console.log('SNAPIN_V03_PARITY_OK',line1Lit,line2Lit);
+
+    // 5. Large image worker stress test (2400x1600 with mosaic + bilingual text in separate worker process).
+    const bigPng=makeEncodedImage(2400,1600,0x113355ff,'png');
+    const bigStart=now();
+    const bigOut=await runRenderWorker(
+        ext.path,
+        {
+            annotations:[
+                {id:1,type:'mosaic',x:100,y:100,width:600,height:400,blockSize:16},
+                {id:2,type:'text',x:200,y:600,text:sampleText,color:'#ffffff',fontSize:24},
+            ],
+            selectionWidth:1600,
+            selectionHeight:1066,
+            scaleX:1.5,
+            scaleY:1.5,
+        },
+        bigPng,
+        new Gio.Cancellable(),
+    );
+    const bigPb=decodePngBytes(bigOut);
+    assert(bigPb.width===2400 && bigPb.height===1600,'large worker output 2400x1600');
+    console.log('SNAPIN_V03_LARGE_WORKER_MS',(now()-bigStart)/1000);
+
+    // Clean up pin and verify zero leaks.
+    while(pins.count>0) pins.closePin(pins.pins[pins.count-1],false);
+    await delay(40);
+    const leakedChrome=Main.layoutManager._trackedActors.filter(a=>a.actor?.has_style_class_name?.('snapin-pin'));
+    assert(leakedChrome.length===0,'zero leaked pin chrome');
+
+    // --- v0.4 preferences, new tools, magnifier, picker, context menu, click-through & lifecycle ---
+    // 1. Magnifier, color picker, ellipse, highlighter, numbered steps.
+    await start();
+    assert(ext.session.magnifier.visible,'magnifier visible before drag');
+    const picked=await ext.session.pickAt(210,200); // orange stripe #FA982E
+    assert(picked==='#FA982E','picked orange stripe color, got '+picked);
+    const pickedClip=await new Promise(resolve=>clipboard.get_text(type,(_,t)=>resolve(t)));
+    assert(pickedClip==='#FA982E','picked color copied to clipboard');
+
+    await drag(100,100,600,400);
+    ext.session.setTool('ellipse');
+    ext.session.setColor('#32ade6');
+    await drag(140,140,260,220);
+    ext.session.setTool('highlighter');
+    ext.session.setColor('#ffcc00');
+    await drag(280,160,420,160);
+    ext.session.setTool('step');
+    ext.session.setColor('#ff3b30');
+    await click(300,260);
+    await click(360,260);
+    assert(ext.session.history.items.length===4,'ellipse + highlighter + 2 steps');
+    assert(ext.session.history.items[2].number===1 && ext.session.history.items[3].number===2,'auto-increment step numbers');
+    keyCombo(Clutter.KEY_Control_L,Clutter.KEY_c);
+    await until(()=>ext.state==='idle','v0.4 annotated copy');
+    const v04Bytes=await readClipboardBytes('image/png');
+    const v04Pb=decodePngBytes(v04Bytes);
+    assert(v04Pb.width===750 && v04Pb.height===450,'v0.4 annotated PNG 750x450');
+    save('v04-tools',v04Bytes);
+    console.log('SNAPIN_V04_TOOLS_PICKER_OK');
+
+    // 2. Pin right-click menu + click-through + keyboard & panel indicator recovery.
+    key(Clutter.KEY_F3);
+    await until(()=>pins.count===1,'v0.4 pin created');
+    const v04Pin=pins.pins[0];
+    // Right-click opens context menu.
+    {
+        const rx=v04Pin.geom.x+50, ry=v04Pin.geom.y+50;
+        move(rx,ry);
+        await delay(15);
+        mouse.notify_button(now(),3,Clutter.ButtonState.PRESSED);
+        await delay(15);
+        mouse.notify_button(now(),3,Clutter.ButtonState.RELEASED);
+        await delay(30);
+        assert(Boolean(pins.contextMenu),'pin right-click menu opened');
+        key(Clutter.KEY_Escape);
+        await delay(30);
+        assert(!pins.contextMenu,'Esc closes pin context menu');
+    }
+    // Enable click-through -> panel indicator visible, actor untracked & non-reactive.
+    pins.setClickThrough(v04Pin,true);
+    await delay(30);
+    assert(v04Pin.clickThrough && !v04Pin.actor.reactive,'click-through active');
+    assert(ext.indicator.button.visible,'panel recovery indicator visible');
+    // Keyboard recovery (Ctrl+Shift+F3).
+    keyboard.notify_keyval(now(),Clutter.KEY_Control_L,Clutter.KeyState.PRESSED);
+    keyboard.notify_keyval(now(),Clutter.KEY_Shift_L,Clutter.KeyState.PRESSED);
+    keyboard.notify_keyval(now(),Clutter.KEY_F3,Clutter.KeyState.PRESSED);
+    keyboard.notify_keyval(now(),Clutter.KEY_F3,Clutter.KeyState.RELEASED);
+    keyboard.notify_keyval(now(),Clutter.KEY_Shift_L,Clutter.KeyState.RELEASED);
+    keyboard.notify_keyval(now(),Clutter.KEY_Control_L,Clutter.KeyState.RELEASED);
+    await until(()=>!v04Pin.clickThrough,'Ctrl+Shift+F3 restores click-through');
+    assert(ext.indicator.button.visible && !ext.indicator.restore.row.visible,'only recovery action hidden');
+    // Panel button recovery.
+    pins.setClickThrough(v04Pin,true);
+    await delay(20);
+    assert(ext.indicator.button.visible,'panel indicator visible again');
+    const panel=ext.indicator;
+    panel.menu.open(0);
+    panel.restore.row.activate(null);
+    assert(!v04Pin.clickThrough && panel.button.visible,'panel restore works');
+    panel.menu.open(0);
+    panel.toggle.row.activate(null);
+    assert(!v04Pin.actor.visible,'panel hide');
+    panel.menu.open(0);
+    panel.toggle.row.activate(null);
+    assert(v04Pin.actor.visible,'panel show');
+    await delay(60);
+    pins.closeAllPins();
+    console.log('SNAPIN_V04_CLICKTHROUGH_MENU_OK');
+
+    assert(Main.panel.statusArea.snapin===panel.button && panel.button.mapped,'persistent panel button');
+    panel.menu.open(0);
+    panel.shot.row.activate(null);
+    await until(()=>ext.state==='selecting','panel capture');
+    assert(!panel.menu.isOpen,'panel closed before capture');
+    await close(Clutter.KEY_Escape);
+    panel.menu.open(0);
+    panel.pin.row.activate(null);
+    await until(()=>pins.count===1,'panel pin');
+    await delay(60);
+    pins.closeAllPins();
+    console.log('SNAPIN_PANEL_OK');
+
+    // 3. Shortcut rebinding + conflict rollback preserving previous binding + reset.
+    const settings=ext.getSettings();
+    settings.set_string('shortcut-capture','F6');
+    await delay(40);
+    assert(settings.get_string('shortcut-capture')==='F6','rebind capture to F6');
+    key(Clutter.KEY_F6);
+    await until(()=>ext.state==='selecting','rebound F6 works');
+    await close(Clutter.KEY_Escape);
+    // Attempt conflicting rebind of pin ('F3') -> 'F6': must fail & roll back to 'F3'!
+    settings.set_string('shortcut-pin','F6');
+    await delay(60);
+    assert(settings.get_string('shortcut-pin')==='F3','conflict rolled back to F3');
+    // Reset Snapin settings back to defaults.
+    for(const k of settings.settings_schema.list_keys()) settings.reset(k);
+    await delay(40);
+    assert(settings.get_string('shortcut-capture')==='F1','reset restored F1');
+    console.log('SNAPIN_V04_SHORTCUTS_RESET_OK');
+
+    // Simulate preedit at the Clutter level, without assuming a host IME.
+    await start();
+    await drag(100,100,700,460);
+    ext.session.setTool('text');
+    await click(280,190);
+    const field=editor().clutter_text;
+    field.set_preedit_string('pin',null,3);
+    assert(field.has_preedit(),'simulated preedit active');
+    for (const k of [Clutter.KEY_Return,Clutter.KEY_Escape,Clutter.KEY_F3]) {
+        key(k);
+        await delay(40);
+        assert(editor() && ext.state==='selecting' && !pins.count && !editor().get_text(),'composition isolated');
+    }
+    field.set_preedit_string(null,null,0);
+    editor().set_text('测试');
+    key(Clutter.KEY_F3);
+    await until(()=>ext.state==='idle' && pins.count===1,'direct pin from inline editor');
+    pins.closeAllPins();
+    console.log('SNAPIN_PREEDIT_AND_INLINE_F3_OK');
+
+    // Cancellation during the hidden-pin frame must never block the Shell.
+    pins.pinFromBytes(makeEncodedImage(128,80,0x11ff11ff,'png'));
+    await delay(50);
+    const pending = ext.start();
+    assert(ext.state==='capturing','pending frame');
+    ext.stop();
+    await pending;
+    assert(!ext.overlay && ext.state==='idle','cancel before freeze');
+    pins.closeAllPins();
+    await start();
+    await drag(100,100,700,460);
+    ext.session.setTool('text');
+    await click(210,200);
+    await until(()=>editor(),'inline before fallback');
+    keyCombo(Clutter.KEY_Control_L,Clutter.KEY_e);
+    await until(()=>ext.state==='dialog','pending GTK text helper');
+    await delay(500);
+    const windows=()=>global.get_window_actors().filter(a=>a.meta_window?.get_title()==='Add Text');
+    await until(()=>windows().length>0,'GTK helper visible');
+    ext.stop();
+    await until(()=>windows().length===0,'GTK helper terminated on stop');
+    console.log('SNAPIN_CANCEL_HELPERS_OK');
+
+    // 4. Ten consecutive disable/enable cycles without duplicate shortcuts or leaks.
+    for(let i=0;i<10;i++){
+        ext.disable();
+        ext.enable();
+    }
+    assert(ext.bindings.size===4,'4 shortcuts bound after 10 enable/disable cycles');
+    await start();
+    await close(Clutter.KEY_Escape);
+    console.log('SNAPIN_V04_10X_LIFECYCLE_OK');
+
+    // 5. Run GTK4/Libadwaita preferences & bilingual smoke check.
+    {
+        const proc=Gio.Subprocess.new(['env','GI_TYPELIB_PATH=/usr/lib/gnome-shell/girepository-1.0','LD_LIBRARY_PATH=/usr/lib/gnome-shell','gjs','-m',GLib.getenv('SNAPIN_PREFS_CHECK'),ext.path],0);
+        await new Promise((resolve,reject)=>proc.wait_check_async(null,(_,res)=>{
+            try{resolve(proc.wait_check_finish(res));}catch(e){reject(e);}
+        }));
+    }
+    console.log('SNAPIN_V04_PREFS_OK');
+
     board.destroy();
     console.log('SNAPIN_PASS');
 }

@@ -1,0 +1,13 @@
+(gnome-shell:149711): GNOME Shell-CRITICAL **: 23:54:42.685: Gio.DBusError: GDBus.Error:org.freedesktop.DBus.Error.UnknownProperty: Unknown interface org.freedesktop.IBus or property Engines.
+GNOME Shell-Message: 23:54:46.951: SNAPIN_FCITX_SPACE_NUMBER_OK
+GNOME Shell-Message: 23:54:48.048: SNAPIN_FCITX_ESCAPE_EDGE_OK
+GNOME Shell-Message: 23:54:48.069: SNAPIN_FCITX_ENTER_OK
+GNOME Shell-Message: 23:54:48.592: SNAPIN_PASS
+GNOME Shell-Message: 23:55:15.888: SNAPIN_PANEL_OK
+GNOME Shell-Message: 23:55:16.406: SNAPIN_PREEDIT_AND_INLINE_F3_OK
+GNOME Shell-Message: 23:55:18.036: SNAPIN_PASS
+GNOME Shell-Message: 23:55:25.073: SNAPIN_REVERSED_OK primary
+GNOME Shell-Message: 23:55:26.125: SNAPIN_REVERSED_OK secondary
+GNOME Shell-Message: 23:55:27.175: SNAPIN_REVERSED_OK seam
+GNOME Shell-Message: 23:55:27.332: SNAPIN_REVERSED_OK gap
+GNOME Shell-Message: 23:55:27.332: SNAPIN_PASS

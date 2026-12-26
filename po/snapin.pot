@@ -2,20 +2,254 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "About"
+msgstr ""
+
+msgid "Add Text"
+msgstr ""
+
+msgid "Arrow"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
 msgid "Capture"
+msgstr ""
+
+msgid "Capture and Annotations"
 msgstr ""
 
 msgid "Capture failed. Try again or use Print."
 msgstr ""
 
-msgid "Drag to select   ·   Enter or Ctrl+C to copy   ·   Esc to cancel"
+msgid "Change"
+msgstr ""
+
+msgid "Changes take effect the next time you reopen Snapin or Preferences."
+msgstr ""
+
+msgid "Click Through"
+msgstr ""
+
+msgid "Click-through pins can always be restored from the top panel or shortcut."
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Close All Pins"
+msgstr ""
+
+msgid "Collapse tools"
+msgstr ""
+
+msgid "Color Picker"
+msgstr ""
+
+msgid "Confirm"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Ctrl+Enter to confirm · Enter for new line"
+msgstr ""
+
+msgid "Default Font Size"
+msgstr ""
+
+msgid "Default Mosaic Block Size"
+msgstr ""
+
+msgid "Default Pin Opacity"
+msgstr ""
+
+msgid "Default Save Directory"
+msgstr ""
+
+msgid "Default Stroke Width"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Disable click-through on all floating pins"
+msgstr ""
+
+msgid "Display a zoomed loupe and pixel color readout near the pointer"
+msgstr ""
+
+msgid "Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel"
+msgstr ""
+
+msgid "Ellipse"
+msgstr ""
+
+msgid "Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor"
+msgstr ""
+
+msgid "Failed to decode clipboard image."
+msgstr ""
+
+msgid "Floating Pins"
+msgstr ""
+
+msgid "Follow System"
+msgstr ""
+
+msgid "Freeze the desktop and select an area"
+msgstr ""
+
+msgid "GNOME Print shortcut is always preserved."
+msgstr ""
+
+msgid "General"
+msgstr ""
+
+msgid "Hide All Pins"
+msgstr ""
+
+msgid "Highlighter"
+msgstr ""
+
+msgid "If a new shortcut is already in use, the previous shortcut is kept."
+msgstr ""
+
+msgid "Image is too large to pin."
+msgstr ""
+
+msgid "Interface Language"
+msgstr ""
+
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Less ▴"
 msgstr ""
 
 msgid "Logical %1 × %2   ·   PNG %3 × %4 px"
 msgstr ""
 
+msgid "Maintenance"
+msgstr ""
+
+msgid "More tools"
+msgstr ""
+
+msgid "More ▾"
+msgstr ""
+
+msgid "Mosaic"
+msgstr ""
+
+msgid "Native GNOME Shell 50 screenshot, annotation and floating pin extension."
+msgstr ""
+
+msgid "No image on the clipboard"
+msgstr ""
+
+msgid "PNG Image"
+msgstr ""
+
+msgid "Pen"
+msgstr ""
+
+msgid "Pin"
+msgstr ""
+
+msgid "Pin memory limit reached. Close an existing pin and try again."
+msgstr ""
+
+msgid "Pin the current clipboard image"
+msgstr ""
+
+msgid "Pin to Screen"
+msgstr ""
+
+msgid "Pins"
+msgstr ""
+
+msgid "Preferences"
+msgstr ""
+
+msgid "Press a new shortcut key, or Esc to cancel."
+msgstr ""
+
+msgid "Rectangle"
+msgstr ""
+
+msgid "Redact"
+msgstr ""
+
+msgid "Redo"
+msgstr ""
+
+msgid "Reset"
+msgstr ""
+
+msgid "Reset Snapin Settings"
+msgstr ""
+
+msgid "Reset Zoom"
+msgstr ""
+
+msgid "Restore Click-Through Pins"
+msgstr ""
+
+msgid "Restore default values for Snapin without affecting other GNOME settings."
+msgstr ""
+
+msgid "Save As"
+msgstr ""
+
+msgid "Save failed. Choose another location and try again."
+msgstr ""
+
+msgid "Select"
+msgstr ""
+
 msgid "Select an area on a display"
 msgstr ""
 
-msgid "Shortcut already in use (F1)"
+msgid "Shortcut already in use (%1)"
+msgstr ""
+
+msgid "Shortcuts"
+msgstr ""
+
+msgid "Show All Pins"
+msgstr ""
+
+msgid "Show Magnifier"
+msgstr ""
+
+msgid "Show Pin Border and Shadow"
+msgstr ""
+
+msgid "Steps"
+msgstr ""
+
+msgid "System Screenshot"
+msgstr ""
+
+msgid "Target Platform"
+msgstr ""
+
+msgid "Text"
+msgstr ""
+
+msgid "Text input failed."
+msgstr ""
+
+msgid "Toggle visibility of all floating pins"
+msgstr ""
+
+msgid "Undo"
+msgstr ""
+
+msgid "Version"
 msgstr ""

@@ -3,9 +3,53 @@ import assert from 'node:assert/strict';
 import {crop,mapAxis,validFrame} from '../build/capture/geometry.js';
 import {adjust,anchor,handles,hit} from '../build/selection/model.js';
 import {translator} from '../build/i18n/index.js';
+import {
+    PIN_LIMITS,
+    adjustPinOpacity,
+    checkImageDimensions,
+    checkInputSize,
+    checkPinBudget,
+    dragPin,
+    effectiveVisibility,
+    findMonitor,
+    hideAllForLock,
+    isDoubleClick,
+    pinBox,
+    placePin,
+    resetPinZoom,
+    toggleDesiredVisibility,
+    zoomPinAt,
+} from '../build/pin/model.js';
+import {
+    AnnotationHistory,
+    arrowHead,
+    computeMosaicTiles,
+    formatHexColor,
+    frameWorkerPayload,
+    hitAnnotation,
+    moveAnnotation,
+    nextStepNumber,
+    parseWorkerPayload,
+    placeMagnifier,
+    placeToolbar,
+    recolorAnnotation,
+} from '../build/annotation/model.js';
+import {
+    DEFAULT_SHORTCUTS,
+    SNAPIN_SETTING_KEYS,
+    formatAcceleratorLabel,
+    isValidAccelerator,
+    resetOnlySnapinKeys,
+} from '../build/settings/model.js';
+
 const rect=(x,y,width,height)=>({x,y,width,height});
 const bounds=rect(0,0,4480,1440);
 const frame={bounds,monitors:[rect(0,0,1920,1080),rect(1920,0,2560,1440)],width:6720,height:2160,scale:1.5};
+const dualMonitors=[
+    {x:0,y:0,width:1920,height:1080,scale:1},
+    {x:1920,y:0,width:2560,height:1440,scale:1.5},
+];
+
 for(const [name,input,output] of [
     ['left',[100,100,400,200],[150,150,600,300]],
     ['right',[2000,200,800,600],[3000,300,1200,900]],
@@ -45,7 +89,250 @@ test('move, resize through opposite edge, and all eight handles',()=>{
 test('language modes and fallback',()=>{
     const system=()=> 'automatic';
     assert.equal(translator('zh_CN',system)('Capture'),'截图');
+    assert.equal(translator('zh_CN',system)('Pin to Screen'),'贴图置顶');
+    assert.equal(translator('zh_CN',system)('No image on the clipboard'),'剪贴板中没有图片');
+    assert.equal(translator('zh_CN',system)('Save As'),'另存为');
+    assert.equal(translator('zh_CN',system)('Mosaic'),'马赛克');
+    assert.equal(translator('zh_CN',system)('Redact'),'遮挡');
     assert.equal(translator('zh_CN',system)('Missing'),'Missing');
     assert.equal(translator('en',system)('Capture'),'Capture');
     assert.equal(translator('system',system)('Capture'),'automatic');
+});
+
+test('pin placement fits within active monitor, scales by monitor DPI, and cascades',()=>{
+    const rightMon=findMonitor(dualMonitors,{x:2600,y:400});
+    assert.equal(rightMon.scale,1.5);
+    const p1=placePin(600,300,{x:2600,y:400},rightMon);
+    const b1=pinBox(p1);
+    assert.equal(b1.width,400);
+    assert.equal(b1.height,200);
+    assert.ok(b1.x>=rightMon.x && b1.x+b1.width<=rightMon.x+rightMon.width);
+    assert.ok(b1.y>=rightMon.y && b1.y+b1.height<=rightMon.y+rightMon.height);
+
+    const leftMon=findMonitor(dualMonitors,{x:10,y:10});
+    const big=placePin(3840,2160,{x:10,y:10},leftMon);
+    const bigBox=pinBox(big);
+    assert.ok(bigBox.width<=leftMon.width-PIN_LIMITS.margin*2);
+    assert.ok(bigBox.height<=leftMon.height-PIN_LIMITS.margin*2);
+    assert.ok(bigBox.x>=leftMon.x && bigBox.y>=leftMon.y);
+    assert.ok(Math.abs(bigBox.width/bigBox.height - 3840/2160) < 0.01);
+
+    const p2=placePin(600,300,{x:2600,y:400},rightMon,[{x:p1.x,y:p1.y}]);
+    assert.equal(p2.x,p1.x+PIN_LIMITS.cascadeStep);
+    assert.equal(p2.y,p1.y+PIN_LIMITS.cascadeStep);
+});
+
+test('cross-monitor drag preserves grab anchor and aspect ratio',()=>{
+    const leftMon=dualMonitors[0];
+    const p=placePin(400,200,{x:1000,y:500},leftMon);
+    const grabStart={x:p.x+120,y:p.y+75};
+    const dragged=dragPin({x:p.x,y:p.y},grabStart,{x:2500,y:620});
+    assert.equal(2500-dragged.x,120);
+    assert.equal(620-dragged.y,75);
+    const box=pinBox({...p,x:dragged.x,y:dragged.y});
+    assert.equal(box.width,400);
+    assert.equal(box.height,200);
+});
+
+test('pointer-centered zoom, reset zoom, and opacity bounds',()=>{
+    const pin={x:200,y:100,baseWidth:400,baseHeight:200,zoom:1,opacity:1};
+    const anchorPt={x:300,y:150};
+    const zoomed=zoomPinAt(pin,3,anchorPt);
+    assert.ok(zoomed.zoom>1);
+    const zBox=pinBox(zoomed);
+    assert.ok(Math.abs((anchorPt.x-zBox.x)/zBox.width - 0.25) < 0.01);
+    assert.ok(Math.abs((anchorPt.y-zBox.y)/zBox.height - 0.25) < 0.01);
+    assert.ok(Math.abs(zBox.width/zBox.height - 2) < 0.01);
+
+    const reset=resetPinZoom(zoomed,bounds);
+    assert.equal(reset.zoom,1);
+    assert.deepEqual(pinBox(reset),{x:reset.x,y:reset.y,width:400,height:200});
+
+    assert.equal(adjustPinOpacity(1,-1),0.9);
+    assert.equal(adjustPinOpacity(0.2,-5),PIN_LIMITS.minOpacity);
+    assert.equal(adjustPinOpacity(0.95,5),PIN_LIMITS.maxOpacity);
+});
+
+test('pin input, dimension, and 5x1080p budget checks',()=>{
+    assert.equal(checkInputSize(0).ok,false);
+    assert.equal(checkInputSize(PIN_LIMITS.maxInputBytes+1).ok,false);
+    assert.equal(checkImageDimensions(PIN_LIMITS.maxDimension+1,100).ok,false);
+
+    const one1080=1920*1080;
+    let total=0;
+    for(let i=0;i<5;i++){
+        assert.deepEqual(checkPinBudget(total,i,1920,1080,2*1024*1024),{ok:true});
+        total+=one1080;
+    }
+    assert.deepEqual(checkPinBudget(PIN_LIMITS.maxTotalPixels-100,5,1920,1080,1024),{
+        ok:false,
+        reason:'budget_exhausted',
+    });
+    assert.deepEqual(checkPinBudget(1000,PIN_LIMITS.maxPins,100,100,1024),{
+        ok:false,
+        reason:'budget_exhausted',
+    });
+});
+
+test('pin visibility state machine: Shift+F3, lock/unlock, overview, capture',()=>{
+    assert.deepEqual(toggleDesiredVisibility([true,false]),[false,false]);
+    assert.deepEqual(toggleDesiredVisibility([false,false]),[true,true]);
+
+    const afterLock=hideAllForLock([true,true]);
+    assert.deepEqual(afterLock,[false,false]);
+    assert.deepEqual(effectiveVisibility({desiredVisible:afterLock,inOverview:false,capturing:false,locked:false}),[false,false]);
+
+    const mixed=[true,false];
+    assert.deepEqual(effectiveVisibility({desiredVisible:mixed,inOverview:true,capturing:false,locked:false}),[false,false]);
+    assert.deepEqual(effectiveVisibility({desiredVisible:mixed,inOverview:false,capturing:true,locked:false}),[false,false]);
+    assert.deepEqual(effectiveVisibility({desiredVisible:mixed,inOverview:false,capturing:false,locked:false}),[true,false]);
+});
+
+test('double click detection',()=>{
+    const first={timeUs:1_000_000,x:300,y:200};
+    assert.equal(isDoubleClick(first,{timeUs:1_250_000,x:304,y:202}),true);
+    assert.equal(isDoubleClick(first,{timeUs:1_500_000,x:300,y:200}),false);
+    assert.equal(isDoubleClick(first,{timeUs:1_100_000,x:320,y:200}),false);
+});
+
+// --- v0.3 annotation model tests ---
+
+test('annotation history: undo/redo and clearing redo on new edit',()=>{
+    const h=new AnnotationHistory();
+    assert.equal(h.canUndo,false);
+    assert.equal(h.canRedo,false);
+    const r1={id:1,type:'rect',x:10,y:20,width:100,height:50,color:'#ff3b30',strokeWidth:3};
+    const t1={id:2,type:'text',x:30,y:40,text:'训练轮次 Epoch 20，学习率 1e-4\n第二行',color:'#ffffff',fontSize:18};
+    h.commit([r1]);
+    h.commit([r1,t1]);
+    assert.equal(h.items.length,2);
+    assert.equal(h.canUndo,true);
+    h.undo();
+    assert.equal(h.items.length,1);
+    assert.equal(h.canRedo,true);
+    h.redo();
+    assert.equal(h.items.length,2);
+    h.undo();
+    // New edit clears redo stack.
+    h.commit([recolorAnnotation(r1,'#34c759')]);
+    assert.equal(h.canRedo,false);
+    assert.equal(h.items[0].color,'#34c759');
+});
+
+test('annotation hit-test, move clamping, recolor, and arrow geometry',()=>{
+    const r1={id:1,type:'rect',x:20,y:20,width:100,height:60,color:'#ff3b30',strokeWidth:3};
+    const a1={id:2,type:'arrow',x1:10,y1:10,x2:110,y2:10,color:'#32ade6',strokeWidth:3};
+    const m1={id:3,type:'mosaic',x:150,y:20,width:40,height:40,blockSize:10};
+    const red={id:4,type:'redact',x:200,y:20,width:50,height:30,color:'#11161f'};
+    const list=[r1,a1,m1,red];
+
+    assert.equal(hitAnnotation(list,{x:20,y:40})?.id,1);
+    assert.equal(hitAnnotation(list,{x:60,y:10})?.id,2);
+    assert.equal(hitAnnotation(list,{x:170,y:40})?.id,3);
+    assert.equal(hitAnnotation(list,{x:225,y:35})?.id,4);
+    assert.equal(hitAnnotation(list,{x:70,y:50}),null); // inside hollow rect
+
+    const moved=moveAnnotation(r1,500,500,{width:300,height:200});
+    assert.equal(moved.x,200);
+    assert.equal(moved.y,140);
+    assert.equal(recolorAnnotation(m1,'#ffffff'),m1);
+    assert.equal(recolorAnnotation(red,'#ffffff').color,'#ffffff');
+
+    assert.equal(arrowHead(5,5,5,5,3),null);
+    const head=arrowHead(0,0,100,0,3);
+    assert.ok(head && head.tip.x===100 && head.shaftEnd.x<100 && head.left.y>0 && head.right.y<0);
+});
+
+test('toolbar placement stays inside visible monitor: below, above, and fullscreen inside',()=>{
+    const monitors=[rect(0,0,1920,1080),rect(1920,0,2560,1440)];
+    const bar={width:520,height:40};
+
+    // Room below: placed below selection.
+    const pBelow=placeToolbar(rect(100,100,400,200),bar,monitors);
+    assert.ok(pBelow.y>=300 && pBelow.y+bar.height<=1080);
+    assert.ok(pBelow.x>=0 && pBelow.x+bar.width<=1920);
+
+    // Near bottom of left monitor: flips above selection.
+    const pAbove=placeToolbar(rect(100,820,400,240),bar,monitors);
+    assert.ok(pAbove.y+bar.height<=820 && pAbove.y>=0);
+
+    // Full-screen selection: fits inside monitor bounds.
+    const pFull=placeToolbar(rect(0,0,1920,1080),bar,monitors);
+    assert.ok(pFull.x>=0 && pFull.x+bar.width<=1920);
+    assert.ok(pFull.y>=0 && pFull.y+bar.height<=1080);
+});
+
+test('chunked mosaic tile averaging computes exact RGBA averages',()=>{
+    // 4x2 RGBA buffer: left 2x2 is pure red (200,0,0,255), right 2x2 is pure blue (0,0,200,255).
+    const w=4,h=2,ch=4,stride=w*ch;
+    const px=new Uint8Array(h*stride);
+    for(let y=0;y<h;y++){
+        for(let x=0;x<w;x++){
+            const i=y*stride+x*ch;
+            px[i]=x<2?200:0;
+            px[i+1]=0;
+            px[i+2]=x<2?0:200;
+            px[i+3]=255;
+        }
+    }
+    const tiles=computeMosaicTiles(px,w,h,stride,ch,rect(0,0,4,2),4);
+    assert.equal(tiles.length,1);
+    assert.ok(Math.abs(tiles[0].r - 100/255) < 1e-6);
+    assert.ok(Math.abs(tiles[0].b - 100/255) < 1e-6);
+    assert.equal(tiles[0].a,1);
+});
+
+test('worker payload framing preserves bilingual multiline text and binary PNG bytes',()=>{
+    const spec={
+        annotations:[{id:1,type:'text',x:12,y:24,text:'训练轮次 Epoch 20，学习率 1e-4\n第二行',color:'#ffffff',fontSize:18}],
+        selectionWidth:400,
+        selectionHeight:200,
+        scaleX:1.5,
+        scaleY:1.5,
+    };
+    const fakePng=new Uint8Array([137,80,78,71,13,10,26,10,1,2,3,4]);
+    const framed=frameWorkerPayload(spec,fakePng);
+    const parsed=parseWorkerPayload(framed);
+    assert.deepEqual(parsed.spec,spec);
+    assert.deepEqual(Array.from(parsed.pngBytes),Array.from(fakePng));
+});
+
+// --- v0.4 settings, tools & magnifier tests ---
+
+test('shortcut validation, formatting, and Snapin-only reset',()=>{
+    assert.equal(isValidAccelerator('F1'),true);
+    for (const key of ['Print','<Shift>Print','<Alt>Sys_Req'])
+        assert.equal(isValidAccelerator(key),false);
+    assert.equal(isValidAccelerator('<Shift>F3'),true);
+    assert.equal(isValidAccelerator('<Control><Shift>F3'),true);
+    assert.equal(isValidAccelerator(''),false);
+    assert.equal(isValidAccelerator('Control_L'),false);
+    assert.equal(isValidAccelerator('<BadMod>F1'),false);
+
+    assert.equal(formatAcceleratorLabel('<Control><Shift>F3'),'Ctrl+Shift+F3');
+    assert.equal(DEFAULT_SHORTCUTS['shortcut-capture'],'F1');
+
+    const resetLog=[];
+    const res=resetOnlySnapinKeys([...SNAPIN_SETTING_KEYS,'unrelated-gnome-key'],k=>resetLog.push(k));
+    assert.equal(res.includes('unrelated-gnome-key'),false);
+    assert.equal(res.length,SNAPIN_SETTING_KEYS.length);
+    assert.deepEqual(resetLog,res);
+});
+
+test('ellipse, highlighter, numbered steps, HEX formatting, and magnifier placement',()=>{
+    const e1={id:1,type:'ellipse',x:20,y:20,width:100,height:60,color:'#32ade6',strokeWidth:3};
+    const h1={id:2,type:'highlighter',points:[{x:10,y:90},{x:110,y:90}],color:'#ffcc00',strokeWidth:15};
+    const s1={id:3,type:'step',x:150,y:50,number:1,radius:14,color:'#ff3b30'};
+    const list=[e1,h1,s1];
+
+    assert.equal(hitAnnotation(list,{x:70,y:20})?.id,1);
+    assert.equal(hitAnnotation(list,{x:70,y:50}),null); // inside hollow ellipse
+    assert.equal(hitAnnotation(list,{x:60,y:90})?.id,2);
+    assert.equal(hitAnnotation(list,{x:150,y:50})?.id,3);
+    assert.equal(nextStepNumber(list),2);
+    assert.equal(formatHexColor(250,152,46),'#FA982E');
+
+    const monitors=[rect(0,0,1920,1080),rect(1920,0,2560,1440)];
+    const corner=placeMagnifier({x:1900,y:1060},{width:120,height:140},monitors);
+    assert.ok(corner.x+120<=1920 && corner.y+140<=1080);
 });

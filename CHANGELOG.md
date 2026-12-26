@@ -1,0 +1,71 @@
+# Changelog
+
+All notable changes to Snapin are documented in this file.
+
+## [1.0.4] - 2026-12-26
+
+- Show Fcitx 5 Classic UI XWayland candidates beside the inline caret. Preserve keyboard selection and cancellation while composing.
+- Use a new blue and violet folded-paper icon in the top bar and About page.
+- Added a real Fcitx Pinyin integration test in a private Wayland session.
+
+## [1.0.3] - 2026-12-26
+
+- Collapse secondary annotation tools and colors behind More.
+- Edit multiline text directly on the frozen selection and pin with F3. Keep the external GTK4 editor available through Ctrl+E.
+
+## [1.0.2] - 2026-12-26
+
+- Press F3 after selecting a region to pin it with its annotations and keep the clipboard unchanged. Ctrl+T still works. Outside capture, F3 continues to pin the clipboard image.
+
+## [1.0.1] - 2026-12-26
+
+- Added a persistent Snapin top-bar menu with live shortcut labels, capture, clipboard pinning, show/hide, click-through recovery and preferences.
+- Terminate helper processes on cancellation, ignore stale results and preserve edits after save failures. Keep monitor gaps transparent under annotations and reserve Print.
+- Restored pin regression coverage. Added reversed monitor geometry, actual save parity, panel clicks, GTK preferences and a physical desktop chart. Virtual frame measurements use after-paint.
+
+## [1.0.0] - 2026-12-26
+
+### Added
+- Automated release verification pipeline (`pnpm run verify:release` / `tests/release-verify.sh` / `tests/bench.js`) covering privacy static audits, SHA-256 verification across all release packages, clean install/upgrade/disable/rollback/live uninstall lifecycle checks, and 30-sample monotonic-clock performance and memory benchmarks.
+- Debounced low-priority idle garbage collection hint in `PinManager` after closing large pins so native `GdkPixbuf` / `St.ImageContent` buffers are reclaimed promptly without frame stutters.
+- Bilingual user guides (`README.md`, `README.zh-CN.md`), changelog (`CHANGELOG.md`), and verification report (`TEST-REPORT.md`).
+
+### Verified
+- F1 capture readiness median `16.93 ms` / P95 `17.52 ms` (target ≤ 100 / 180 ms).
+- 1200×900 PNG copy median `17.42 ms` / P95 `23.04 ms` (target ≤ 300 ms).
+- F3 1080p pin readiness median `16.49 ms` / P95 `17.88 ms` (target ≤ 200 ms).
+- Zero sustained RSS growth across 100 capture-cancel cycles and 50 1080p pin-close cycles (`delta -15.3 MiB`).
+
+## [0.4.0] - 2026-12-26
+
+### Added
+- 5-page GTK4/Libadwaita Preferences UI (`src/prefs.ts`): General, Shortcuts, Capture, Pins, and About with bilingual support (`system` / `zh_CN` / `en`) and Snapin-only settings reset.
+- Reactive shortcut rebinding (`F1`, `F3`, `Shift+F3`, `Ctrl+Shift+F3`) with automatic rollback preserving the previous binding on conflict.
+- Zero-copy GPU magnifier loupe and frozen-snapshot HEX color picker (`C` or Color Picker tool, avoiding dim-mask tinting).
+- New annotation tools: Ellipse, translucent Highlighter, and auto-numbered Steps (`1, 2, 3...`).
+- Right-click context menus for both selection editing and floating pins.
+- Pin Click-Through mode with dual recovery paths: keyboard shortcut (`Ctrl+Shift+F3`) and GNOME top-panel indicator pill.
+- High-contrast adaptive styling and accessible names on interactive controls.
+
+## [0.3.0] - 2026-12-26
+
+### Added
+- Adaptive selection toolbar (placed below, above, or inside the visible monitor) and selection-local annotation canvas (`St.DrawingArea`).
+- Annotation tools: Rectangle, Arrow, Pen, multi-line Text, chunked pixelation Mosaic, and opaque solid Redaction.
+- Full undo/redo history (`Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`), object selection, drag move, recolor, and deletion.
+- Dedicated GTK4 multi-line text editor (`helpers/text-dialog.js`) for native Fcitx 5 / IBus preedit and candidate support while preserving selection state.
+- Independent Cairo/PangoCairo/GdkPixbuf render worker (`helpers/render-worker.js`) communicating over zero-disk memory pipes so `Ctrl+C`, `Ctrl+T` (direct pin), and `Ctrl+S` (GTK4 Save As) produce byte-for-byte identical flattened PNGs.
+
+## [0.2.0] - 2026-12-26
+
+### Added
+- Floating clipboard pins (`F3`) with on-demand PNG and JPEG decoding and bounded input/pixel budgets (`5 × 1920×1080` baseline, prompting instead of silently discarding old pins).
+- Independent pin chrome layers with DPI-aware initial placement, cascading, cross-monitor dragging preserving grab anchor and aspect ratio, pointer-centered wheel zoom, `Ctrl+Wheel` opacity, double-click close, and focused-only `Esc` / `1` / `Ctrl+C`.
+- `Shift+F3` visibility toggle, automatic hiding during overview, capture (with next-frame synchronization before freezing), lock screen, and user switch (requiring explicit `Shift+F3` restore after unlock).
+
+## [0.1.0] - 2026-12-26
+
+### Added
+- Native GNOME Shell 50 Wayland capture (`F1` freeze, `Esc` cancel preserving clipboard, `Enter`/`Ctrl+C` copy cropped PNG).
+- Accurate logical-to-texture coordinate transform across mixed-DPI dual displays (`1920×1080@100%` + `3840×2160@150%`) with transparent gap masking.
+- Bilingual i18n pipeline (`po/snapin.pot`, `po/zh_CN.po`, compiled `.mo` and extension-local translation table).

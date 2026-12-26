@@ -1,0 +1,51 @@
+// Headless GTK4/Libadwaita smoke check for Snapin preferences in both languages.
+import Adw from 'gi://Adw';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Gtk from 'gi://Gtk?version=4.0';
+import System from 'system';
+
+const extDir = ARGV[0];
+const schemaDir = extDir + '/schemas';
+const source = Gio.SettingsSchemaSource.new_from_directory(
+    schemaDir,
+    Gio.SettingsSchemaSource.get_default(),
+    false,
+);
+const schema = source.lookup('org.gnome.shell.extensions.snapin', true);
+if (!schema) throw Error('Snapin schema missing');
+const settings = new Gio.Settings({settings_schema: schema});
+
+Adw.init();
+Gio.resources_register(Gio.Resource.load('/usr/share/gnome-shell/org.gnome.Shell.Extensions.src.gresource'));
+const dir = Gio.File.new_for_path(extDir);
+const metadata = JSON.parse(new TextDecoder().decode(dir.get_child('metadata.json').load_contents(null)[1]));
+const {default: Preferences} = await import(dir.get_child('prefs.js').get_uri());
+const prefs = new Preferences({...metadata, dir, path: extDir});
+const {SNAPIN_SETTING_KEYS, resetOnlySnapinKeys} = await import(`file://${extDir}/settings/model.js`);
+
+// Verify settings persistence and scoped reset across both languages.
+for (const lang of ['en', 'zh_CN']) {
+    settings.set_string('language', lang);
+    const win = new Adw.PreferencesWindow({title: 'Snapin'});
+    await prefs.fillPreferencesWindow(win);
+    const page=win.get_visible_page();
+    if (lang === 'zh_CN' && page.title !== '常规') throw Error('zh_CN prefs translation failed');
+    if (lang === 'en' && page.title !== 'General') throw Error('en prefs translation failed');
+    win.present();
+    await new Promise(resolve => GLib.timeout_add(0, 350, () => {resolve(); return false;}));
+    if (!win.get_mapped()) throw Error('Preferences not mapped');
+    print('SNAPIN_PREFERENCES',page.title,win.get_width(),win.get_height());
+    win.destroy();
+}
+
+// Verify prefs.js syntax/imports cleanly parse and schema has all 12 keys.
+const keys = schema.list_keys();
+for (const k of SNAPIN_SETTING_KEYS) {
+    if (!keys.includes(k)) throw Error('Missing schema key: ' + k);
+}
+settings.set_int('default-stroke-width', 9);
+resetOnlySnapinKeys(keys, k => settings.reset(k));
+if (settings.get_int('default-stroke-width') !== 3) throw Error('Reset failed');
+print('SNAPIN_PREFS_OK', keys.length);
+System.exit(0);

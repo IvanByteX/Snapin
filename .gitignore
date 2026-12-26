@@ -4,3 +4,16 @@ node_modules/
 build/
 dist/
 src/i18n/zh.ts
+
+# Local settings and editor state
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+.DS_Store
+*~
+*.swp
+*.local
+coverage/
+*.tsbuildinfo

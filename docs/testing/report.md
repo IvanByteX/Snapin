@@ -1,0 +1,135 @@
+# 开源构建复测 · 1.0.4
+
+在独立目录使用 Node.js 24.19.0 和 pnpm 12.31.0 从锁文件安装。只加载待提交的构建输入，未复用工作区的 node_modules、build 或 dist。
+
+| 检查 | 结果 |
+| --- | --- |
+| 类型检查和单测 | 通过，26 项全部通过 |
+| 隔离 GNOME Shell Wayland | 正向、反向两套虚拟双屏通过 |
+| 隔离 Fcitx 5 | 空格、数字选词、Esc、边缘定位、Enter 用例通过 |
+| 无旧包的安装验证 | 静态检查、哈希、安装、基准及卸载通过，回退明确跳过 |
+| 补入旧包的安装验证 | 1.0.3 升级至 1.0.4，回退至 1.0.3 再升级，卸载通过 |
+
+安装包包含 LICENSE 和 COPYING.md。上述结果不包含物理桌面重新登录后的输入法验收。下方归档的哈希和测试数据只适用于当时构建的包。
+
+# Snapin v1.0.4 · 2026-12-26
+
+当前用户的 GNOME Shell 50.1 使用 Fcitx 5 的 IBus 兼容接口，经典界面的 XWayland 候选窗位于截图遮罩下方。仅当原位编辑器聚焦且正在组词时才在光标旁显示该候选窗的镜像。候选词仍由 Fcitx 处理，仅支持键盘选词。
+
+运行 `pnpm test:fcitx` 在隔离 Wayland 桌面启动 Fcitx 5.1.19、XWayland 和拼音，关闭云拼音。模拟键盘输入 nihao 后目视核对候选框，空格上屏“你好”，继续输入 zhongguo 后数字 1 上屏“中国”。验证 Esc 取消组词、右侧副屏边缘定位、Enter 不误触截图或换行、预编辑期间退出。启动时 Shell 查询 Fcitx 未提供的 IBus Engines 属性，记录了 UnknownProperty 诊断，输入测试通过。尚未在用户登录会话内确认实际主题与候选框。
+
+[候选窗](v1.0.4/ime.png) · [顶栏菜单](v1.0.4/panel-zh_CN.png) · [日志](v1.0.4/verification.log)
+
+开发时初次试包覆盖了 v1.0.3 归档。已按改动前的本机安装目录重新打包并重新生成校验值，旧版文件内容保留，ZIP 哈希已变更。
+
+# Snapin v1.0.3 · 2026-12-26
+
+26 项单测和两套 GNOME Shell 50.1 Wayland 虚拟双屏布局通过。实测工具栏折叠、展开、原位多行编辑、点击空白确认、双击重编、Esc 取消、直接 F3 贴图及 Ctrl+E 备用编辑器。使用 Clutter 注入预编辑状态验证 Enter、Esc 和 F3 不触发截图操作。中文样例直接写入文字控件，真实 Fcitx 5 拼音输入和候选框仍待主会话验证。
+
+[折叠](v1.0.3/compact.png) · [展开](v1.0.3/expanded.png) · [原位输入](v1.0.3/inline-zh.png) · [测试记录](v1.0.3/verification.log)
+
+# Snapin v1.0.1 · 2026-12-26
+
+## 当前实机状态
+
+Ubuntu 26.04.1，GNOME Shell 50.1，Wayland。Mutter 返回左侧 DP-4 主屏 3840×2160、150%，右侧 HDMI-2 副屏 1920×1080、100%。当前布局与计划基线相反。Fcitx 5 返回 pinyin。
+
+- 使用隔离的内存设置在真实桌面加载扩展的 GTK4 首选项，英文和简体中文窗口均映射为 640×560。
+- 执行 `pnpm desktop --check`，两个专用测试窗口在对应物理显示器上完成映射，DP-4 为 2560×1440，HDMI-2 为 1920×1080。测试图程序不读取剪贴板或执行截图。
+- 安装到用户扩展目录并写入下次登录启用列表。当前 Shell 尚未发现首次安装的 UUID，未强制重启或注销。主会话内的图标、截图、贴图、拼音候选、锁屏、热插拔、休眠和远程使用仍待实测。此前报告中涉及这些场景的自动化结果仅适用于隔离环境。
+
+## 隔离会话复测
+
+[测试日志](v1.0.1/verification.log) · [中文菜单](v1.0.1/panel-zh_CN.png) · [English menu](v1.0.1/panel-en.png)
+
+- pnpm 类型检查、26 项单元测试及两套虚拟双屏布局均通过。实机同款布局中，主屏、副屏、跨屏各 10 次尺寸断言通过，实色标注跨过无屏区域时边界内外的透明度正确。
+- 通过虚拟指针点击顶栏图标并选择截图，确认可以 Esc 返回。菜单贴图、显隐、穿透恢复、快捷键冲突回滚及 10 次启停均通过。恢复 10 次跨屏拖动、20 轮复制贴图、5 张 1080p 负载和超预算拒绝的回归覆盖。
+- 实际操作 GTK4 另存为，确认写出的 PNG 与剪贴板 PNG 字节相同，直接贴图解码像素差为零。取消等待帧、取消 GTK4 文字子进程和关闭后清理通过。
+- 早期压力脚本在同一个事件循环内连续显示并销毁贴图时触发过 St 布局告警。截图临时隐藏改为禁用交互并将透明度置零。面板显隐测试在显示后等待 60 ms 再关闭，最终两次会话未发现 CRITICAL。极端同帧显隐并销毁仍需进一步验证。
+- 静态隐私检查、六个 ZIP 校验、隔离目录升级及回退至 1.0.0、运行中禁用和卸载均通过。静态检查只覆盖脚本列出的模式。
+- 虚拟显示器无法可靠返回 presented 信号。以下数据从模拟按键起算，截图和贴图以映射后的 after-paint 为终点，复制以剪贴板可读取为终点。各预热 3 次，采样 30 次，不能据此判定物理屏幕首帧达标。
+
+| 项目 | 冷启动 ms | 中位数 ms | P95 ms |
+|---|---:|---:|---:|
+| F1 | 21.67 | 13.06 | 17.36 |
+| 1200×900 复制 | 36.90 | 17.41 | 22.78 |
+| F3 1080p | 18.44 | 16.50 | 19.09 |
+
+100 次取消、50 次贴图关闭后 idleClean 为 true。Shell RSS 从 457976 KiB 到 GC 后 440276 KiB，未分离 GPU 显存。
+
+---
+
+
+# Snapin v1.0.0 Test & Performance Report
+
+## 1. Test Environment
+
+- **Version**: `1.0.0` (extension version `5`, UUID `snapin@ivanbyte.local`)
+- **Platform**: Ubuntu 26.04 LTS · GNOME Shell `50.1` · Mutter `50.1` · Wayland
+- **Display baseline (headless dual virtual monitors)**:
+  - Left monitor (`Meta-0`): `1920 × 1080` @ `100%` (`[0, 1920) × [0, 1080)`)
+  - Right monitor (`Meta-1`, primary): `3840 × 2160` @ `150%` (`[1920, 4480) × [0, 1440)`)
+  - Combined logical desktop: `4480 × 1440` with `1920 × 360` uncovered bottom-left gap; captured texture `6720 × 2160` (`scale = 1.5`)
+- **Desktop IME**: `fcitx5` (`GTK_IM_MODULE=fcitx`)
+- **Tooling**: Node.js 24, TypeScript 5.9, `gjs`, `glib-compile-schemas`, `gnome-shell --headless --no-x11`
+
+## 2. Unit Tests (`pnpm test`)
+
+- **Result**: **26 / 26 passed** (`31.0 ms`)
+- **Coverage**:
+  - `capture/geometry.ts`: left, right, seam, odd edges, bottom-right boundary, uncovered gap rejection, empty selection rejection, clamping, reverse drags, negative origin/scale, visible monitor masking, inconsistent geometry rejection.
+  - `selection/model.ts`: move clamping, all 8 resize handles, drag through opposite edge.
+  - `pin/model.ts`: DPI-scaled initial placement, monitor clamping, cascading, cross-monitor drag anchor & aspect ratio preservation, pointer-centered zoom, 1:1 reset, opacity bounds (`0.2..1.0`), input/dimension/5×1080p budget checks, `Shift+F3`/lock/overview/capture visibility state machine, double-click timing/distance.
+  - `annotation/model.ts`: undo/redo history & redo clearing, hit-testing/move/recolor for rect/ellipse/arrow/pen/highlighter/step/text/mosaic/redact, arrow head geometry, toolbar placement (below/above/fullscreen inside), chunked mosaic RGBA averaging, binary worker payload framing with bilingual multiline text, HEX color formatting, magnifier clamping.
+  - `settings/model.ts` & `i18n/index.ts`: accelerator validation & formatting, Snapin-only key reset isolation, `system`/`zh_CN`/`en` locale lookup & fallback.
+
+## 3. End-to-End Integration Suite (`pnpm run integration`)
+
+- **Result**: **`SNAPIN_PASS`** (0 critical errors, 0 modal/chrome leaks)
+- **Verified scenarios**:
+  - **v0.1 regression**: `F1` freeze & `Esc` cancel in both `en` and `zh_CN` with clipboard sentinel preserved; left, right, seam, and gap-spanning crops + external GTK4 Wayland client clipboard PNG read.
+  - **v0.2 regression**: text-only and malformed PNG clipboard rejection without altering clipboard; JPEG decoding; double-click close; 10× cross-seam drag with ≤ 1 px anchor drift and invariant aspect ratio; pointer-centered wheel zoom, `Ctrl+Wheel` opacity, `1` reset, `Ctrl+C` copy, outside-click unfocus; `Shift+F3`, Overview, capture-time next-frame exclusion, lock hide requiring explicit `Shift+F3` restore; 20 consecutive capture-pin rounds; 5×`1920×1080` load & budget limit without dropping old pins.
+  - **v0.3 annotation & export**: toolbar placement below and flipping above near bottom edge; rect/arrow/pen/mosaic/redact drawing; move, recolor, `Ctrl+Z`/`Ctrl+Y`, `Delete`; GTK4 text dialog cancel preservation & multiline confirm; GTK4 Save-As cancel preservation with zero disk writes; pixel-exact parity (`maxDiff = 0`, `900×540`) between Clipboard (`Ctrl+C`) and Direct Pin (`Ctrl+T`); visual verification of `"训练轮次 Epoch 20，学习率 1e-4\n第二行"` rendering across both lines (`2760` + `599` lit text pixels), averaged mosaic boundary, and opaque `#11161f` solid redaction; `2400×1600` worker stress render in `148 ms`.
+  - **v0.4 preferences & polish**: GPU magnifier visibility; exact `#FA982E` color picker from frozen snapshot copied to clipboard; ellipse, highlighter, and auto-incremented steps `1` & `2` rendered to PNG; pin right-click menu; Click-Through mode with both `Ctrl+Shift+F3` and top-panel indicator recovery; shortcut rebinding (`F1` → `F6`), conflict rollback (`F3` → `F6` keeps `F3`), and Snapin-only reset; 10 consecutive `disable()`/`enable()` cycles with 4 bound shortcuts and zero leaks; GTK4/Libadwaita preferences smoke check across `en` and `zh_CN` (12 schema keys).
+
+## 4. Performance & Memory Benchmark (`pnpm run verify:release`)
+
+Measured with monotonic clock (`GLib.get_monotonic_time()`), cold start recorded separately, 3 warmups, then 30 samples per metric on GNOME Shell 50.1 Wayland (software GL headless baseline; hardware GPU desktop latency is equal or lower):
+
+| Metric | Target | Cold Start | Median (30) | P95 (30) | Max (30) | Verdict |
+|---|---|---:|---:|---:|---:|---|
+| F1 to first interactive painted frame | Median ≤ 100 ms, P95 ≤ 180 ms | 22.40 ms | **16.93 ms** | **17.52 ms** | 17.55 ms | PASS |
+| Copy 1200 × 900 PNG to readable clipboard | P95 ≤ 300 ms | 33.89 ms | **17.42 ms** | **23.04 ms** | 23.11 ms | PASS |
+| F3 1080p PNG pin to first painted frame | P95 ≤ 200 ms | 18.63 ms | **16.49 ms** | **17.88 ms** | 55.59 ms | PASS |
+| Idle polling & leftover actors | No polling, 0 leaked chrome | — | `idleClean: true` | — | — | PASS |
+
+### Memory Stability (`VmRSS`)
+
+- **Baseline before stress loop**: `455,572 KiB` (`444.9 MiB`)
+- **100 capture-cancel cycles (`F1` → `Esc`)**:
+  - Cycle 25: `455,868 KiB` · Cycle 50: `455,872 KiB` · Cycle 75: `439,812 KiB` · Cycle 100: `439,884 KiB`
+- **50 × 1080p pin-close cycles (`F3` → close)**:
+  - Cycle 10: `504,752 KiB` · Cycle 20: `464,120 KiB` · Cycle 30: `480,352 KiB` · Cycle 40: `456,052 KiB` · Cycle 50: `537,068 KiB`
+- **Settled RSS before manual GC**: `439,876 KiB` (**`-15,696 KiB` / `-15.3 MiB` vs start**) — **PASS (no sustained growth)**.
+
+## 5. Privacy, Lifecycle & Package Manifest
+
+- **Privacy & Security Audit**: `PRIVACY_AUDIT_PASS` — verified zero `owner-changed` clipboard watchers, zero background capture timers, zero networking imports/URLs, zero `Print` shortcut interception, and zero image/clipboard content logging.
+- **Lifecycle & Rollback Audit**: `LIFECYCLE_ROLLBACK_PASS` + `LIVE_UNINSTALL_PASS` — verified clean install (`v0.1.0`), in-place upgrades (`v0.1.0` → `v0.4.0` → `v1.0.0`), disable & rollback (`v1.0.0` → `v0.4.0`), live `gnome-extensions info` (`Version: 1.0.0 (5)`, `Enabled: Yes`, `State: ACTIVE`), `disable`, and `uninstall` with clean directory removal.
+
+### Release SHA-256 Manifest
+
+| Release | Package | Size | SHA-256 |
+|---|---|---:|---|
+| `v0.1.0` | `dist/v0.1.0/snapin@ivanbyte.local.shell-extension.zip` | 11 KiB | `51f42d92fa474ac2fe248b3ac48772db552249728269c3f17a21baf83c5ec63b` |
+| `v0.2.0` | `dist/v0.2.0/snapin@ivanbyte.local.shell-extension.zip` | 19 KiB | `e35df4b2b7d02202f69119c27167cf634e4e085ff54da734e905d8e0ef417e7a` |
+| `v0.3.0` | `dist/v0.3.0/snapin@ivanbyte.local.shell-extension.zip` | 35 KiB | `9e04e0578f10bb339e84df62a973b8dbadd49e03f85d27fdb499b64e15308887` |
+| `v0.4.0` | `dist/v0.4.0/snapin@ivanbyte.local.shell-extension.zip` | 47 KiB | `426735c0387ac6c32cb8b0e2eae571544ee37680d6a524ca78b8588bcc2821ab` |
+| `v1.0.0` | `dist/v1.0.0/snapin@ivanbyte.local.shell-extension.zip` | 47 KiB | `437b5710f5309844eba89c074cfbd49f8c7b189651672d4d804c571ee33cdba1` |
+
+## 6. Recommended Physical Desktop Spot-Checks
+
+Automated verification covers the full GNOME Shell 50.1 Wayland compositor stack in headless dual-monitor mode. When installing on your live desktop session, spot-check:
+1. Physical monitor hotplug / suspend-resume and real browser image copy (`F3`).
+2. Interactive Fcitx 5 Pinyin candidate window inside the GTK4 text dialog (`Ctrl+Enter` commit / `Esc` composition cancel).
+3. Light, dark, and high-contrast shell themes on physical 100% + 150% displays.

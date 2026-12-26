@@ -1,0 +1,1662 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+  />
+  <title>Snapin 1.1 · 交互原型</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #10141b;
+      color: white;
+      font:
+        14px system-ui,
+        'Noto Sans CJK SC',
+        sans-serif;
+      user-select: none;
+      --bg: #fcfdff;
+      --fg: #202632;
+      --line: #dfe4ec;
+      --hover: #ebeff5;
+      --sel: #dce9ff;
+      --ink: #174fc1;
+      --action: #235edb;
+      --accent: #65adff;
+      --shadow: 0 10px 28px #09132830, 0 2px 5px #09132818;
+      --edge: #1b202925;
+    }
+    body.dark {
+      --bg: #232731;
+      --fg: #f1f4fb;
+      --line: #454b57;
+      --hover: #373e4d;
+      --sel: #324e78;
+      --ink: #c1dfff;
+      --edge: #ffffff32;
+    }
+    button {
+      cursor: pointer;
+      border: 0;
+      background: none;
+      border-radius: 8px;
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font: inherit;
+      font-weight: 500;
+      padding: 0 8px;
+      white-space: nowrap;
+      height: 34px;
+    }
+    button:hover {
+      background: var(--hover);
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    button:focus-visible {
+      outline: 2px solid #7cadff;
+      outline-offset: 1px;
+    }
+    button[aria-pressed='true'] {
+      background: var(--sel);
+      color: var(--ink);
+    }
+    svg.icon {
+      width: 19px;
+      height: 19px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    header,
+    footer,
+    nav,
+    .row,
+    .brand {
+      display: flex;
+      align-items: center;
+    }
+    header {
+      height: 32px;
+      padding: 0 18px;
+      background: #0f1116;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    header svg.icon {
+      width: 16px;
+      height: 16px;
+    }
+    header .row {
+      gap: 15px;
+    }
+    #clock {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .logo svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    header .logo {
+      width: 20px;
+      height: 20px;
+    }
+    #desk {
+      position: relative;
+      height: calc(100dvh - 104px);
+      min-height: 440px;
+      isolation: isolate;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+    }
+    #land {
+      width: 100%;
+      height: 100%;
+    }
+    #frame {
+      position: absolute;
+      outline: 2px solid var(--accent);
+      box-shadow:
+        0 0 0 100vmax #090f20a1,
+        inset 0 0 0 1px #0d172d44;
+    }
+    #art {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #art text {
+      white-space: pre;
+    }
+    #handles i {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      translate: -50% -50%;
+      background: white;
+      box-shadow: 0 0 0 1.5px #246fe0;
+      border-radius: 3px;
+      pointer-events: none;
+    }
+    .tag {
+      background: #141a26f2;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      position: absolute;
+      bottom: calc(100% + 11px);
+      font: 500 12px system-ui;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      box-shadow: 0 2px 7px #06102022;
+    }
+    #size {
+      left: -2px;
+    }
+    .surface {
+      padding: 6px;
+      background: var(--bg);
+      color: var(--fg);
+      box-shadow:
+        var(--shadow),
+        0 0 0 1px var(--edge);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    #bar,
+    #style,
+    #more,
+    #tip,
+    #toast {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+    }
+    #bar button {
+      min-width: 34px;
+      padding: 0 7px;
+    }
+    #bar #pinBtn {
+      padding: 0 10px;
+    }
+    #bar #copyBtn {
+      background: var(--action);
+      color: white;
+      padding: 0 14px;
+      font-weight: 600;
+    }
+    #bar #copyBtn:hover {
+      filter: brightness(1.1);
+    }
+    .sep {
+      height: 21px;
+      width: 1px;
+      background: var(--line);
+      margin: 0 5px;
+      flex: none;
+    }
+    kbd {
+      font: 500 11px system-ui;
+      border-radius: 4px;
+      color: inherit;
+      opacity: 0.84;
+      border: 1px solid var(--edge);
+      padding: 1px 4px;
+    }
+    #style {
+      border-radius: 12px;
+      padding: 5px 8px;
+      gap: 1px;
+    }
+    #style button {
+      padding: 0 4px;
+      height: 30px;
+      min-width: 28px;
+      font-size: 13px;
+    }
+    #style .swatch {
+      width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--color);
+      box-shadow: 0 0 0 1px #787e8c50;
+    }
+    #style .swatch svg {
+      width: 14px;
+      stroke-width: 3;
+    }
+    #style button.current .swatch {
+      outline: 2px solid var(--fg);
+      outline-offset: 2px;
+    }
+    .stroke {
+      width: 18px;
+      border-radius: 6px;
+      background: currentColor;
+    }
+    #more {
+      width: min(376px, 94vw);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 9px;
+      z-index: 3;
+    }
+    #more button {
+      justify-content: flex-start;
+      padding: 0 10px;
+      font-size: 13px;
+    }
+    #more [data-key='close'] {
+      grid-column: 1/-1;
+      justify-content: center;
+      border-top: 1px solid var(--line);
+      border-radius: 0 0 7px 7px;
+    }
+    #more .line {
+      grid-column: 1/-1;
+      background: var(--line);
+      height: 1px;
+      margin: 3px;
+    }
+    #tip,
+    #toast {
+      font-size: 13px;
+      pointer-events: none;
+      white-space: nowrap;
+      padding: 7px 12px;
+      border-radius: 8px;
+      color: white;
+      background: #141923;
+      box-shadow: var(--shadow);
+      z-index: 10;
+    }
+    #toast {
+      top: 14px;
+    }
+    #editor {
+      position: absolute;
+      background: #ffffffed;
+      border: 2px solid #408aff;
+      border-radius: 7px;
+      box-shadow: var(--shadow);
+      padding: 5px 8px;
+      white-space: pre-wrap;
+      min-width: 132px;
+      max-width: min(320px, 85vw);
+      outline: 0;
+      cursor: text;
+      user-select: text;
+      z-index: 5;
+      font-weight: 600;
+    }
+    #ime {
+      position: absolute;
+      padding: 5px 10px;
+      border-radius: 9px;
+      z-index: 6;
+      white-space: nowrap;
+      gap: 10px;
+      font-size: 15px;
+    }
+    #ime b {
+      background: #225edb;
+      color: white;
+      padding: 4px 7px;
+      border-radius: 5px;
+    }
+    #pin {
+      position: absolute;
+      box-shadow:
+        0 18px 54px #08192455,
+        0 0 0 1px #ffffff96;
+      cursor: grab;
+      touch-action: none;
+    }
+    #pin:active {
+      cursor: grabbing;
+    }
+    #pin canvas {
+      width: 100%;
+    }
+    #pin nav {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 9px);
+      gap: 2px;
+      border-radius: 12px;
+      padding: 4px;
+    }
+    #pin nav span {
+      padding: 0 7px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+    #pin nav button {
+      height: 30px;
+      padding: 0 6px;
+    }
+    footer {
+      height: 72px;
+      justify-content: space-between;
+      padding: 0 3vw;
+      background: #141720;
+      color: #d6dde9;
+      --hover: #2d3341;
+      --edge: #ffffff42;
+      gap: 10px;
+    }
+    footer .logo {
+      height: 32px;
+      width: 32px;
+    }
+    .brand {
+      gap: 10px;
+    }
+    .brand strong {
+      font-size: 18px;
+      color: white;
+      letter-spacing: -0.5px;
+    }
+    .brand small {
+      color: #acb5c5;
+    }
+    footer nav {
+      background: #202531;
+      border-radius: 12px;
+      gap: 2px;
+      padding: 4px;
+    }
+    footer nav button {
+      padding: 0 16px;
+      font-size: 13px;
+    }
+    footer nav button[aria-pressed='true'] {
+      background: #3a4356;
+      color: white;
+    }
+    footer .row {
+      gap: 6px;
+    }
+    footer .row button {
+      font-size: 13px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 950px) {
+      .brand small,
+      footer .row span {
+        display: none;
+      }
+      footer nav button {
+        padding: 0 10px;
+      }
+    }
+    @media (max-width: 650px) {
+      footer {
+        height: 108px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        padding: 7px 3vw;
+      }
+      footer nav {
+        grid-row: 2;
+        grid-column: 1/-1;
+        justify-content: space-around;
+      }
+      footer nav button {
+        padding: 0 6px;
+      }
+      #desk {
+        height: calc(100dvh - 140px);
+      }
+      header .row {
+        gap: 7px;
+      }
+      #clock {
+        font-size: 11px;
+      }
+      .brand small {
+        display: block;
+      }
+      #bar kbd {
+        display: none;
+      }
+      #bar button {
+        min-width: 29px;
+        padding: 0 4px;
+      }
+      #bar #copyBtn,
+      #bar #pinBtn {
+        padding: 0 7px;
+      }
+      #bar .sep {
+        margin: 0 2px;
+      }
+      #bar {
+        gap: 1px;
+      }
+      #bar .icon {
+        width: 17px;
+      }
+      #style button {
+        min-width: 25px;
+      }
+    }
+    @media (max-width: 520px) {
+      #bar [data-tool='pen'] {
+        display: none;
+      }
+    }
+    @media (max-width: 440px) {
+      #bar #copyBtn svg,
+      #bar #pinBtn svg,
+      #bar [data-tool='pen'],
+      #bar [data-tool='rect'] {
+        display: none;
+      }
+      #style button {
+        min-width: 24px;
+        padding: 0 3px;
+      }
+      #style .swatch {
+        width: 15px;
+        height: 15px;
+      }
+      #more button {
+        padding: 0 4px;
+      }
+      #style .stroke {
+        width: 14px;
+      }
+    }
+
+    #ocrPanel {
+      position: absolute;
+      z-index: 4;
+      flex-direction: column;
+      align-items: stretch;
+      width: min(506px, 94vw);
+      padding: 14px;
+      gap: 11px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 14px;
+    }
+    #ocrPanel .row {
+      gap: 9px;
+    }
+    #ocrPanel small {
+      font-size: 12px;
+      opacity: 0.76;
+    }
+    #ocrPanel .push {
+      margin-left: auto;
+    }
+    #ocrPanel textarea {
+      resize: none;
+      font: 15px/1.65 system-ui;
+      height: 98px;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--hover);
+      color: var(--fg);
+      border: 1px solid var(--line);
+      user-select: text;
+    }
+    #ocrPanel textarea:focus {
+      outline: 2px solid #5a98fe;
+    }
+    #ocrPanel [data-key='copyText'] {
+      background: var(--action);
+      color: white;
+      padding: 0 14px;
+    }
+    #ocrPanel [data-key='back'] {
+      height: 24px;
+    }
+    #ocrPanel [data-key='retry'] {
+      font-size: 13px;
+    }
+    #ocrPanel svg {
+      width: 17px;
+    }
+    #ocrPanel #status {
+      font-size: 12px;
+      opacity: 0.78;
+    }
+    @media (max-width: 650px) {
+      #bar [data-key='ocr'] span {
+        display: none;
+      }
+    }
+    @media (max-width: 440px) {
+      #ocrPanel {
+        padding: 10px;
+      }
+      #ocrPanel .row {
+        gap: 3px;
+      }
+      #ocrPanel [data-key='retry'] svg,
+      #ocrPanel small {
+        display: none;
+      }
+      footer nav button {
+        font-size: 12px;
+        padding: 0 3px;
+      }
+      #ocrPanel [data-key='copyText'] {
+        padding: 0 8px;
+      }
+    }
+  </style>
+  <header>
+    <div class="row"><span>活动</span></div>
+    <span id="clock">12月26日　周六　17:36</span>
+    <div class="row">
+      <span class="logo"></span><span>拼</span><span data-icon="wifi"></span><span data-icon="volume"></span
+      ><span data-icon="power"></span>
+    </div>
+  </header>
+  <main id="desk" aria-label="模拟桌面">
+    <canvas id="land"></canvas>
+    <div id="frame">
+      <span id="size" class="tag"></span>
+      <svg id="art" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="handles"></div>
+    </div>
+    <div role="toolbar" aria-label="选区操作" id="bar" class="surface"></div>
+    <div role="group" aria-label="标注样式" id="style" class="surface"></div>
+    <div role="group" aria-label="更多操作" id="more" class="surface" hidden></div>
+    <div id="editor" contenteditable="plaintext-only" aria-label="输入标注" role="textbox" hidden></div>
+    <div id="ime" class="surface" hidden><b>1 你好</b> 2 你号　3 拟好　4 你</div>
+    <div id="pin" hidden>
+      <canvas id="crop"></canvas>
+      <nav class="surface"></nav>
+    </div>
+    <div id="toast" role="status" hidden></div>
+    <div id="tip" hidden></div>
+    <section class="surface" id="ocrPanel" aria-label="文字提取示例" hidden>
+      <div class="row">
+        <i data-icon="ocr"></i><strong>提取文字</strong><small>简体中文 + English</small
+        ><button class="push" data-key="back" aria-label="返回选区　Esc"><i data-icon="close"></i></button>
+      </div>
+      <textarea id="result" aria-label="校对提取结果" spellcheck="false" autocomplete="off"></textarea>
+      <div class="row">
+        <span id="status" role="status">模拟结果</span
+        ><button class="push" data-key="retry" aria-label="重新识别"><i data-icon="reset"></i>重试</button
+        ><button data-key="copyText" aria-label="复制文字　Ctrl+Enter"><i data-icon="copy"></i>复制文字</button>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="brand"><span class="logo"></span><strong>Snapin</strong><small>1.1 交互原型</small></div>
+    <nav aria-label="演示场景">
+      <button data-scene="edit">选区标注</button><button data-scene="ocr">文字提取</button
+      ><button data-scene="ime">中文输入</button><button data-scene="pin">悬浮贴图</button>
+    </nav>
+    <div class="row">
+      <button id="theme" aria-label="切换工具栏明暗"></button
+      ><button id="reset" aria-label="重置原型"><i data-icon="reset"></i><span>重置</span></button>
+    </div>
+  </footer>
+  <script>
+    'use strict';
+    const $ = (id) => document.getElementById(id),
+      all = (s) => [...document.querySelectorAll(s)];
+    const paths = {
+      ocr: 'M3 8V4h5M16 4h5v4M21 16v4h-5M8 20H3v-4M8 9h8M12 9v7M10 16h4',
+      select: 'M5 3l15 10-7 1-4 7z',
+      rect: 'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2z',
+      arrow: 'M5 19 19 5M7 5h12v12',
+      pen: 'M4 16 16 4q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4',
+      text: 'M4 7V4h16v3M12 4v16M8 20h8',
+      more: 'M4 12h.1M12 12h.1M20 12h.1',
+      undo: 'M9 5 3 11l6 6M3 11h11q7 0 7 8',
+      redo: 'M15 5l6 6-6 6M21 11H10q-7 0-7 8',
+      pin: 'M14 3l7 7M15 4 9 9l-4 1 9 9 1-4 5-6M9.5 14.5 3 21',
+      copy: 'M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2M15 5q0-2-2-2H5Q3 3 3 5v8q0 2 2 2',
+      ellipse: 'M3 12a9 7 0 1 0 18 0 9 7 0 1 0-18 0',
+      check: 'M5 12l5 5L20 7',
+      step: 'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M10 10l2-2v8',
+      marker: 'M5 13l6 6 10-10-6-6zM4 19l3-3 2 2-3 3H3zM13 21h8',
+      redact: 'M4 6h16v12H4zM4 10h16M4 14h16',
+      mosaic: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+      picker: 'M7 11l6-6 6 6-9 9-6 1 1-6zM12 4l8 8M15 6l3-3q3-2 3 3l-3 3',
+      delete: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
+      save: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+      close: 'M6 6l12 12M18 6 6 18',
+      reset: 'M4 4v6h6M4 10a8 8 0 1 1 1 7',
+      moon: 'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z',
+      sun: 'M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+      wifi: 'M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0M12 19h.1',
+      volume: 'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14',
+      power: 'M12 2v10M6 5a9 9 0 1 0 12 0',
+      minus: 'M5 12h14',
+      plus: 'M5 12h14M12 5v14',
+    };
+    const icon = (k) =>
+      '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path ' +
+      (k === 'more' ? 'style="stroke-width:4"' : '') +
+      ' d="' +
+      paths[k] +
+      '"/></svg>';
+    all('[data-icon]').forEach((e) => (e.outerHTML = icon(e.dataset.icon)));
+    const logo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2=".84" y2=".94">
+      <stop stop-color="#31deff"/>
+      <stop offset=".45" stop-color="#2879ff"/>
+      <stop offset="1" stop-color="#9951ff"/>
+    </linearGradient>
+    <linearGradient id="fold" x1=".25" y1=".2" x2=".75" y2=".85">
+      <stop stop-color="white"/>
+      <stop offset="1" stop-color="#aee9ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#paper)" d="M16 2h32a14 14 0 0 1 14 14v23q0 4-4 8L47 58q-4 4-8 4H16A14 14 0 0 1 2 48V16A14 14 0 0 1 16 2Z"/>
+  <path fill="none" stroke="white" stroke-width="5.5" stroke-linecap="round" d="M14 23v-4q0-5 5-5h5m15 0h5q5 0 5 5v4M14 39v5q0 5 5 5h5"/>
+  <path fill="white" d="M30 17c2.1 8.1 4.9 10.9 13 13-8.1 2.1-10.9 4.9-13 13-2.1-8.1-4.9-10.9-13-13 8.1-2.1 10.9-4.9 13-13Z"/>
+  <path fill="#4024bc" opacity=".5" d="M34 62q5-3 6-10l1-4q1-8 12-8h9q-1 4-4 7L47 58q-4 4-8 4Z"/>
+  <path fill="url(#fold)" d="M39 62q5-2 5-9v-2q0-7 7-7h2q7 0 9-5-1 5-4 8L47 58q-3 3-8 4Z"/>
+</svg>
+`;
+    all('.logo').forEach(
+      (e, i) => (e.innerHTML = logo.replaceAll('paper', 'paper' + i).replaceAll('fold', 'fold' + i)),
+    );
+    const desk = $('desk'),
+      frame = $('frame'),
+      art = $('art'),
+      bar = $('bar'),
+      props = $('style'),
+      more = $('more'),
+      editor = $('editor'),
+      ime = $('ime'),
+      pin = $('pin');
+    const clamp = (v, a, b) => Math.max(a, Math.min(v, b)),
+      px = (n) => n + 'px';
+    let W, H, X, Y, w, h;
+    // An offline, deterministic landscape. The prototype has no access to the desktop.
+    function landscape() {
+      const c = $('land'),
+        g = c.getContext('2d', { willReadFrequently: true });
+      c.width = W * 2;
+      c.height = H * 2;
+      g.scale((2 * W) / 1500, (2 * H) / 820);
+      let seed = 765;
+      const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      function gradient(y, y2, ...colors) {
+        const f = g.createLinearGradient(0, y, 0, y2);
+        colors.forEach((v, i) => f.addColorStop(i / (colors.length - 1), v));
+        return f;
+      }
+      g.fillStyle = gradient(0, 520, '#538da9', '#a8c7cc', '#fbd4ae', '#ffb074', '#ffe1ad');
+      g.fillRect(0, 0, 1500, 820);
+      const sun = g.createRadialGradient(914, 280, 45, 914, 280, 315);
+      sun.addColorStop(0, '#fff8bd');
+      sun.addColorStop(0.25, '#ffe29496');
+      sun.addColorStop(1, '#ffbb8800');
+      g.fillStyle = sun;
+      g.fillRect(0, 0, 1500, 600);
+      g.fillStyle = '#fff9d8';
+      g.beginPath();
+      g.ellipse(914, 280, (((53 * H) / W) * 1500) / 820, 53, 0, 0, 7);
+      g.fill();
+      for (let j = 0; j < 64; j++) {
+        const x = rand() * 1500,
+          y = 135 + rand() * 182;
+        g.fillStyle = '#fffde024';
+        g.beginPath();
+        g.ellipse(x, y, rand() * 115, rand() * 2.5, -0.026, 0, 7);
+        g.fill();
+      }
+      for (const [x, y, s] of [
+        [720, 220, 9],
+        [746, 203, 6],
+        [684, 232, 5],
+        [774, 220, 4],
+        [660, 218, 4],
+      ]) {
+        g.lineWidth = 1.4;
+        g.strokeStyle = '#324454';
+        g.beginPath();
+        g.moveTo(x - s, y - s * 0.4);
+        g.quadraticCurveTo(x - s * 0.32, y - s * 0.45, x, y + s * 0.25);
+        g.quadraticCurveTo(x + s * 0.2, y - s * 0.34, x + s, y - s * 0.8);
+        g.stroke();
+      }
+      function ridge(points, base, fill, rough, trees = 0) {
+        const line = [];
+        function add(a, b) {
+          const dx = b[0] - a[0];
+          if (dx < 2) {
+            line.push(a);
+            return;
+          }
+          const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + (rand() - 0.5) * Math.pow(dx, 0.67) * rough];
+          add(a, mid);
+          add(mid, b);
+        }
+        points.slice(1).forEach((p, i) => add(points[i], p));
+        line.push(points.at(-1));
+        g.fillStyle = fill;
+        g.beginPath();
+        g.moveTo(line[0][0], base);
+        line.forEach((p) => g.lineTo(...p));
+        g.lineTo(line.at(-1)[0], base);
+        g.fill();
+        if (trees)
+          for (const [x, y] of line) {
+            const t = trees * (0.13 + rand() ** 3);
+            g.beginPath();
+            g.moveTo(x, y - t);
+            for (const d of [1, -1]) {
+              g.moveTo(x, y - t);
+              for (let a = 2; a <= 6; a++) {
+                g.lineTo(x + d * t * 0.025 * a, y - t + t * a * 0.17);
+                g.lineTo(x + d * t * 0.009 * a, y - t + t * a * 0.15);
+              }
+              g.lineTo(x, y + 3);
+              g.fill();
+            }
+          }
+      }
+      ridge(
+        [
+          [0, 280],
+          [298, 231],
+          [420, 318],
+          [568, 268],
+          [740, 344],
+          [821, 307],
+          [925, 356],
+          [1032, 292],
+          [1150, 324],
+          [1500, 180],
+        ],
+        510,
+        gradient(245, 415, '#ac8791', '#efb79b', '#ffcf96'),
+        1.25,
+      );
+      ridge(
+        [
+          [0, 300],
+          [180, 230],
+          [380, 376],
+          [510, 329],
+          [732, 390],
+          [936, 360],
+          [1100, 316],
+          [1203, 280],
+          [1350, 325],
+          [1500, 243],
+        ],
+        510,
+        gradient(260, 446, '#756e89', '#998699', '#f0b99c'),
+        1.08,
+      );
+      ridge(
+        [
+          [0, 288],
+          [239, 350],
+          [452, 382],
+          [590, 406],
+          [836, 427],
+          [1000, 384],
+          [1250, 330],
+          [1500, 340],
+        ],
+        498,
+        gradient(320, 481, '#56677d', '#7a8091', '#e1b299'),
+        1.1,
+        7,
+      );
+      ridge(
+        [
+          [0, 190],
+          [150, 208],
+          [335, 331],
+          [562, 421],
+          [803, 479],
+          [977, 490],
+        ],
+        499,
+        gradient(195, 492, '#243e58', '#385e73', '#839298'),
+        1.3,
+        13,
+      );
+      ridge(
+        [
+          [760, 492],
+          [1000, 441],
+          [1143, 383],
+          [1348, 310],
+          [1500, 225],
+        ],
+        500,
+        gradient(300, 500, '#2c4e64', '#567584', '#a8a5a0'),
+        0.95,
+        10,
+      );
+      g.fillStyle = gradient(493, 820, '#ffd3a3', '#86b1bb', '#357390', '#163a54');
+      g.fillRect(0, 493, 1500, 327);
+      for (let i = 0; i < 3000; i++) {
+        let y = rand(),
+          x = rand() * 1500;
+        g.fillStyle =
+          Math.abs(x - 914) < (25 + 300 * y) * rand() ? '#fff3bba0' : rand() > 0.5 ? '#ffffff38' : '#1737541f';
+        g.fillRect(x, 493 + y * 327, rand() * 35 + 1, rand() * (0.65 + 2 * y));
+      }
+      ridge(
+        [
+          [0, 262],
+          [168, 342],
+          [326, 411],
+          [460, 419],
+          [634, 507],
+          [738, 522],
+        ],
+        525,
+        gradient(320, 540, '#0d2a3d', '#275066', '#497284'),
+        1.05,
+        24,
+      );
+      ridge(
+        [
+          [958, 550],
+          [1099, 505],
+          [1190, 448],
+          [1324, 376],
+          [1500, 352],
+        ],
+        552,
+        gradient(380, 555, '#112d44', '#194259', '#345668'),
+        1,
+        36,
+      );
+      ridge(
+        [
+          [0, 408],
+          [108, 445],
+          [293, 534],
+          [458, 587],
+          [545, 600],
+        ],
+        603,
+        '#132f42',
+        1,
+        64,
+      );
+      ridge(
+        [
+          [735, 829],
+          [981, 747],
+          [1152, 646],
+          [1328, 602],
+          [1500, 456],
+        ],
+        825,
+        '#0f2b3d',
+        1.4,
+        97,
+      );
+      ridge(
+        [
+          [0, 505],
+          [160, 604],
+          [316, 715],
+          [746, 830],
+        ],
+        830,
+        '#0b2232',
+        1.5,
+        133,
+      );
+      const pixels = g.getImageData(0, 0, c.width, c.height),
+        data = pixels.data;
+      for (let i = 0; i < data.length; i += 4) {
+        let n = (rand() - 0.5) * 10;
+        data[i] += n;
+        data[i + 1] += n;
+        data[i + 2] += n;
+      }
+      g.putImageData(pixels, 0, 0);
+    }
+    const colors = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#32ade6', '#ffffff', '#11161f'];
+    const labels = {
+      select: '选择',
+      rect: '矩形',
+      arrow: '箭头',
+      pen: '画笔',
+      text: '文字',
+      more: '更多工具',
+      undo: '撤销',
+      redo: '重做',
+      delete: '删除',
+      copy: '复制',
+      pin: '贴图',
+      ellipse: '椭圆',
+      marker: '荧光笔',
+      step: '序号',
+      redact: '实色遮挡',
+      mosaic: '马赛克',
+      picker: '取色',
+      save: '另存为',
+      close: '取消截图',
+      minus: '缩小',
+      plus: '放大',
+      reset: '恢复大小',
+    };
+    const tools = [
+      'select',
+      'rect',
+      'arrow',
+      'pen',
+      'text',
+      'ellipse',
+      'marker',
+      'step',
+      'redact',
+      'mosaic',
+      'picker',
+    ];
+    let scene,
+      tool,
+      color,
+      stroke,
+      font,
+      items = [],
+      past = [],
+      redo = [],
+      idx,
+      draft,
+      writing,
+      composition,
+      toastTimer,
+      tipTimer,
+      zoom,
+      drag;
+    function toast(s) {
+      $('toast').textContent = s;
+      $('toast').hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => ($('toast').hidden = true), 2000);
+    }
+    function btn(k, caption = '', tip = labels[k]) {
+      return (
+        '<button aria-label="' +
+        tip +
+        '" data-key="' +
+        k +
+        '" ' +
+        (tools.includes(k) ? 'data-tool="' + k + '"' : '') +
+        '>' +
+        icon(k) +
+        caption +
+        '</button>'
+      );
+    }
+    const sep = '<i class="sep"></i>';
+    bar.innerHTML =
+      tools
+        .slice(0, 5)
+        .map((k) => btn(k))
+        .join('') +
+      btn('more') +
+      sep +
+      btn('undo', '', '撤销　Ctrl+Z') +
+      sep +
+      btn('ocr', '<span>提取文字</span>', '提取文字　O') +
+      btn('pin', '贴图 <kbd>F3</kbd>', '贴图　F3') +
+      btn('copy', '复制', '复制　Enter');
+    bar.querySelector('[data-key=pin]').id = 'pinBtn';
+    bar.querySelector('[data-key=copy]').id = 'copyBtn';
+    function menu() {
+      const extra = innerWidth <= 440 ? ['rect', 'pen'] : innerWidth <= 520 ? ['pen'] : [];
+      more.innerHTML =
+        extra
+          .concat(tools.slice(5))
+          .map((k) => btn(k, labels[k]))
+          .join('') +
+        '<div class="line"></div>' +
+        ['redo', 'delete', 'save', 'close'].map((k) => btn(k, labels[k])).join('');
+    }
+    pin.querySelector('nav').innerHTML =
+      btn('minus') + '<span></span>' + btn('plus') + sep + btn('copy') + btn('close', '', '关闭贴图');
+    for (const x of [0, 50, 100])
+      for (const y of [0, 50, 100])
+        if (x !== 50 || y !== 50)
+          $('handles').insertAdjacentHTML('beforeend', '<i style="left:' + x + '%;top:' + y + '%"></i>');
+    function position(el, x, y) {
+      el.style.left = px(x);
+      el.style.top = px(y);
+    }
+    function layout() {
+      W = desk.clientWidth;
+      H = desk.clientHeight;
+      w = Math.round(Math.min(W - 44, Math.max(570, W * 0.58)));
+      h = Math.round(Math.min(H - 218, H * 0.515));
+      X = Math.round((W - w) / 2);
+      Y = Math.round((H - h - 103) / 2);
+      position(frame, X, Y);
+      frame.style.width = px(w);
+      frame.style.height = px(h);
+      $('size').textContent = w + ' × ' + h + ' px';
+      $('size').title = '示例桌面按 100% 缩放';
+      bar.style.top = px(Y + h + 16);
+      props.style.top = px(Y + h + 70);
+      more.style.bottom = px(H - Y - h - 6);
+      menu();
+      landscape();
+    }
+    function sync() {
+      const focus = items[idx],
+        kind = focus?.kind || tool,
+        visible = scene === 'edit' || scene === 'ime' || scene === 'ocr';
+      frame.hidden = !visible;
+      bar.hidden = !visible || scene === 'ocr';
+      $('ocrPanel').hidden = scene !== 'ocr';
+      art.style.pointerEvents = scene === 'ocr' ? 'none' : '';
+      pin.hidden = scene !== 'pin';
+      if (!visible) more.hidden = true;
+      all('[data-scene]').forEach((b) => b.setAttribute('aria-pressed', scene === b.dataset.scene));
+      all('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', tool === b.dataset.tool));
+      bar.querySelector('[data-key=more]').setAttribute('aria-pressed', !more.hidden || tools.indexOf(tool) > 4);
+      for (const k of ['undo', 'redo', 'delete'])
+        document.querySelector('[data-key=' + k + ']').disabled =
+          k === 'delete' ? !focus : k === 'undo' ? !past.length : !redo.length;
+      props.hidden = bar.hidden || !more.hidden || ['select', 'picker', 'mosaic'].includes(kind) || !!writing;
+      if (props.hidden) return;
+      const current = focus?.color || color;
+      props.innerHTML = colors
+        .map(
+          (x, i) =>
+            '<button aria-label="' +
+            ['红色', '橙色', '黄色', '绿色', '蓝色', '白色', '黑色'][i] +
+            '" data-color="' +
+            x +
+            '" class="' +
+            (x === current ? 'current' : '') +
+            '"><span class="swatch" style="--color:' +
+            x +
+            ';color:' +
+            (i === 6 ? 'white' : '#152135') +
+            '">' +
+            (x === current ? icon('check') : '') +
+            '</span></button>',
+        )
+        .join('');
+      const isText = kind === 'text',
+        val = isText ? focus?.font || font : focus?.stroke || stroke;
+      if (!['step', 'redact'].includes(kind))
+        props.innerHTML +=
+          sep +
+          (isText ? [14, 18, 24, 32] : [1, 3, 5, 8])
+            .map(
+              (n) =>
+                '<button aria-label="' +
+                (isText ? '字号 ' : '线宽 ') +
+                n +
+                '" data-value="' +
+                n +
+                '" aria-pressed="' +
+                (val === n) +
+                '">' +
+                (isText ? n : '<i class="stroke" style="height:' + n + 'px"></i>') +
+                '</button>',
+            )
+            .join('');
+    }
+    function render() {
+      art.replaceChildren();
+      const make = (tag, attrs, txt = '') => {
+        const e = document.createElementNS(art.namespaceURI, tag);
+        for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+        e.textContent = txt;
+        art.append(e);
+        return e;
+      };
+      [...items, ...(draft ? [draft] : [])].forEach((o, i) => {
+        const { kind, x, y, u, v, color: c, stroke: s } = o,
+          dx = u - x,
+          dy = v - y,
+          l = Math.min(x, u),
+          t = Math.min(y, v),
+          a = Math.abs(dx),
+          b = Math.abs(dy);
+        const base = {
+          'data-id': i,
+          fill: 'none',
+          stroke: c,
+          'stroke-width': s,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+        };
+        if (kind === 'arrow') {
+          const angle = Math.atan2(dy, dx),
+            len = Math.min(Math.hypot(dx, dy) * 0.45, 11 + 3 * s),
+            wing = (d) => u - len * Math.cos(angle + d) + ',' + (v - len * Math.sin(angle + d));
+          make('path', {
+            ...base,
+            d: 'M' + x + ',' + y + ' L' + u + ',' + v + ' M' + wing(0.48) + ' L' + u + ',' + v + ' ' + wing(-0.48),
+          });
+        } else if (kind === 'text')
+          o.text.split('\n').forEach((line, n) =>
+            make(
+              'text',
+              {
+                x,
+                y: y + o.font * (n * 1.35 + 1),
+                'font-size': o.font,
+                'font-weight': 600,
+                fill: c,
+                'data-id': i,
+              },
+              line,
+            ),
+          );
+        else if (kind === 'step') {
+          make('circle', { cx: x, cy: y, r: 14, fill: c, 'data-id': i });
+          make(
+            'text',
+            { x, y: y + 5, fill: c === '#ffffff' ? 'black' : 'white', 'text-anchor': 'middle', 'data-id': i },
+            o.n,
+          );
+        } else if (kind === 'pen' || kind === 'marker')
+          make('polyline', {
+            ...base,
+            points: o.pts.join(' '),
+            opacity: kind === 'marker' ? 0.48 : 1,
+            'stroke-width': kind === 'marker' ? s * 5 : s,
+          });
+        else if (kind === 'ellipse')
+          make('ellipse', { ...base, cx: l + a / 2, cy: t + b / 2, rx: a / 2, ry: b / 2 });
+        else make('rect', { ...base, x: l, y: t, width: a, height: b, fill: kind === 'redact' ? c : 'none' });
+      });
+      art.style.cursor = tool === 'text' ? 'text' : tool === 'select' ? 'default' : 'crosshair';
+    }
+    function refresh() {
+      render();
+      sync();
+    }
+    function saveState() {
+      past.push(structuredClone(items));
+      if (past.length > 50) past.shift();
+      redo = [];
+    }
+    function recover(from, to) {
+      if (!from.length) return;
+      to.push(items);
+      items = from.pop();
+      idx = -1;
+    }
+    function finish(save = true) {
+      if (!writing) return;
+      if (save && editor.innerText.trim()) {
+        saveState();
+        items.push({ ...writing, text: editor.innerText });
+        idx = items.length - 1;
+        redo = [];
+      }
+      writing = null;
+      composition = false;
+      editor.hidden = ime.hidden = true;
+      editor.textContent = '';
+      refresh();
+    }
+    function startText(x, y, sample = false) {
+      idx = -1;
+      writing = { kind: 'text', x, y, color, font };
+      editor.hidden = false;
+      editor.style.color = sample ? '#18263c' : color;
+      editor.style.background = color === '#ffffff' ? '#142132ef' : '#ffffffed';
+      editor.style.fontSize = px(font);
+      editor.textContent = sample ? "ni'hao" : '';
+      ime.hidden = !sample;
+      const left = clamp(X + x - 9, 5, W - 190),
+        top = clamp(Y + y - 7, 5, H - 105);
+      position(editor, left, top);
+      position(ime, clamp(left, 5, W - ime.offsetWidth - 6), top + editor.offsetHeight + 5);
+      editor.focus();
+      let range = document.createRange();
+      range.selectNodeContents(editor);
+      range.collapse(false);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      sync();
+    }
+    editor.oncompositionstart = () => {
+      composition = true;
+      ime.hidden = true;
+    };
+    editor.oncompositionend = () => (composition = false);
+    editor.oninput = () => (ime.hidden = true);
+
+    let timer;
+    function startOCR() {
+      finish();
+      state('ocr');
+      const panel = $('ocrPanel'),
+        result = $('result');
+      panel.style.top = px(Math.min(Y + h + 14, H - panel.offsetHeight - 10));
+      result.value = '';
+      result.placeholder = '正在识别…';
+      result.readOnly = true;
+      $('status').textContent = '离线识别演示';
+      const copy = panel.querySelector('[data-key=copyText]');
+      copy.disabled = true;
+      timer = setTimeout(() => {
+        // Use only sample strings. Never infer hidden text behind a cover.
+        const blocked = items.some((o) => o.kind === 'redact');
+        const lines = blocked ? [] : items.filter((o) => o.kind === 'text').map((o) => o.text);
+        result.value = lines.join('\n');
+        result.placeholder = blocked ? '示例含遮挡，已跳过模拟识别' : '未发现文字，请返回选区重新选择';
+        result.readOnly = false;
+        copy.disabled = !lines.length;
+        $('status').textContent = '模拟结果 · 可校对';
+        result.oninput = () => (copy.disabled = !result.value.trim());
+      }, 340);
+    }
+    function state(next) {
+      clearTimeout(timer);
+      if (next !== 'ocr') $('result').value = '';
+
+      finish(false);
+      scene = next;
+      more.hidden = true;
+      $('tip').hidden = true;
+      sync();
+    }
+    function showPin() {
+      if (composition) return;
+      if (!ime.hidden) {
+        toast('示例组词中，请先按空格选词');
+        return;
+      }
+      finish();
+      state('pin');
+      zoom = 72;
+      const crop = $('crop'),
+        ctx = crop.getContext('2d');
+      crop.width = w * 2;
+      crop.height = h * 2;
+      ctx.drawImage($('land'), X * 2, Y * 2, w * 2, h * 2, 0, 0, w * 2, h * 2);
+      // Draw a snapshot from the same SVG markup without reading or writing files.
+      const svg = art.cloneNode(true);
+      svg.setAttribute('width', w * 2);
+      svg.setAttribute('height', h * 2);
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      svg.setAttribute('style', 'font-family:system-ui,sans-serif;font-weight:600;white-space:pre');
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0);
+      img.src =
+        'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+      sizePin();
+      position(pin, (W - pin.offsetWidth) / 2, (H - pin.offsetHeight) / 2);
+    }
+    function sizePin() {
+      pin.style.width = px(Math.min(W - 26, (w * zoom) / 100));
+      pin.querySelector('span').textContent = zoom + '%';
+      movePin(pin.offsetLeft, pin.offsetTop);
+    }
+    function movePin(x, y) {
+      position(pin, clamp(x, 12, W - pin.offsetWidth - 12), clamp(y, 60, H - pin.offsetHeight - 10));
+    }
+    $('crop').onpointerdown = (e) => {
+      drag = [e.clientX - pin.offsetLeft, e.clientY - pin.offsetTop];
+      e.target.setPointerCapture(e.pointerId);
+    };
+    $('crop').onpointermove = (e) => {
+      if (drag) movePin(e.clientX - drag[0], e.clientY - drag[1]);
+    };
+    $('crop').onlostpointercapture = () => (drag = null);
+    pin.onwheel = (e) => {
+      e.preventDefault();
+      zoom = clamp(zoom - Math.sign(e.deltaY) * 10, 50, 140);
+      sizePin();
+    };
+    function reset(next = 'edit') {
+      state('edit');
+      tool = 'arrow';
+      stroke = 3;
+      font = 18;
+      color = '#11161f';
+      idx = -1;
+      draft = null;
+      past = [];
+      redo = [];
+      $('toast').hidden = true;
+      items = [
+        { kind: 'arrow', x: w * 0.43, y: h * 0.39, u: w * 0.61, v: h * 0.35, color, stroke: 3 },
+        { kind: 'text', x: w * 0.43 - 10, y: h * 0.39 - 34, text: '日落方向', font: 18, color },
+      ];
+      if (w < 500) {
+        items[0].x = w * 0.26;
+        items[1].x = w * 0.26 - 12;
+        items[0].u = w * 0.58;
+      }
+      past = [[], items.slice(0, 1)];
+      refresh();
+      if (next === 'ime') {
+        items = [];
+        past = [];
+        scene = 'ime';
+        tool = 'text';
+        refresh();
+        startText(w * 0.38, h * 0.39, true);
+      }
+      if (next === 'ocr') {
+        tool = 'select';
+        past = [];
+        let left = w * 0.1,
+          top = h * 0.086,
+          sz = w < 450 ? 13 : 18;
+        items = [
+          { kind: 'text', x: left, y: top, text: '日落观测记录  /  Field Notes', font: sz + 4, color: '#132941' },
+          {
+            kind: 'text',
+            x: left,
+            y: top + sz * 2.3,
+            text: '时间 17:36    海拔 1,280 m',
+            font: sz,
+            color: '#132941',
+          },
+          {
+            kind: 'text',
+            x: left,
+            y: top + sz * 4,
+            text: '建议使用 35 mm 镜头拍摄。',
+            font: sz,
+            color: '#132941',
+          },
+        ];
+        refresh();
+        startOCR();
+      }
+      if (next === 'pin') showPin();
+    }
+    const point = (e) => {
+      let r = art.getBoundingClientRect();
+      return [clamp(e.clientX - r.left, 0, w), clamp(e.clientY - r.top, 0, h)];
+    };
+    art.onpointerdown = (e) => {
+      if (e.button || composition) return;
+      if (!more.hidden) {
+        more.hidden = true;
+        sync();
+        return;
+      }
+      if (writing) {
+        if (ime.hidden) finish();
+        return;
+      }
+      const [x, y] = point(e);
+      idx = -1;
+      if (tool === 'select') {
+        idx = Number(e.target.dataset.id ?? -1);
+        sync();
+        return;
+      }
+      if (tool === 'text') {
+        startText(x, y);
+        return;
+      }
+      if (tool === 'picker') {
+        const rgb = $('land')
+          .getContext('2d')
+          .getImageData(2 * (X + x), 2 * (Y + y), 1, 1).data;
+        toast(
+          '示例桌面取色　#' +
+            Array.from(rgb.slice(0, 3), (v) => v.toString(16).padStart(2, '0'))
+              .join('')
+              .toUpperCase(),
+        );
+        return;
+      }
+      draft = {
+        kind: tool,
+        x,
+        y,
+        u: x,
+        v: y,
+        color,
+        stroke,
+        pts: [[x, y]],
+        n: 1 + items.filter((o) => o.kind === 'step').length,
+      };
+      art.setPointerCapture(e.pointerId);
+      refresh();
+    };
+    art.onpointermove = (e) => {
+      if (!draft) return;
+      const p = point(e);
+      [draft.u, draft.v] = p;
+      draft.pts.push(p);
+      render();
+    };
+    art.onpointerup = () => {
+      if (!draft) return;
+      if (draft.kind === 'step' || draft.pts.length > 1) {
+        saveState();
+        items.push(draft);
+        idx = items.length - 1;
+        redo = [];
+      }
+      draft = null;
+      refresh();
+    };
+    art.onpointercancel = () => {
+      draft = null;
+      render();
+    };
+    function action(k) {
+      if (composition || !ime.hidden) return;
+      finish();
+      if (k === 'ocr' || k === 'retry') {
+        startOCR();
+        return;
+      }
+      if (k === 'back') {
+        state('edit');
+        return;
+      }
+      if (k === 'copyText') {
+        if ($('result').value.trim()) toast('文字复制演示 · 未修改剪贴板');
+        return;
+      }
+      if (k === 'more') {
+        more.hidden = !more.hidden;
+        sync();
+        return;
+      }
+      more.hidden = true;
+      if (k === 'mosaic') {
+        toast('马赛克仅演示入口，原型不处理隐私内容');
+      } else if (tools.includes(k)) {
+        tool = k;
+        idx = -1;
+      } else if (k === 'pin') {
+        showPin();
+        return;
+      } else if (k === 'close') state('idle');
+      else if (k === 'undo') recover(past, redo);
+      else if (k === 'redo') recover(redo, past);
+      else if (k === 'delete' && idx >= 0) {
+        saveState();
+        items.splice(idx, 1);
+        idx = -1;
+        redo = [];
+      } else if (k === 'minus' || k === 'plus') {
+        zoom = clamp(zoom + (k === 'plus' ? 10 : -10), 50, 140);
+        sizePin();
+      } else if (k === 'copy' || k === 'save')
+        toast(k === 'copy' ? '复制演示 · 未修改剪贴板' : '另存为演示 · 未写入文件');
+      refresh();
+    }
+    desk.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      hideTip();
+      if (b.dataset.key) action(b.dataset.key);
+      else {
+        const o = items[idx];
+        if (o) saveState();
+        if (b.dataset.color) {
+          color = b.dataset.color;
+          if (o) o.color = color;
+        }
+        if (b.dataset.value) {
+          const n = Number(b.dataset.value);
+          if ((o?.kind || tool) === 'text') {
+            font = n;
+            if (o) o.font = n;
+          } else {
+            stroke = n;
+            if (o) o.stroke = n;
+          }
+        }
+        refresh();
+      }
+    };
+    function hideTip() {
+      clearTimeout(tipTimer);
+      $('tip').hidden = true;
+    }
+    desk.onpointerover = (e) => {
+      const b = e.target.closest('button');
+      if (!b || b.closest('#more') || b.contains(e.relatedTarget)) return;
+      hideTip();
+      tipTimer = setTimeout(() => {
+        if (!b.isConnected || !b.matches(':hover')) return;
+        const r = b.getBoundingClientRect(),
+          tip = $('tip');
+        tip.textContent = b.ariaLabel;
+        tip.hidden = false;
+        position(
+          tip,
+          clamp(r.x + r.width / 2, tip.offsetWidth / 2 + 3, W - tip.offsetWidth / 2 - 3),
+          r.y - desk.getBoundingClientRect().y - 43,
+        );
+      }, 400);
+    };
+    desk.onpointerout = (e) => {
+      if (!e.target.closest('button')?.contains(e.relatedTarget)) hideTip();
+    };
+    document.onkeydown = (e) => {
+      if (e.isComposing || composition) return;
+      if (scene === 'ocr') {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          state('edit');
+        }
+        if (e.ctrlKey && e.key === 'Enter') {
+          e.preventDefault();
+          action('copyText');
+        }
+        if (e.key === 'F3') {
+          e.preventDefault();
+          showPin();
+        }
+        return;
+      }
+      if (!writing && !frame.hidden && e.key.toLowerCase() === 'o' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        startOCR();
+        return;
+      }
+      if (e.key === 'F1') {
+        e.preventDefault();
+        reset();
+        return;
+      }
+      if (!ime.hidden && [' ', '1', '2', '3', '4', 'Escape', 'F3', 'Enter'].includes(e.key)) {
+        e.preventDefault();
+        if (['F3', 'Enter'].includes(e.key)) return;
+        editor.textContent = { ' ': '你好', 1: '你好', 2: '你号', 3: '拟好', 4: '你', Escape: '' }[e.key];
+        ime.hidden = true;
+        getSelection().selectAllChildren(editor);
+        getSelection().collapseToEnd();
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (writing) finish(false);
+        else if (!more.hidden) {
+          more.hidden = true;
+          sync();
+        } else state('idle');
+        return;
+      }
+      if (e.key === 'F3') {
+        e.preventDefault();
+        if (!frame.hidden) showPin();
+        return;
+      }
+      if (writing) {
+        if (e.ctrlKey && e.key === 'Enter') {
+          e.preventDefault();
+          finish();
+        }
+        return;
+      }
+      if (frame.hidden) return;
+      if (e.ctrlKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        action(e.shiftKey ? 'redo' : 'undo');
+      }
+      if (e.key === 'Enter' && !e.target.closest('button')) action('copy');
+    };
+    all('[data-scene]').forEach(
+      (b) => (b.onclick = () => (b.dataset.scene === 'pin' && !frame.hidden ? showPin() : reset(b.dataset.scene))),
+    );
+    function theme() {
+      const dark = document.body.classList.contains('dark');
+      $('theme').innerHTML = icon(dark ? 'sun' : 'moon') + '<span>' + (dark ? '切换浅色' : '切换深色') + '</span>';
+    }
+    $('theme').onclick = () => {
+      document.body.classList.toggle('dark');
+      theme();
+    };
+    $('reset').onclick = () => reset();
+    let resizeTimer;
+    window.onresize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        layout();
+        reset(scene);
+      }, 140);
+    };
+    layout();
+    theme();
+    reset();
+  </script>
+</html>

@@ -1,109 +1,969 @@
+import {showCandidates} from '../platform/candidates.js';
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import St from 'gi://St';
-import {crop,clamp,type Frame,type Rect} from '../capture/geometry.js';
-import {adjust,anchor,handles,hit,type Mode,type Point} from './model.js';
+import {crop, clamp, type Frame, type Rect} from '../capture/geometry.js';
+import {adjust, anchor, handles, hit, type Mode, type Point} from './model.js';
+import {
+    type Annotation,
+    type ToolKind,
+    AnnotationHistory,
+    DEFAULT_COLOR,
+    DEFAULT_FONT_SIZE,
+    DEFAULT_MOSAIC_BLOCK,
+    DEFAULT_STROKE_WIDTH,
+    PALETTE,
+    cloneAnnotation,
+    hitAnnotation,
+    moveAnnotation,
+    nextStepNumber,
+    normalizeRect,
+    parseHexColor,
+    placeMagnifier,
+    placeToolbar,
+    recolorAnnotation,
+} from '../annotation/model.js';
+import {renderAnnotations} from '../annotation/render.js';
+import {isDoubleClick, type ClickSample} from '../pin/model.js';
 import type {Translator} from '../i18n/index.js';
 
-const cursors={
-    new:Clutter.CursorType.CROSSHAIR,move:Clutter.CursorType.MOVE,
-    n:Clutter.CursorType.N_RESIZE,s:Clutter.CursorType.S_RESIZE,
-    e:Clutter.CursorType.E_RESIZE,w:Clutter.CursorType.W_RESIZE,
-    ne:Clutter.CursorType.NE_RESIZE,nw:Clutter.CursorType.NW_RESIZE,
-    se:Clutter.CursorType.SE_RESIZE,sw:Clutter.CursorType.SW_RESIZE,
-};
-const arrows=new Map([
-    [Clutter.KEY_Left,{x:-1,y:0}],[Clutter.KEY_Right,{x:1,y:0}],
-    [Clutter.KEY_Up,{x:0,y:-1}],[Clutter.KEY_Down,{x:0,y:1}],
-]);
-function point(event:Clutter.Event){
-    const [x,y]=event.get_coords();
-    return {x:Math.round(x),y:Math.round(y)};
-}
-function place(actor:St.Widget,x:number,y:number,width:number,height:number){
-    actor.set_position(x,y);
-    actor.set_size(width,height);
-    actor.visible=width>0&&height>0;
+export type ExportAction = 'copy' | 'save' | 'pin';
+
+export interface SelectionResult {
+    rect: Rect;
+    annotations: Annotation[];
+    action: ExportAction;
 }
 
-export function select(root:St.Widget,frame:Frame,tr:Translator,
-    submit:(r:Rect)=>void,stop:()=>void,fail:()=>void){
-    const {bounds,monitors}=frame;
-    function child(style_class:string){
-        const widget=new St.Widget({style_class});
+export interface SelectionOptions {
+    showMagnifier: boolean;
+    strokeWidth: number;
+    fontSize: number;
+    mosaicBlock: number;
+    snapshotContent: Clutter.Content;
+}
+
+export interface SelectionCallbacks {
+    submit: (result: SelectionResult) => Promise<void>;
+    editText: (initialText: string) => Promise<string | null>;
+    pickColor: (x: number, y: number) => Promise<string | null>;
+    copyText: (text: string) => void;
+    stop: () => void;
+    fail: () => void;
+}
+
+export interface SelectionSession {
+    readonly rect: Rect;
+    readonly history: AnnotationHistory;
+    readonly toolbar: St.BoxLayout;
+    readonly canvas: St.DrawingArea;
+    readonly magnifier: St.Widget;
+    readonly lastPickedHex: string | null;
+    setTool(tool: ToolKind): void;
+    setColor(color: string): void;
+    addAnnotation(ann: Omit<Annotation, 'id'>): number;
+    selectAnnotation(id: number | null): void;
+    pickAt(x: number, y: number): Promise<string | null>;
+    undo(): void;
+    redo(): void;
+    deleteSelected(): void;
+    trigger(action: ExportAction): void;
+}
+
+const MAG_ZOOM = 4;
+const MAG_VIEW = 112;
+
+const cursors = {
+    new: Clutter.CursorType.CROSSHAIR,
+    move: Clutter.CursorType.MOVE,
+    n: Clutter.CursorType.N_RESIZE,
+    s: Clutter.CursorType.S_RESIZE,
+    e: Clutter.CursorType.E_RESIZE,
+    w: Clutter.CursorType.W_RESIZE,
+    ne: Clutter.CursorType.NE_RESIZE,
+    nw: Clutter.CursorType.NW_RESIZE,
+    se: Clutter.CursorType.SE_RESIZE,
+    sw: Clutter.CursorType.SW_RESIZE,
+};
+
+const arrows = new Map([
+    [Clutter.KEY_Left, {x: -1, y: 0}],
+    [Clutter.KEY_Right, {x: 1, y: 0}],
+    [Clutter.KEY_Up, {x: 0, y: -1}],
+    [Clutter.KEY_Down, {x: 0, y: 1}],
+]);
+
+function point(event: Clutter.Event): Point {
+    const [x, y] = event.get_coords();
+    return {x: Math.round(x), y: Math.round(y)};
+}
+
+function place(actor: St.Widget, x: number, y: number, width: number, height: number) {
+    actor.set_position(x, y);
+    actor.set_size(width, height);
+    actor.visible = width > 0 && height > 0;
+}
+
+export function select(
+    root: St.Widget,
+    frame: Frame,
+    tr: Translator,
+    options: SelectionOptions,
+    callbacks: SelectionCallbacks,
+): SelectionSession {
+    const {bounds, monitors} = frame;
+    const {submit, editText, pickColor, copyText, stop, fail} = callbacks;
+    const strokeWidth = options.strokeWidth || DEFAULT_STROKE_WIDTH;
+    const fontSize = options.fontSize || DEFAULT_FONT_SIZE;
+    const mosaicBlock = options.mosaicBlock || DEFAULT_MOSAIC_BLOCK;
+
+    function child(style_class: string) {
+        const widget = new St.Widget({style_class});
         root.add_child(widget);
         return widget;
     }
-    const masks=Array.from({length:4},()=>child('snapin-mask'));
-    const border=child('snapin-border');
-    const dots=handles.map(()=>child('snapin-handle'));
-    const label=new St.Label({style_class:'snapin-caption'});
-    root.add_child(label);
-    let r:Rect={x:0,y:0,width:0,height:0};
-    let drag:{r:Rect;mode:Mode;from:Point}|undefined;
-    const [x,y]=global.get_pointer();
-    let pointer={x,y};
-    function draw(){
-        const {x,y,width:w,height:h}=r;
-        const full=w>0&&h>0;
-        place(masks[0],0,0,bounds.width,y);
-        place(masks[1],0,y,x,h);
-        place(masks[2],x+w,y,bounds.width-x-w,h);
-        place(masks[3],0,y+h,bounds.width,bounds.height-y-h);
-        place(border,x,y,w,h);
-        handles.forEach((handle,i)=>{
-            const a=anchor(r,handle);
-            place(dots[i],Math.round(a.x)-4,Math.round(a.y)-4,full?9:0,9);
-        });
-        const region=crop(r,frame);
-        if(!full)label.text=tr('Drag to select   ·   Enter or Ctrl+C to copy   ·   Esc to cancel');
-        else if(!region)label.text=tr('Select an area on a display');
-        else{
-            const values=[w,h,region.pixels.width,region.pixels.height];
-            label.text=tr('Logical %1 × %2   ·   PNG %3 × %4 px').replace(/%(\d)/g,(_,i)=>String(values[Number(i)-1]));
+
+    const masks = Array.from({length: 4}, () => child('snapin-mask'));
+    const border = child('snapin-border');
+    const canvas = new St.DrawingArea({style_class: 'snapin-canvas', reactive: false, visible: false});
+    root.add_child(canvas);
+    const dots = handles.map(() => child('snapin-handle'));
+
+    type TextAnnotation = Extract<Annotation, {type: 'text'}>;
+    let editor: {entry: St.Entry; origin: Point; existing?: TextAnnotation} | undefined;
+    const history = new AnnotationHistory();
+    let nextAnnId = 1;
+    let tool: ToolKind = 'select';
+    let color: string = DEFAULT_COLOR;
+    let selectedId: number | null = null;
+    let draft: Annotation | null = null;
+    let movingAnn: {id: number; base: Annotation; fromLocal: Point; moved: boolean} | null = null;
+    let lastAnnClick: {id: number; sample: ClickSample} | undefined;
+    let lastPickedHex: string | null = null;
+    let busy = false;
+    let sampleId = 0;
+    let destroyed = false;
+    root.connect('destroy', () => { destroyed = true; });
+    let contextMenu: St.BoxLayout | undefined;
+
+    let r: Rect = {x: 0, y: 0, width: 0, height: 0};
+    let drag: {r: Rect; mode: Mode; from: Point} | undefined;
+    const [px, py] = global.get_pointer();
+    let pointer: Point = {x: px, y: py};
+
+    function visibleAnnotations(): Annotation[] {
+        const base = editor?.existing
+            ? history.items.filter(a => a.id !== editor?.existing?.id)
+            : history.items;
+        if (movingAnn) {
+            return base.map(a => (a.id === movingAnn!.id ? movingAnn!.base : a));
         }
-        const m=monitors.find(m=>pointer.x>=m.x&&pointer.x<m.x+m.width&&pointer.y>=m.y&&pointer.y<m.y+m.height)??monitors[0];
-        const [,lw]=label.get_preferred_width(-1),[,lh]=label.get_preferred_height(-1);
-        const left=full?x:m.x+(m.width-lw)/2;
-        const top=full?(y-lh-14>=m.y?y-lh-14:y+h+14):m.y+46;
-        label.set_position(Math.round(clamp(left,m.x,m.x+m.width-lw)),Math.round(clamp(top,m.y,m.y+m.height-lh)));
+        return draft ? [...base, draft] : base;
     }
-    function listen(signal:string,fn:(e:Clutter.Event)=>void){
-        root.connect(signal,(_,e)=>{
-            try{fn(e);}catch{fail();}
+
+    canvas.connect('repaint', area => {
+        const cr = area.get_context();
+        try {
+            renderAnnotations(cr, visibleAnnotations(), {scaleX: 1, scaleY: 1, selectedId});
+        } finally {
+            cr.$dispose();
+        }
+    });
+
+    // --- Zero-copy GPU Magnifier ---
+    const magnifier = new St.BoxLayout({
+        style_class: 'snapin-magnifier',
+        vertical: true,
+        reactive: false,
+        visible: false,
+    });
+    const magViewport = new St.Widget({
+        style_class: 'snapin-magnifier-view',
+        width: MAG_VIEW,
+        height: MAG_VIEW,
+        clip_to_allocation: true,
+    });
+    const magImage = new St.Widget({
+        content: options.snapshotContent,
+        width: bounds.width * MAG_ZOOM,
+        height: bounds.height * MAG_ZOOM,
+    });
+    const magCrossH = new St.Widget({
+        style_class: 'snapin-magnifier-cross',
+        x: 0,
+        y: Math.floor(MAG_VIEW / 2),
+        width: MAG_VIEW,
+        height: 1,
+    });
+    const magCrossV = new St.Widget({
+        style_class: 'snapin-magnifier-cross',
+        x: Math.floor(MAG_VIEW / 2),
+        y: 0,
+        width: 1,
+        height: MAG_VIEW,
+    });
+    magViewport.add_child(magImage);
+    magViewport.add_child(magCrossH);
+    magViewport.add_child(magCrossV);
+    const magInfo = new St.Label({style_class: 'snapin-magnifier-info', text: ''});
+    magnifier.add_child(magViewport);
+    magnifier.add_child(magInfo);
+    root.add_child(magnifier);
+
+    function updateMagnifier() {
+        const shouldShow =
+            (options.showMagnifier && (!r.width || !r.height || Boolean(drag))) || tool === 'picker';
+        magnifier.visible = shouldShow;
+        if (!shouldShow) return;
+        magImage.set_position(
+            Math.round(MAG_VIEW / 2 - pointer.x * MAG_ZOOM),
+            Math.round(MAG_VIEW / 2 - pointer.y * MAG_ZOOM),
+        );
+        magInfo.text = lastPickedHex ? `${pointer.x}, ${pointer.y}  ${lastPickedHex}` : `${pointer.x}, ${pointer.y}`;
+        const [, mw] = magnifier.get_preferred_width(-1);
+        const [, mh] = magnifier.get_preferred_height(-1);
+        const pos = placeMagnifier(pointer, {width: Math.ceil(mw), height: Math.ceil(mh)}, monitors);
+        magnifier.set_position(pos.x, pos.y);
+    }
+
+    // --- Adaptive bilingual toolbar ---
+    const toolbar = new St.BoxLayout({
+        style_class: 'snapin-toolbar',
+        vertical: true,
+        reactive: true,
+        visible: false,
+    });
+    root.add_child(toolbar);
+
+    function toolbarRow() {
+        const row = new St.BoxLayout({style_class: 'snapin-toolbar-row'});
+        toolbar.add_child(row);
+        return row;
+    }
+    const primary = toolbarRow();
+    const secondary = toolbarRow();
+    const palette = toolbarRow();
+    secondary.hide();
+    palette.hide();
+
+    const toolButtons = new Map<ToolKind, St.Button>();
+    const swatchButtons = new Map<string, St.Button>();
+
+    function makeButton(row: St.BoxLayout, label: string, accessibleName: string, styleClass: string, onClick: () => void): St.Button {
+        const btn = new St.Button({
+            label,
+            style_class: styleClass,
+            reactive: true,
+            can_focus: false,
+            accessible_name: accessibleName,
+        });
+        btn.connect('clicked', () => {
+            if (busy) return;
+            closeContextMenu();
+            try {
+                if (editor && !finishText(true)) return;
+                onClick();
+            } catch {
+                fail();
+            }
+        });
+        row.add_child(btn);
+        return btn;
+    }
+
+    function addSep(row: St.BoxLayout) {
+        row.add_child(new St.Widget({style_class: 'snapin-toolbar-sep'}));
+    }
+
+    function addTools(row: St.BoxLayout, tools: [ToolKind, string][]) {
+        for (const [kind, name] of tools) {
+            const btn = makeButton(row, name, name, 'snapin-tool-btn', () => setTool(kind));
+            toolButtons.set(kind, btn);
+        }
+    }
+    addTools(primary, [
+        ['select', tr('Select')], ['rect', tr('Rectangle')], ['arrow', tr('Arrow')],
+        ['pen', tr('Pen')], ['text', tr('Text')],
+    ]);
+    const moreBtn = makeButton(primary, tr('More ▾'), tr('More tools'), 'snapin-tool-btn', () => {
+        const expanded = !secondary.visible;
+        secondary.visible = palette.visible = expanded;
+        moreBtn.label = expanded ? tr('Less ▴') : tr('More ▾');
+        moreBtn.accessible_name = expanded ? tr('Collapse tools') : tr('More tools');
+        draw();
+    });
+    addTools(secondary, [
+        ['ellipse', tr('Ellipse')], ['highlighter', tr('Highlighter')], ['step', tr('Steps')],
+        ['mosaic', tr('Mosaic')], ['redact', tr('Redact')], ['picker', tr('Color Picker')],
+    ]);
+    addSep(primary);
+    for (const hex of PALETTE) {
+        const swatch = new St.Button({
+            style_class: 'snapin-swatch',
+            style: `background-color: ${hex};`,
+            reactive: true,
+            can_focus: false,
+            accessible_name: hex,
+        });
+        swatch.connect('clicked', () => {
+            if (busy) return;
+            closeContextMenu();
+            if (editor && !finishText(true)) return;
+            setColor(hex);
+        });
+        palette.add_child(swatch);
+        swatchButtons.set(hex, swatch);
+    }
+
+    addSep(palette);
+    const undoBtn = makeButton(primary, tr('Undo'), tr('Undo'), 'snapin-tool-btn', doUndo);
+    const redoBtn = makeButton(palette, tr('Redo'), tr('Redo'), 'snapin-tool-btn', doRedo);
+    const delBtn = makeButton(palette, tr('Delete'), tr('Delete'), 'snapin-tool-btn', doDeleteSelected);
+    addSep(primary);
+    makeButton(primary, tr('Pin'), tr('Pin to Screen'), 'snapin-action-btn', () => triggerExport('pin'));
+    makeButton(primary, tr('Copy'), tr('Copy'), 'snapin-action-btn snapin-primary-btn', () => triggerExport('copy'));
+    makeButton(palette, tr('Save As'), tr('Save As'), 'snapin-action-btn', () => triggerExport('save'));
+    makeButton(palette, tr('Cancel'), tr('Cancel'), 'snapin-action-btn', stop);
+
+    // Keep caption label as the last child of root.
+    const label = new St.Label({style_class: 'snapin-caption'});
+    root.add_child(label);
+
+    function closeContextMenu() {
+        if (!contextMenu) return;
+        contextMenu.destroy();
+        contextMenu = undefined;
+    }
+
+    function openContextMenu(x: number, y: number) {
+        closeContextMenu();
+        const menu = new St.BoxLayout({
+            style_class: 'snapin-context-menu',
+            vertical: true,
+            reactive: true,
+        });
+        const items: [string, () => void][] = [
+            [tr('Copy'), () => triggerExport('copy')],
+            [tr('Save As'), () => triggerExport('save')],
+            [tr('Pin to Screen'), () => triggerExport('pin')],
+            [tr('Color Picker'), () => void sampleColorAt(x, y)],
+            [tr('Undo'), () => doUndo()],
+            [tr('Redo'), () => doRedo()],
+            [tr('Cancel'), () => stop()],
+        ];
+        for (const [text, action] of items) {
+            const btn = new St.Button({
+                label: text,
+                style_class: 'snapin-menu-item',
+                x_expand: true,
+                reactive: true,
+                accessible_name: text,
+            });
+            btn.connect('clicked', () => {
+                closeContextMenu();
+                action();
+            });
+            menu.add_child(btn);
+        }
+        root.insert_child_below(menu, label);
+        const [, mw] = menu.get_preferred_width(-1);
+        const [, mh] = menu.get_preferred_height(-1);
+        const m =
+            monitors.find(mon => x >= mon.x && x < mon.x + mon.width && y >= mon.y && y < mon.y + mon.height) ??
+            monitors[0];
+        menu.set_position(
+            Math.round(clamp(x, m.x + 6, Math.max(m.x + 6, m.x + m.width - Math.ceil(mw) - 6))),
+            Math.round(clamp(y, m.y + 6, Math.max(m.y + 6, m.y + m.height - Math.ceil(mh) - 6))),
+        );
+        contextMenu = menu;
+    }
+
+    async function sampleColorAt(x: number, y: number): Promise<string | null> {
+        const request = ++sampleId;
+        const hex = await pickColor(x, y);
+        if (destroyed || busy || request !== sampleId) return null;
+        if (hex) {
+            lastPickedHex = hex;
+            color = hex;
+            copyText(hex);
+            updateMagnifier();
+            repaint();
+        }
+        return hex;
+    }
+
+    function syncToolbarState() {
+        for (const [kind, btn] of toolButtons) {
+            if (kind === tool) btn.add_style_class_name('snapin-tool-active');
+            else btn.remove_style_class_name('snapin-tool-active');
+        }
+        for (const [hex, btn] of swatchButtons) {
+            if (hex.toLowerCase() === color.toLowerCase()) btn.add_style_class_name('snapin-swatch-active');
+            else btn.remove_style_class_name('snapin-swatch-active');
+        }
+        undoBtn.reactive = history.canUndo;
+        undoBtn.opacity = history.canUndo ? 255 : 110;
+        redoBtn.reactive = history.canRedo;
+        redoBtn.opacity = history.canRedo ? 255 : 110;
+        const hasSel = selectedId != null;
+        delBtn.reactive = hasSel;
+        delBtn.opacity = hasSel ? 255 : 110;
+    }
+
+    function repaint() {
+        syncToolbarState();
+        updateMagnifier();
+        if (canvas.visible) canvas.queue_repaint();
+    }
+
+    function setTool(next: ToolKind) {
+        tool = next;
+        if (next !== 'select') selectedId = null;
+        repaint();
+    }
+
+    function setColor(hex: string) {
+        color = hex;
+        if (selectedId != null) {
+            const target = history.items.find(a => a.id === selectedId);
+            if (target && target.type !== 'mosaic' && target.color !== hex) {
+                history.commit(history.items.map(a => (a.id === selectedId ? recolorAnnotation(a, hex) : a)));
+            }
+        }
+        repaint();
+    }
+
+    function doUndo() {
+        if (history.undo() !== null) {
+            if (selectedId != null && !history.items.some(a => a.id === selectedId)) selectedId = null;
+            repaint();
+        }
+    }
+
+    function doRedo() {
+        if (history.redo() !== null) {
+            if (selectedId != null && !history.items.some(a => a.id === selectedId)) selectedId = null;
+            repaint();
+        }
+    }
+
+    function doDeleteSelected() {
+        if (selectedId == null) return;
+        const next = history.items.filter(a => a.id !== selectedId);
+        if (next.length !== history.items.length) {
+            selectedId = null;
+            history.commit(next);
+            repaint();
+        }
+    }
+
+    function triggerExport(action: ExportAction) {
+        if (busy) return;
+        closeContextMenu();
+        if (!r.width || !r.height || !crop(r, frame)) return;
+        busy = true;
+        void submit({
+            rect: {...r},
+            annotations: history.items.map(cloneAnnotation),
+            action,
+        }).finally(() => {
+            busy = false;
+        });
+    }
+
+    function commitText(origin: Point, text: string, existing?: TextAnnotation) {
+        text = text.replace(/\r\n/g, '\n');
+        if (existing) {
+            if (text !== existing.text) {
+                history.commit(text ? history.items.map(a => a.id === existing.id ? {...existing, text} : a)
+                    : history.items.filter(a => a.id !== existing.id));
+            }
+            selectedId = text ? existing.id : null;
+        } else if (text.trim()) {
+            selectedId = nextAnnId++;
+            history.commit([...history.items, {id: selectedId, type: 'text', ...origin, text, color, fontSize}]);
+        }
+        repaint();
+    }
+
+    function finishText(confirm: boolean): boolean {
+        if (!editor) return true;
+        const {entry, origin, existing} = editor;
+        if (entry.clutter_text.has_preedit()) return false;
+        const text = entry.get_text();
+        editor = undefined;
+        root.grab_key_focus();
+        entry.destroy();
+        if (confirm) commitText(origin, text, existing);
+        draw();
+        return true;
+    }
+
+    function openTextEditor(localPos: Point, existing?: TextAnnotation) {
+        if (busy || editor) return;
+        const size = existing?.fontSize ?? fontSize;
+        const origin = existing ? {x: existing.x, y: existing.y} : {
+            x: clamp(localPos.x, 0, Math.max(0, r.width - size)),
+            y: clamp(localPos.y, 0, Math.max(0, r.height - Math.ceil(size * 1.3))),
+        };
+        const x = r.x + origin.x, y = r.y + origin.y;
+        const monitor = monitors.find(m => x >= m.x && x < m.x+m.width && y >= m.y && y < m.y+m.height) ?? monitors[0];
+        const ink = existing?.color ?? color;
+        const rgb = parseHexColor(ink);
+        const lightBackground = rgb.r * 0.299 + rgb.g * 0.587 + rgb.b * 0.114 < 0.36;
+        const entry = new St.Entry({
+            style_class: 'snapin-inline-text',
+            style: `font-size: ${size}px; color: ${ink};` +
+                (lightBackground ? 'background-color: #f4f7fb; caret-color: #11161f;' : ''),
+            accessible_name: tr('Add Text'),
+            can_focus: true, reactive: true,
+        });
+        editor = {entry, origin, existing};
+        selectedId = null;
+        root.add_child(entry);
+        const input = entry.clutter_text;
+        input.set_single_line_mode(false);
+        input.set_activatable(false);
+        input.set_line_wrap(false);
+        input.set_ellipsize(0);
+        entry.set_text(existing?.text ?? '');
+        input.set_cursor_position(-1);
+        function layoutEditor() {
+            if (editor?.entry !== entry) return;
+            const [, natural] = input.get_preferred_width(-1);
+            const width = Math.min(monitor.width - 16, Math.max(140, Math.ceil(natural) + 28));
+            entry.set_width(width);
+            const [, height] = entry.get_preferred_height(width);
+            entry.set_position(
+                clamp(x - 7, monitor.x + 4, monitor.x + monitor.width - width - 4),
+                clamp(y - 5, monitor.y + 4, Math.max(monitor.y + 4, monitor.y + monitor.height - height - 4)),
+            );
+        }
+        const hasCandidates = showCandidates(root, entry, monitors);
+        input.connect('text-changed', layoutEditor);
+        input.connect('key-press-event', (_, e) => {
+            if (!editor) return Clutter.EVENT_PROPAGATE;
+            const key = e.get_key_symbol();
+            if (input.has_preedit()) {
+                // Clutter.Text forwards keys to the IM in its default handler.
+                // Let Fcitx handle Esc and Enter before any capture shortcuts.
+                if (key === Clutter.KEY_F3) return Clutter.EVENT_STOP;
+                if (!hasCandidates() && (key === Clutter.KEY_Return || key === Clutter.KEY_KP_Enter))
+                    return Clutter.EVENT_STOP;
+                return Clutter.EVENT_PROPAGATE;
+            }
+            const ctrl = Boolean(e.get_state() & Clutter.ModifierType.CONTROL_MASK);
+            if (key === Clutter.KEY_Escape) finishText(false);
+            else if (ctrl && (key === Clutter.KEY_Return || key === Clutter.KEY_KP_Enter)) finishText(true);
+            else if (ctrl && (key === Clutter.KEY_e || key === Clutter.KEY_E)) {
+                // Explicit GTK fallback for input methods unavailable to Shell.
+                const text = entry.get_text();
+                finishText(false);
+                busy = true;
+                void editText(text).then(result => {
+                    if (destroyed) return;
+                    busy = false;
+                    if (result !== null) commitText(origin, result, existing);
+                    else {
+                        openTextEditor(origin, existing);
+                        editor?.entry.set_text(text);
+                    }
+                }).catch(fail);
+            } else if (key === Clutter.KEY_F3 && !(e.get_state() & pinModifiers)) {
+                finishText(true);
+                triggerExport('pin');
+            } else return Clutter.EVENT_PROPAGATE;
             return Clutter.EVENT_STOP;
         });
-    }
-    listen('button-press-event',e=>{
-        if(e.get_button()!==1)return;
-        pointer=point(e);
-        drag={r,from:pointer,mode:hit(r,pointer)};
-        r=adjust(r,drag.mode,pointer,pointer,bounds);
-        draw();
-    });
-    function motion(e:Clutter.Event){
-        pointer=point(e);
-        root.set_cursor_type(cursors[drag?.mode??hit(r,pointer)]);
-        if(!drag)return;
-        r=adjust(drag.r,drag.mode,drag.from,pointer,bounds);
+        input.grab_key_focus();
+        layoutEditor();
         draw();
     }
-    listen('motion-event',motion);
-    listen('button-release-event',e=>{
-        if(e.get_button()===1){motion(e);drag=undefined;}
+
+    function draw() {
+        const {x, y, width: w, height: h} = r;
+        const full = w > 0 && h > 0;
+        place(masks[0], 0, 0, bounds.width, y);
+        place(masks[1], 0, y, x, h);
+        place(masks[2], x + w, y, bounds.width - x - w, h);
+        place(masks[3], 0, y + h, bounds.width, bounds.height - y - h);
+        place(border, x, y, w, h);
+        place(canvas, x, y, w, h);
+        handles.forEach((handle, i) => {
+            const a = anchor(r, handle);
+            place(dots[i], Math.round(a.x) - 4, Math.round(a.y) - 4, full ? 9 : 0, 9);
+        });
+
+        const region = crop(r, frame);
+        if (editor) label.text = tr('Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor');
+        else if (!full) label.text = tr('Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel');
+        else if (!region) label.text = tr('Select an area on a display');
+        else {
+            const values = [w, h, region.pixels.width, region.pixels.height];
+            label.text = tr('Logical %1 × %2   ·   PNG %3 × %4 px').replace(/%(\d)/g, (_, i) =>
+                String(values[Number(i) - 1]),
+            );
+        }
+
+        const showBar = full && !drag && Boolean(region);
+        toolbar.visible = showBar;
+        if (showBar) {
+            const [, tw] = toolbar.get_preferred_width(-1);
+            const [, th] = toolbar.get_preferred_height(-1);
+            const barPos = placeToolbar(r, {width: Math.ceil(tw), height: Math.ceil(th)}, monitors);
+            toolbar.set_position(barPos.x, barPos.y);
+        }
+
+        const m =
+            monitors.find(
+                mon =>
+                    pointer.x >= mon.x &&
+                    pointer.x < mon.x + mon.width &&
+                    pointer.y >= mon.y &&
+                    pointer.y < mon.y + mon.height,
+            ) ?? monitors[0];
+        const [, lw] = label.get_preferred_width(-1),
+            [, lh] = label.get_preferred_height(-1);
+        const left = full ? x : m.x + (m.width - lw) / 2;
+        const top = full ? (y - lh - 14 >= m.y ? y - lh - 14 : y + h + 14) : m.y + 46;
+        label.set_position(
+            Math.round(clamp(left, m.x, m.x + m.width - lw)),
+            Math.round(clamp(top, m.y, m.y + m.height - lh)),
+        );
+        repaint();
+    }
+
+    function insideSelection(p: Point): boolean {
+        return r.width > 0 && r.height > 0 && p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
+    }
+
+    const pinModifiers = Clutter.ModifierType.CONTROL_MASK | Clutter.ModifierType.SHIFT_MASK |
+        Clutter.ModifierType.MOD1_MASK | Clutter.ModifierType.SUPER_MASK;
+
+    function isUiOverlayEvent(e: Clutter.Event): boolean {
+        const target = global.stage.get_event_actor(e) ?? e.get_source();
+        if (!target) return false;
+        if (editor && (target === editor.entry || editor.entry.contains(target))) return true;
+        if (toolbar.visible && (target === toolbar || toolbar.contains(target))) return true;
+        if (contextMenu && (target === contextMenu || contextMenu.contains(target))) return true;
+        return false;
+    }
+
+    function listen(signal: string, fn: (e: Clutter.Event) => boolean | void) {
+        root.connect(signal, (_, e: Clutter.Event) => {
+            try {
+                if (busy) {
+                    if (signal === 'key-press-event' && e.get_key_symbol() === Clutter.KEY_Escape) stop();
+                    return Clutter.EVENT_STOP;
+                }
+                if (signal !== 'key-press-event' && isUiOverlayEvent(e)) return Clutter.EVENT_PROPAGATE;
+                if (editor) {
+                    // Text input owns all keys until confirmed, including IME Enter/Esc.
+                    if (signal === 'button-press-event') finishText(true);
+                    return Clutter.EVENT_STOP;
+                }
+                const res = fn(e);
+                return res === false ? Clutter.EVENT_PROPAGATE : Clutter.EVENT_STOP;
+            } catch {
+                fail();
+                return Clutter.EVENT_STOP;
+            }
+        });
+    }
+
+    listen('button-press-event', e => {
+        pointer = point(e);
+        const btn = e.get_button();
+        if (btn === 3) {
+            if (r.width > 0 && r.height > 0) openContextMenu(pointer.x, pointer.y);
+            else stop();
+            return;
+        }
+        if (btn !== 1) return;
+        closeContextMenu();
+
+        if (tool === 'picker') {
+            void sampleColorAt(pointer.x, pointer.y);
+            return;
+        }
+
+        const local: Point = {x: pointer.x - r.x, y: pointer.y - r.y};
+
+        if (r.width > 0 && r.height > 0 && tool !== 'select' && insideSelection(pointer)) {
+            if (tool === 'text') {
+                const hit = hitAnnotation(history.items, local);
+                openTextEditor(local, hit?.type === 'text' ? hit : undefined);
+                return;
+            }
+            if (tool === 'step') {
+                const id = nextAnnId++;
+                const ann: Annotation = {
+                    id,
+                    type: 'step',
+                    x: local.x,
+                    y: local.y,
+                    number: nextStepNumber(history.items),
+                    radius: 14,
+                    color,
+                };
+                history.commit([...history.items, ann]);
+                selectedId = id;
+                repaint();
+                return;
+            }
+            const id = nextAnnId++;
+            if (tool === 'rect') {
+                draft = {id, type: 'rect', x: local.x, y: local.y, width: 0, height: 0, color, strokeWidth};
+            } else if (tool === 'ellipse') {
+                draft = {id, type: 'ellipse', x: local.x, y: local.y, width: 0, height: 0, color, strokeWidth};
+            } else if (tool === 'arrow') {
+                draft = {id, type: 'arrow', x1: local.x, y1: local.y, x2: local.x, y2: local.y, color, strokeWidth};
+            } else if (tool === 'pen') {
+                draft = {id, type: 'pen', points: [local], color, strokeWidth};
+            } else if (tool === 'highlighter') {
+                draft = {id, type: 'highlighter', points: [local], color, strokeWidth: Math.max(14, strokeWidth * 5)};
+            } else if (tool === 'mosaic') {
+                draft = {id, type: 'mosaic', x: local.x, y: local.y, width: 0, height: 0, blockSize: mosaicBlock};
+            } else if (tool === 'redact') {
+                draft = {id, type: 'redact', x: local.x, y: local.y, width: 0, height: 0, color};
+            }
+            repaint();
+            return;
+        }
+
+        const mode = hit(r, pointer);
+        if (tool === 'select' && mode === 'move' && insideSelection(pointer)) {
+            const hitAnn = hitAnnotation(history.items, local);
+            if (hitAnn) {
+                const sample: ClickSample = {timeUs: GLib.get_monotonic_time(), x: pointer.x, y: pointer.y};
+                if (
+                    hitAnn.type === 'text' &&
+                    lastAnnClick?.id === hitAnn.id &&
+                    isDoubleClick(lastAnnClick.sample, sample)
+                ) {
+                    lastAnnClick = undefined;
+                    openTextEditor(local, hitAnn);
+                    return;
+                }
+                lastAnnClick = {id: hitAnn.id, sample};
+                selectedId = hitAnn.id;
+                movingAnn = {id: hitAnn.id, base: cloneAnnotation(hitAnn), fromLocal: local, moved: false};
+                repaint();
+                return;
+            }
+            selectedId = null;
+        }
+
+        if (mode === 'new' && history.items.length > 0) {
+            selectedId = null;
+            repaint();
+            return;
+        }
+
+        selectedId = null;
+        drag = {r, from: pointer, mode};
+        r = adjust(r, drag.mode, pointer, pointer, bounds);
+        draw();
     });
-    listen('key-press-event',e=>{
-        const k=e.get_key_symbol();
-        if(k===Clutter.KEY_Escape){stop();return;}
-        if(drag)return;
-        const delta=arrows.get(k);
-        if(delta&&r.width&&r.height){
-            r=adjust(r,'move',{x:0,y:0},delta,bounds);
+
+    function motion(e: Clutter.Event) {
+        pointer = point(e);
+        const local: Point = {
+            x: clamp(pointer.x - r.x, 0, r.width),
+            y: clamp(pointer.y - r.y, 0, r.height),
+        };
+
+        if (draft) {
+            root.set_cursor_type(tool === 'text' ? Clutter.CursorType.TEXT : Clutter.CursorType.CROSSHAIR);
+            if (draft.type === 'rect' || draft.type === 'ellipse' || draft.type === 'mosaic' || draft.type === 'redact') {
+                const startPt =
+                    (draft as unknown as {_origin?: Point})._origin ??
+                    ((draft as unknown as {_origin?: Point})._origin = {x: draft.x, y: draft.y});
+                const nr = normalizeRect(startPt, local, {width: r.width, height: r.height});
+                draft.x = nr.x;
+                draft.y = nr.y;
+                draft.width = nr.width;
+                draft.height = nr.height;
+            } else if (draft.type === 'arrow') {
+                draft.x2 = local.x;
+                draft.y2 = local.y;
+            } else if (draft.type === 'pen' || draft.type === 'highlighter') {
+                const last = draft.points[draft.points.length - 1];
+                if (!last || Math.hypot(local.x - last.x, local.y - last.y) >= 2)
+                    draft.points.push(local);
+            }
+            repaint();
+            return;
+        }
+
+        if (movingAnn) {
+            root.set_cursor_type(Clutter.CursorType.MOVE);
+            const orig = history.items.find(a => a.id === movingAnn!.id);
+            if (orig) {
+                const dx = local.x - movingAnn.fromLocal.x;
+                const dy = local.y - movingAnn.fromLocal.y;
+                if (Math.hypot(dx, dy) > 1) movingAnn.moved = true;
+                movingAnn.base = moveAnnotation(orig, dx, dy, {width: r.width, height: r.height});
+                repaint();
+            }
+            return;
+        }
+
+        if (tool !== 'select' && (insideSelection(pointer) || tool === 'picker')) {
+            root.set_cursor_type(tool === 'text' ? Clutter.CursorType.TEXT : Clutter.CursorType.CROSSHAIR);
+        } else {
+            root.set_cursor_type(cursors[drag?.mode ?? hit(r, pointer)]);
+        }
+
+        if (!drag) {
+            updateMagnifier();
+            return;
+        }
+        r = adjust(drag.r, drag.mode, drag.from, pointer, bounds);
+        draw();
+    }
+
+    listen('motion-event', motion);
+    listen('button-release-event', e => {
+        if (e.get_button() !== 1) return;
+        if (draft) {
+            motion(e);
+            const finished = draft;
+            draft = null;
+            delete (finished as unknown as {_origin?: Point})._origin;
+            const valid =
+                finished.type === 'pen' || finished.type === 'highlighter'
+                    ? finished.points.length >= 1
+                    : finished.type === 'arrow'
+                      ? Math.hypot(finished.x2 - finished.x1, finished.y2 - finished.y1) >= 3
+                      : finished.type === 'text'
+                        ? finished.text.length > 0
+                        : finished.type === 'step'
+                          ? true
+                          : finished.width >= 2 && finished.height >= 2;
+            if (valid) {
+                history.commit([...history.items, finished]);
+                selectedId = finished.id;
+            }
+            repaint();
+            return;
+        }
+        if (movingAnn) {
+            motion(e);
+            const finishedMove = movingAnn;
+            movingAnn = null;
+            if (finishedMove.moved) {
+                history.commit(
+                    history.items.map(a => (a.id === finishedMove.id ? finishedMove.base : a)),
+                );
+            }
+            repaint();
+            return;
+        }
+        if (drag) {
+            motion(e);
+            drag = undefined;
             draw();
         }
-        if(k===Clutter.KEY_Return||k===Clutter.KEY_KP_Enter||
-            ((e.get_state()&Clutter.ModifierType.CONTROL_MASK)&&(k===Clutter.KEY_c||k===Clutter.KEY_C)))
-            submit(r);
     });
+
+    listen('key-press-event', e => {
+        const k = e.get_key_symbol();
+        if (k === Clutter.KEY_Escape) {
+            if (contextMenu) {
+                closeContextMenu();
+                return;
+            }
+            stop();
+            return;
+        }
+        if (drag || draft || movingAnn) return;
+
+        const state = e.get_state();
+        const ctrl = (state & Clutter.ModifierType.CONTROL_MASK) !== 0;
+        const shift = (state & Clutter.ModifierType.SHIFT_MASK) !== 0;
+
+        if (!ctrl && !shift && (k === Clutter.KEY_c || k === Clutter.KEY_C)) {
+            void sampleColorAt(pointer.x, pointer.y);
+            return;
+        }
+        if (ctrl && (k === Clutter.KEY_z || k === Clutter.KEY_Z)) {
+            if (shift) doRedo();
+            else doUndo();
+            return;
+        }
+        if (ctrl && (k === Clutter.KEY_y || k === Clutter.KEY_Y)) {
+            doRedo();
+            return;
+        }
+        if (!ctrl && (k === Clutter.KEY_Delete || k === Clutter.KEY_BackSpace) && selectedId != null) {
+            doDeleteSelected();
+            return;
+        }
+
+        const delta = arrows.get(k);
+        if (delta && r.width && r.height) {
+            if (selectedId != null) {
+                const orig = history.items.find(a => a.id === selectedId);
+                if (orig) {
+                    const moved = moveAnnotation(orig, delta.x, delta.y, {width: r.width, height: r.height});
+                    history.commit(history.items.map(a => (a.id === selectedId ? moved : a)));
+                    repaint();
+                }
+            } else {
+                r = adjust(r, 'move', {x: 0, y: 0}, delta, bounds);
+                draw();
+            }
+            return;
+        }
+
+        if (k === Clutter.KEY_Return || k === Clutter.KEY_KP_Enter || (ctrl && (k === Clutter.KEY_c || k === Clutter.KEY_C))) {
+            triggerExport('copy');
+            return;
+        }
+        if (ctrl && (k === Clutter.KEY_s || k === Clutter.KEY_S)) {
+            triggerExport('save');
+            return;
+        }
+        // F3 belongs to the selection while the overlay owns keyboard focus.
+        if ((k === Clutter.KEY_F3 && !(state & pinModifiers)) ||
+            (ctrl && (k === Clutter.KEY_t || k === Clutter.KEY_T))) {
+            triggerExport('pin');
+        }
+    });
+
     root.set_cursor_type(Clutter.CursorType.CROSSHAIR);
     draw();
+
+    return {
+        get rect() {
+            return {...r};
+        },
+        get lastPickedHex() {
+            return lastPickedHex;
+        },
+        history,
+        toolbar,
+        canvas,
+        magnifier,
+        setTool,
+        setColor,
+        addAnnotation(annSpec) {
+            const id = nextAnnId++;
+            const ann = {...annSpec, id} as Annotation;
+            history.commit([...history.items, ann]);
+            selectedId = id;
+            repaint();
+            return id;
+        },
+        selectAnnotation(id) {
+            selectedId = id;
+            repaint();
+        },
+        pickAt: sampleColorAt,
+        undo: doUndo,
+        redo: doRedo,
+        deleteSelected: doDeleteSelected,
+        trigger: triggerExport,
+    };
 }

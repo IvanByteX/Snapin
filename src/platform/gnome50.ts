@@ -1,81 +1,480 @@
 declare const console: {warn(...args:string[]):void};
 import Clutter from 'gi://Clutter';
+import Cogl from 'gi://Cogl';
+import GdkPixbuf from 'gi://GdkPixbuf';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
+import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {type Rect, type Frame, validFrame} from '../capture/geometry.js';
+import {type RenderJobSpec, formatHexColor, frameWorkerPayload} from '../annotation/model.js';
+import {type BudgetResult, type MonitorInfo, checkInputSize} from '../pin/model.js';
 
-export function bind(start:()=>void) {
-    const display=global.display;
-    const action=display.grab_accelerator('F1',Meta.KeyBindingFlags.IGNORE_AUTOREPEAT);
-    if(!action) return null;
-    const name=Meta.external_binding_name_for_action(action);
-    Main.wm.allowKeybinding(name,Shell.ActionMode.NORMAL);
-    const signal=display.connect('accelerator-activated',(_,id)=>{
-        if(id===action && Number(Main.actionMode)===Shell.ActionMode.NORMAL) start();
+const CLIPBOARD_IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/jpg'] as const;
+const DECODE_CHUNK_BYTES = 65536;
+
+export function bind(accelerator: string, start: () => void) {
+    const display = global.display;
+    const action = display.grab_accelerator(accelerator, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT);
+    if (!action) return null;
+    const name = Meta.external_binding_name_for_action(action);
+    Main.wm.allowKeybinding(name, Shell.ActionMode.NORMAL);
+    const signal = display.connect('accelerator-activated', (_, id) => {
+        if (id === action && Number(Main.actionMode) === Shell.ActionMode.NORMAL) start();
     });
-    return ()=>{
+    return () => {
         display.disconnect(signal);
-        Main.wm.allowKeybinding(name,Shell.ActionMode.NONE);
+        Main.wm.allowKeybinding(name, Shell.ActionMode.NONE);
         display.ungrab_accelerator(action);
     };
 }
-export async function freeze(){
-    const shooter=new Shell.Screenshot();
-    const [content,scale]=await shooter.screenshot_stage_to_content();
-    const texture=(content as Clutter.TextureContent).get_texture();
-    return {content,scale,texture};
+
+export async function freeze() {
+    const shooter = new Shell.Screenshot();
+    const [content, scale] = await shooter.screenshot_stage_to_content();
+    const texture = (content as Clutter.TextureContent).get_texture();
+    return {content, scale, texture};
 }
 
-import Gio from 'gi://Gio';
-import GdkPixbuf from 'gi://GdkPixbuf';
-import St from 'gi://St';
-import {type Rect,type Frame,validFrame} from '../capture/geometry.js';
-
-export function geometry({texture,scale}:Awaited<ReturnType<typeof freeze>>):Frame {
-    const frame={
-        bounds:{x:0,y:0,width:global.stage.width,height:global.stage.height},
-        monitors:Main.layoutManager.monitors.map(({x,y,width,height})=>({x,y,width,height})),
-        scale,width:texture.get_width(),height:texture.get_height(),
+export function geometry({texture, scale}: Awaited<ReturnType<typeof freeze>>): Frame {
+    const frame = {
+        bounds: {x: 0, y: 0, width: global.stage.width, height: global.stage.height},
+        monitors: Main.layoutManager.monitors.map(({x, y, width, height}) => ({x, y, width, height})),
+        scale,
+        width: texture.get_width(),
+        height: texture.get_height(),
     };
-    if(!validFrame(frame)){
-        console.warn('Snapin: invalid geometry',JSON.stringify(frame));
+    if (!validFrame(frame)) {
+        console.warn('Snapin: invalid geometry', JSON.stringify(frame));
         throw Error('Invalid capture transform');
     }
     return frame;
 }
-export function present(root:St.Widget){
+
+export function monitorsInfo(): MonitorInfo[] {
+    return Main.layoutManager.monitors.map((m, index) => {
+        const scale = global.display.get_monitor_scale(index);
+        return {
+            x: m.x,
+            y: m.y,
+            width: m.width,
+            height: m.height,
+            scale: Number.isFinite(scale) && scale > 0 ? scale : 1,
+        };
+    });
+}
+
+export function stageBounds(): Rect {
+    return {x: 0, y: 0, width: global.stage.width, height: global.stage.height};
+}
+
+export function present(root: St.Widget) {
     Main.uiGroup.add_child(root);
     return Main.pushModal(root);
 }
-export function release(grab:Clutter.Grab){Main.popModal(grab);}
 
-export async function encode({texture,scale}:Awaited<ReturnType<typeof freeze>>,pixels:Rect,visible:Rect[],cancel:Gio.Cancellable){
-    const {x,y,width,height}=pixels;
-    const stream=Gio.MemoryOutputStream.new_resizable();
+export function release(grab: Clutter.Grab) {
+    Main.popModal(grab);
+}
+
+export function suspendOverlay(root: St.Widget, grab: Clutter.Grab) {
+    release(grab);
+    root.reactive = false;
+    root.hide();
+}
+
+export function resumeOverlay(root: St.Widget) {
+    root.reactive = true;
+    root.show();
+    return Main.pushModal(root);
+}
+
+function frameBinaryJson(spec: unknown, body: Uint8Array): Uint8Array {
+    const json = new TextEncoder().encode(JSON.stringify(spec));
+    const out = new Uint8Array(4 + json.length + body.length);
+    const view = new DataView(out.buffer);
+    view.setUint32(0, json.length, false);
+    out.set(json, 4);
+    out.set(body, 4 + json.length);
+    return out;
+}
+
+async function communicateSubprocess(
+    argv: string[],
+    stdinBytes: GLib.Bytes,
+    cancel?: Gio.Cancellable,
+): Promise<{exitCode: number; stdout: GLib.Bytes | null}> {
+    if (cancel?.is_cancelled()) throw Error('Canceled');
+    const proc = Gio.Subprocess.new(
+        argv,
+        Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE,
+    );
+    // Cancelling pipe I/O alone leaves GTK dialogs and their screenshot data alive.
+    const signal = cancel?.connect(() => proc.force_exit());
+    try {
+        const stdout = await new Promise<GLib.Bytes | null>((resolve, reject) => {
+            proc.communicate_async(stdinBytes, cancel ?? null, (_, res) => {
+                try {
+                    const [, out] = proc.communicate_finish(res);
+                    resolve(out);
+                } catch (e) {
+                    reject(e);
+                }
+            });
+        });
+        return {exitCode: proc.get_if_exited() ? proc.get_exit_status() : -1, stdout};
+    } finally {
+        if (signal) cancel?.disconnect(signal);
+    }
+}
+
+export async function runRenderWorker(
+    extPath: string,
+    spec: RenderJobSpec,
+    basePng: GLib.Bytes,
+    cancel?: Gio.Cancellable,
+): Promise<GLib.Bytes> {
+    const raw = basePng.get_data();
+    if (!raw || raw.length === 0) throw Error('Empty base PNG');
+    const payload = frameWorkerPayload(spec, raw);
+    const {exitCode, stdout} = await communicateSubprocess(
+        ['gjs', '-m', `${extPath}/helpers/render-worker.js`],
+        GLib.Bytes.new(payload),
+        cancel,
+    );
+    if (exitCode !== 0 || !stdout || stdout.get_size() === 0) {
+        console.warn('Snapin: render worker failed', String(exitCode));
+        throw Error('Render worker failed');
+    }
+    return stdout;
+}
+
+export async function runTextDialog(
+    extPath: string,
+    config: {
+        title: string;
+        hint: string;
+        confirmLabel: string;
+        cancelLabel: string;
+        initialText: string;
+    },
+    cancel?: Gio.Cancellable,
+): Promise<string | null> {
+    const payload = new TextEncoder().encode(JSON.stringify(config));
+    const {exitCode, stdout} = await communicateSubprocess(
+        ['gjs', '-m', `${extPath}/helpers/text-dialog.js`],
+        GLib.Bytes.new(payload),
+        cancel,
+    );
+    if (exitCode === 10) return null;
+    if (exitCode !== 0) throw Error('Text dialog failed');
+    const raw = stdout?.get_data();
+    return raw ? new TextDecoder().decode(raw) : '';
+}
+
+export async function runSaveDialog(
+    extPath: string,
+    spec: {
+        title: string;
+        defaultName: string;
+        filterName: string;
+        initialFolder?: string;
+    },
+    pngBytes: GLib.Bytes,
+    cancel?: Gio.Cancellable,
+): Promise<string | null> {
+    const raw = pngBytes.get_data();
+    if (!raw || raw.length === 0) throw Error('Empty PNG to save');
+    const payload = frameBinaryJson(spec, raw);
+    const {exitCode, stdout} = await communicateSubprocess(
+        ['gjs', '-m', `${extPath}/helpers/save-dialog.js`],
+        GLib.Bytes.new(payload),
+        cancel,
+    );
+    if (exitCode === 10) return null;
+    if (exitCode !== 0) throw Error('Save dialog failed');
+    const out = stdout?.get_data();
+    return out ? new TextDecoder().decode(out).trim() : '';
+}
+
+export async function encode(
+    {texture, scale}: Awaited<ReturnType<typeof freeze>>,
+    pixels: Rect,
+    visible: Rect[],
+    cancel: Gio.Cancellable,
+) {
+    const {x, y, width, height} = pixels;
+    const stream = Gio.MemoryOutputStream.new_resizable();
     // GNOME 50's screenshot.js promisifies this static method at Shell startup.
-    const pixbuf=await (Shell.Screenshot.composite_to_stream as unknown as
-        (...args:unknown[])=>Promise<GdkPixbuf.Pixbuf>)(texture,x,y,width,height,scale,null,0,0,1,stream);
+    const pixbuf = await (
+        Shell.Screenshot.composite_to_stream as unknown as (...args: unknown[]) => Promise<GdkPixbuf.Pixbuf>
+    )(texture, x, y, width, height, scale, null, 0, 0, 1, stream);
     stream.close(null);
-    const bytes=stream.steal_as_bytes();
-    if(cancel.is_cancelled() || visible.reduce((sum,r)=>sum+r.width*r.height,0)===width*height)
+    const bytes = stream.steal_as_bytes();
+    if (cancel.is_cancelled() || visible.reduce((sum, r) => sum + r.width * r.height, 0) === width * height)
         return bytes;
 
     // The stage may contain opaque pixels outside the monitor union.
-    const masked=GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB,true,8,width,height);
+    const masked = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, true, 8, width, height);
     masked.fill(0);
-    for(const r of visible){
-        const dx=r.x-x,dy=r.y-y;
-        pixbuf.copy_area(dx,dy,r.width,r.height,masked,dx,dy);
+    for (const r of visible) {
+        const dx = r.x - x,
+            dy = r.y - y;
+        pixbuf.copy_area(dx, dy, r.width, r.height, masked, dx, dy);
     }
-    const output=Gio.MemoryOutputStream.new_resizable();
-    await new Promise<void>((resolve,reject)=>{
-        masked.save_to_streamv_async(output,'png',null,null,cancel,(_,result)=>{
-            try{GdkPixbuf.Pixbuf.save_to_stream_finish(result);resolve();}catch(e){reject(e);}
+    const output = Gio.MemoryOutputStream.new_resizable();
+    await new Promise<void>((resolve, reject) => {
+        masked.save_to_streamv_async(output, 'png', null, null, cancel, (_, result) => {
+            try {
+                GdkPixbuf.Pixbuf.save_to_stream_finish(result);
+                resolve();
+            } catch (e) {
+                reject(e);
+            }
         });
     });
     output.close(null);
     return output.steal_as_bytes();
 }
-export function copy(bytes:Awaited<ReturnType<typeof encode>>){
-    St.Clipboard.get_default().set_content(St.ClipboardType.CLIPBOARD,'image/png',bytes);
+
+export function copy(bytes: GLib.Bytes, mime = 'image/png') {
+    St.Clipboard.get_default().set_content(St.ClipboardType.CLIPBOARD, mime, bytes);
+}
+
+export function copyText(text: string) {
+    St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, text);
+}
+
+export async function pickColorFromSnapshot(
+    {texture, scale}: Awaited<ReturnType<typeof freeze>>,
+    frame: Frame,
+    x: number,
+    y: number,
+): Promise<string | null> {
+    try {
+        const px = Math.max(0, Math.min(frame.width - 1, Math.round((x - frame.bounds.x) * scale)));
+        const py = Math.max(0, Math.min(frame.height - 1, Math.round((y - frame.bounds.y) * scale)));
+        const stream = Gio.MemoryOutputStream.new_resizable();
+        const pixbuf = await (
+            Shell.Screenshot.composite_to_stream as unknown as (...args: unknown[]) => Promise<GdkPixbuf.Pixbuf>
+        )(texture, px, py, 1, 1, scale, null, 0, 0, 1, stream);
+        stream.close(null);
+        const data = pixbuf?.get_pixels();
+        if (!data || data.length < 3) return null;
+        return formatHexColor(data[0], data[1], data[2]);
+    } catch {
+        return null;
+    }
+}
+
+export type ClipboardReadResult =
+    | {status: 'ok'; mime: 'image/png' | 'image/jpeg'; bytes: GLib.Bytes; size: number}
+    | {status: 'empty'}
+    | {status: 'too_large'};
+
+export async function readClipboardImage(): Promise<ClipboardReadResult> {
+    const clipboard = St.Clipboard.get_default();
+    const type = St.ClipboardType.CLIPBOARD;
+    const available = clipboard.get_mimetypes(type);
+    const chosen = CLIPBOARD_IMAGE_MIMES.find(m => available.includes(m));
+    if (!chosen) return {status: 'empty'};
+
+    const copied = await new Promise<Uint8Array | 'too_large' | null>(resolve => {
+        clipboard.get_content(type, chosen, (_, data) => {
+            if (!data) {
+                resolve(null);
+                return;
+            }
+            const size = data.get_size();
+            if (size <= 0) {
+                resolve(null);
+                return;
+            }
+            if (!checkInputSize(size).ok) {
+                resolve('too_large');
+                return;
+            }
+            const raw = data.get_data();
+            resolve(raw && raw.length > 0 ? raw.slice() : null);
+        });
+    });
+    if (copied === 'too_large') return {status: 'too_large'};
+    if (!copied || copied.length === 0) return {status: 'empty'};
+
+    const mime: 'image/png' | 'image/jpeg' = chosen === 'image/png' ? 'image/png' : 'image/jpeg';
+    return {status: 'ok', mime, bytes: GLib.Bytes.new(copied), size: copied.length};
+}
+
+export type DecodeImageResult =
+    | {status: 'ok'; content: St.ImageContent; width: number; height: number}
+    | {status: 'too_large'}
+    | {status: 'budget_exhausted'}
+    | {status: 'decode_error'};
+
+export function decodeImage(
+    bytes: GLib.Bytes,
+    mime: 'image/png' | 'image/jpeg',
+    checkDimensions: (width: number, height: number) => BudgetResult,
+): DecodeImageResult {
+    const data = bytes.get_data();
+    if (!data || data.length === 0) return {status: 'decode_error'};
+
+    let loader: GdkPixbuf.PixbufLoader;
+    try {
+        loader = GdkPixbuf.PixbufLoader.new_with_mime_type(mime);
+    } catch {
+        return {status: 'decode_error'};
+    }
+
+    let dimFailure: 'too_large' | 'budget_exhausted' | null = null;
+    const sigId = loader.connect('size-prepared', (_, width: number, height: number) => {
+        const result = checkDimensions(width, height);
+        if (!result.ok) {
+            dimFailure = result.reason;
+            loader.set_size(1, 1);
+        }
+    });
+
+    let closed = false;
+    try {
+        for (let offset = 0; offset < data.length; offset += DECODE_CHUNK_BYTES) {
+            const chunk = data.subarray(offset, Math.min(offset + DECODE_CHUNK_BYTES, data.length));
+            loader.write(chunk);
+            if (dimFailure) break;
+        }
+        if (dimFailure) return {status: dimFailure};
+        loader.close();
+        closed = true;
+        if (dimFailure) return {status: dimFailure};
+
+        let pixbuf = loader.get_pixbuf();
+        if (!pixbuf) return {status: 'decode_error'};
+        pixbuf = pixbuf.apply_embedded_orientation() ?? pixbuf;
+        const postCheck = checkDimensions(pixbuf.width, pixbuf.height);
+        if (!postCheck.ok) return {status: postCheck.reason};
+
+        const rgba = pixbuf.get_has_alpha() ? pixbuf : pixbuf.add_alpha(false, 0, 0, 0);
+        if (!rgba) return {status: 'decode_error'};
+
+        const coglContext = global.stage.context.get_backend().get_cogl_context();
+        const pixels = rgba.read_pixel_bytes();
+        const content = St.ImageContent.new_with_preferred_size(rgba.width, rgba.height) as St.ImageContent;
+        const ok = content.set_bytes(
+            coglContext,
+            pixels,
+            Cogl.PixelFormat.RGBA_8888,
+            rgba.width,
+            rgba.height,
+            rgba.rowstride,
+        );
+        if (!ok) return {status: 'decode_error'};
+        return {status: 'ok', content, width: rgba.width, height: rgba.height};
+    } catch {
+        return dimFailure ? {status: dimFailure} : {status: 'decode_error'};
+    } finally {
+        loader.disconnect(sigId);
+        if (!closed) {
+            try {
+                loader.close();
+            } catch {
+                // Ignore loader close errors during failure cleanup.
+            }
+        }
+    }
+}
+
+export function nextFrame(cancel?: Gio.Cancellable): Promise<void> {
+    if (cancel?.is_cancelled()) return Promise.resolve();
+    return new Promise<void>(resolve => {
+        let done = false;
+        let paintId = 0;
+        let timeoutId = 0;
+        let cancelId = 0;
+        const finish = () => {
+            if (done) return;
+            done = true;
+            if (paintId) global.stage.disconnect(paintId);
+            if (timeoutId) GLib.Source.remove(timeoutId);
+            if (cancel && cancelId) cancel.disconnect(cancelId);
+            resolve();
+        };
+        paintId = global.stage.connect('after-paint', () => finish());
+        timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
+            timeoutId = 0;
+            finish();
+            return GLib.SOURCE_REMOVE;
+        });
+        if (cancel) cancelId = cancel.connect(() => {
+            // Gio.Cancellable.disconnect waits for a running callback, including itself.
+            cancelId = 0;
+            finish();
+        });
+        global.stage.queue_redraw();
+    });
+}
+
+export function addPinChrome(actor: St.Widget) {
+    Main.layoutManager.addChrome(actor, {
+        affectsStruts: false,
+        trackFullscreen: false,
+    });
+}
+
+export function removePinChrome(actor: St.Widget) {
+    try {
+        Main.layoutManager.removeChrome(actor);
+    } catch {
+        if (actor.get_parent() === Main.uiGroup) Main.uiGroup.remove_child(actor);
+    }
+}
+
+export function setPinClickThrough(actor: St.Widget, enabled: boolean) {
+    if (enabled) {
+        try {
+            Main.layoutManager.removeChrome(actor);
+        } catch {
+            // Already untracked.
+        }
+        actor.reactive = false;
+        actor.can_focus = false;
+        if (actor.get_parent() !== Main.uiGroup) Main.uiGroup.add_child(actor);
+        raisePinChrome(actor);
+    } else {
+        if (actor.get_parent() === Main.uiGroup) Main.uiGroup.remove_child(actor);
+        actor.reactive = true;
+        actor.can_focus = true;
+        addPinChrome(actor);
+    }
+}
+
+export function raisePinChrome(actor: St.Widget) {
+    if (actor.get_parent() !== Main.uiGroup) return;
+    if (Main.uiGroup.contains(global.top_window_group))
+        Main.uiGroup.set_child_below_sibling(actor, global.top_window_group);
+    else Main.uiGroup.set_child_above_sibling(actor, null);
+}
+
+export function focusPinActor(actor: St.Widget, timestamp?: number) {
+    if (!Main.overview.visible)
+        global.display.unset_input_focus(timestamp ?? global.get_current_time());
+    actor.grab_key_focus();
+}
+
+export function blurPinActor(actor: St.Widget, restoreWindow = false) {
+    if (global.stage.get_key_focus() === actor)
+        global.stage.set_key_focus(null);
+    if (restoreWindow && !Main.overview.visible && !global.display.get_focus_window())
+        global.display.focus_default_window(global.get_current_time());
+}
+
+export function isSessionLocked(): boolean {
+    return Boolean(
+        Main.sessionMode.isLocked ||
+            Main.sessionMode.isGreeter ||
+            !Main.sessionMode.hasWindows ||
+            Main.screenShield?.locked ||
+            Main.screenShield?.active,
+    );
 }

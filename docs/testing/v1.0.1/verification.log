@@ -1,0 +1,52 @@
+GNOME Shell-Message: 23:34:09.273: SNAPIN_FRAME {"bounds":{"x":0,"y":0,"width":4480,"height":1440},"monitors":[{"x":0,"y":0,"width":1920,"height":1080},{"x":1920,"y":0,"width":2560,"height":1440}],"scale":1.5,"width":6720,"height":2160}
+GNOME Shell-Message: 23:34:10.364: SNAPIN_FRAME {"bounds":{"x":0,"y":0,"width":4480,"height":1440},"monitors":[{"x":0,"y":0,"width":1920,"height":1080},{"x":1920,"y":0,"width":2560,"height":1440}],"scale":1.5,"width":6720,"height":2160}
+GNOME Shell-Message: 23:34:10.536: SNAPIN_FRAME {"bounds":{"x":0,"y":0,"width":4480,"height":1440},"monitors":[{"x":0,"y":0,"width":1920,"height":1080},{"x":1920,"y":0,"width":2560,"height":1440}],"scale":1.5,"width":6720,"height":2160}
+GNOME Shell-Message: 23:34:10.685: SNAPIN_REGION left 逻辑尺寸 400 × 200   ·   PNG 600 × 300 像素
+GNOME Shell-Message: 23:34:10.696: SNAPIN_BYTES 1504
+GNOME Shell-Message: 23:34:10.787: SNAPIN_REGION right 逻辑尺寸 800 × 600   ·   PNG 1200 × 900 像素
+GNOME Shell-Message: 23:34:10.807: SNAPIN_BYTES 6379
+GNOME Shell-Message: 23:34:10.899: SNAPIN_REGION seam 逻辑尺寸 200 × 100   ·   PNG 300 × 150 像素
+GNOME Shell-Message: 23:34:10.910: SNAPIN_BYTES 684
+GNOME Shell-Message: 23:34:11.000: SNAPIN_REGION gap 逻辑尺寸 300 × 200   ·   PNG 450 × 300 像素
+GNOME Shell-Message: 23:34:11.011: SNAPIN_BYTES 1254
+GNOME Shell-Message: 23:34:12.640: SNAPIN_JPEG_PIN_OK
+GNOME Shell-Message: 23:34:12.730: SNAPIN_DBLCLICK_CLOSE_OK
+GNOME Shell-Message: 23:34:12.782: SNAPIN_PIN_MS 10.197
+GNOME Shell-Message: 23:34:13.647: SNAPIN_DRAG_10X_OK
+GNOME Shell-Message: 23:34:14.085: SNAPIN_ZOOM_OPACITY_FOCUS_OK
+GNOME Shell-Message: 23:34:14.388: SNAPIN_CAPTURE_EXCLUDE_OK
+GNOME Shell-Message: 23:34:14.514: SNAPIN_VISIBILITY_LOCK_OK
+GNOME Shell-Message: 23:34:17.877: SNAPIN_20_ROUNDS_OK
+GNOME Shell-Message: 23:34:18.155: SNAPIN_5X1080_BUDGET_OK
+GNOME Shell-Message: 23:34:18.197: SNAPIN_CLEANUP_OK
+GNOME Shell-Message: 23:34:18.197: SNAPIN_V02_REGRESSION_OK
+GNOME Shell-Message: 23:34:18.379: SNAPIN_V03_TOOLBAR_OK
+GNOME Shell-Message: 23:34:18.966: SNAPIN_V03_EDIT_UNDO_OK
+GNOME Shell-Message: 23:34:20.363: SNAPIN_V03_TEXT_DIALOG_OK
+GNOME Shell-Message: 23:34:21.155: SNAPIN_V03_SAVE_CANCEL_OK
+GNOME Shell-Message: 23:34:22.762: SNAPIN_SAVE_CONFIRMED_OK
+GNOME Shell-Message: 23:34:27.601: SNAPIN_V03_PARITY_OK 2760 599
+GNOME Shell-Message: 23:34:27.778: SNAPIN_V03_LARGE_WORKER_MS 150.608
+GNOME Shell-Message: 23:34:28.239: SNAPIN_V04_TOOLS_PICKER_OK
+GNOME Shell-Message: 23:34:28.466: SNAPIN_V04_CLICKTHROUGH_MENU_OK
+GNOME Shell-Message: 23:34:28.564: SNAPIN_PANEL_OK
+GNOME Shell-Message: 23:34:28.758: SNAPIN_V04_SHORTCUTS_RESET_OK
+GNOME Shell-Message: 23:34:29.458: SNAPIN_CANCEL_HELPERS_OK
+GNOME Shell-Message: 23:34:29.499: SNAPIN_V04_10X_LIFECYCLE_OK
+SNAPIN_PREFERENCES General 640 560
+SNAPIN_PREFERENCES 常规 640 560
+SNAPIN_PREFS_OK 12
+GNOME Shell-Message: 23:34:30.360: SNAPIN_V04_PREFS_OK
+GNOME Shell-Message: 23:34:30.360: SNAPIN_PASS
+GNOME Shell-Message: 23:34:35.502: SNAPIN_FRAME {"bounds":{"x":0,"y":0,"width":4480,"height":1440},"monitors":[{"x":2560,"y":0,"width":1920,"height":1080},{"x":0,"y":0,"width":2560,"height":1440}],"scale":1.5,"width":6720,"height":2160}
+GNOME Shell-Message: 23:34:36.606: SNAPIN_FRAME {"bounds":{"x":0,"y":0,"width":4480,"height":1440},"monitors":[{"x":2560,"y":0,"width":1920,"height":1080},{"x":0,"y":0,"width":2560,"height":1440}],"scale":1.5,"width":6720,"height":2160}
+GNOME Shell-Message: 23:34:36.772: SNAPIN_FRAME {"bounds":{"x":0,"y":0,"width":4480,"height":1440},"monitors":[{"x":2560,"y":0,"width":1920,"height":1080},{"x":0,"y":0,"width":2560,"height":1440}],"scale":1.5,"width":6720,"height":2160}
+GNOME Shell-Message: 23:34:37.986: SNAPIN_REVERSED_OK primary
+GNOME Shell-Message: 23:34:39.065: SNAPIN_REVERSED_OK secondary
+GNOME Shell-Message: 23:34:40.113: SNAPIN_REVERSED_OK seam
+GNOME Shell-Message: 23:34:40.260: SNAPIN_REVERSED_OK gap
+GNOME Shell-Message: 23:34:40.261: SNAPIN_PASS
+PRIVACY_AUDIT_PASS
+LIFECYCLE_ROLLBACK_PASS
+GNOME Shell-Message: 23:34:47.389: SNAPIN_BENCH_JSON {"frameBoundary":"after-paint (virtual displays)","captureReadiness":{"coldMs":21.67,"count":30,"minMs":12.98,"medianMs":13.06,"p95Ms":17.36,"maxMs":17.48},"copy1200x900":{"coldMs":36.9,"count":30,"minMs":16.27,"medianMs":17.41,"p95Ms":22.78,"maxMs":23.02},"pin1080p":{"coldMs":18.44,"count":30,"minMs":13.87,"medianMs":16.5,"p95Ms":19.09,"maxMs":60.43},"memory":{"startKiB":457976,"captureBatches":[{"cycle":25,"rssKiB":458180},{"cycle":50,"rssKiB":458180},{"cycle":75,"rssKiB":458260},{"cycle":100,"rssKiB":442184}],"pinBatches":[{"cycle":10,"rssKiB":523224},{"cycle":20,"rssKiB":604228},{"cycle":30,"rssKiB":685228},{"cycle":40,"rssKiB":515232},{"cycle":50,"rssKiB":515200}],"beforeGcKiB":441244,"endKiB":440276,"deltaKiB":-17700},"idleClean":true}
+LIVE_UNINSTALL_PASS

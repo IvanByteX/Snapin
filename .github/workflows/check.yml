@@ -1,0 +1,45 @@
+name: Check and package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglib2.0-bin zip
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm run package
+      - name: Verify package and translation catalog
+        run: |
+          git diff --exit-code -- po
+          version=$(node -p "require('./metadata.json')['version-name']")
+          cd "dist/v$version"
+          sha256sum -c SHA256SUMS
+          unzip -t *.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snapin-extension
+          path: |
+            dist/v*/*.zip
+            dist/v*/SHA256SUMS
+          if-no-files-found: error

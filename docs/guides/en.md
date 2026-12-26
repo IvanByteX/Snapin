@@ -1,0 +1,76 @@
+# Using Snapin
+
+[Back to overview](../../README.md)
+
+## Toolbar and inline text
+
+Select **More ▾** to reveal additional tools, colors, redo, delete, save and cancel. Select **Less ▴** to return to a single row.
+
+Choose **Text** and click in the selection to type or edit an existing label. In Select mode, double-click a label to edit it. Enter adds a line. Click outside the editor or press Ctrl+Enter to confirm. Esc cancels the current edit. F3 commits the text and pins the result.
+
+Snapin displays the Fcitx 5 Classic UI XWayland candidate list beside the inline caret. Use Space or number keys to select and Esc to cancel composition. The mirrored list does not accept pointer clicks. Run `pnpm test:fcitx` with XWayland, Fcitx 5 and Pinyin installed to test in an isolated session.
+
+If your input method cannot display candidates in GNOME Shell, press Ctrl+E while typing to use the optional GTK4 editor. This temporarily hides the capture overlay and restores the selection on return.
+
+## Top bar
+
+Click the Snapin viewfinder at the top right to capture, pin from the clipboard, show or hide pins, restore click-through pins or open preferences. The number counts click-through pins. If the icon is missing on first install, save your work and sign out and back in.
+
+![Snapin menu](../testing/v1.0.4/panel-en.png)
+
+Run `pnpm desktop` to show a test chart on each screen. Press F1, select the orange rectangle, then press F3. Focus the chart and press Esc to exit. Use `pnpm desktop --check` to check window placement alone.
+
+## Default Shortcuts
+
+| Context | Shortcut | Action |
+|---|---|---|
+| Desktop | `F1` | Freeze desktop & capture (configurable) |
+| Desktop | `F3` | Pin current clipboard image (configurable) |
+| Desktop | `Shift+F3` | Hide / restore all floating pins (configurable) |
+| Desktop | `Ctrl+Shift+F3` | Restore all click-through pins (configurable) |
+| Capture / Edit | `Enter` / `Ctrl+C` | Copy flattened PNG to clipboard |
+| Capture / Edit | `Ctrl+S` | Save As PNG (cancel preserves edits) |
+| Capture / Edit | `F3` / `Ctrl+T` | Pin selection directly to screen |
+| Capture / Edit | `Ctrl+Z` / `Ctrl+Y` (`Ctrl+Shift+Z`) | Undo / Redo |
+| Capture / Edit | `C` | Sample frozen pixel color (`#RRGGBB`) to clipboard |
+| Capture / Edit | `Delete` / `Backspace` | Delete selected annotation |
+| Capture / Edit | `Arrow keys` | Nudge selection or selected annotation by 1 px |
+| Capture / Edit | `Right-click` | Open selection context menu |
+| Capture / Edit | `Esc` | Cancel capture without altering clipboard |
+| Focused Pin | `Drag` | Move pin (preserves grab point & aspect ratio across monitors) |
+| Focused Pin | `Wheel` | Zoom centered on pointer |
+| Focused Pin | `Ctrl+Wheel` | Adjust opacity (`20%`–`100%`) |
+| Focused Pin | `1` | Reset zoom to 100% |
+| Focused Pin | `Ctrl+C` | Copy pin image to clipboard |
+| Focused Pin | `Double-click` / `Esc` | Close pin |
+| Focused Pin | `Right-click` | Open pin menu (Copy, Reset Zoom, Click Through, Hide, Close) |
+
+## Preferences
+
+Open preferences via GNOME Extensions or:
+
+```bash
+gnome-extensions prefs snapin@ivanbyte.local
+```
+
+Pages: **General** (language & Snapin-only reset), **Shortcuts**, **Capture**, **Pins**, **About**.
+
+## Troubleshooting, Upgrade & Rollback
+
+Check logs:
+
+```bash
+journalctl --user -b -g 'Snapin' --no-pager
+```
+
+- **Shortcut conflict**: Snapin notifies you and keeps both the existing system shortcut and your previous Snapin binding. Change the shortcut in Preferences.
+- **Click-through pin cannot be clicked**: Press `Ctrl+Shift+F3` or choose **Restore Click-Through Pins** from the Snapin top-bar menu.
+- **Remote desktop / screen sharing**: Visible floating pins are composited on screen and may be visible during screen sharing; press `Shift+F3` to hide them beforehand.
+- **Disable or roll back** (keep your own previous ZIPs in `dist/v*/`):
+
+```bash
+gnome-extensions disable snapin@ivanbyte.local
+gnome-extensions install --force ./dist/v1.0.3/snapin@ivanbyte.local.shell-extension.zip
+# Sign out and sign back in on Wayland, then re-enable:
+gnome-extensions enable snapin@ivanbyte.local
+```

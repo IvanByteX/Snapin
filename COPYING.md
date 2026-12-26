@@ -1,0 +1,16 @@
+# Snapin
+
+Copyright (C) 2026 Snapin contributors
+
+Snapin is free software. You can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option)
+any later version.
+
+Snapin is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY, including the implied warranties of MERCHANTABILITY or FITNESS FOR
+A PARTICULAR PURPOSE. See the [GNU General Public License](LICENSE) for details.
+
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Source and build instructions are available at [IvanByteX/Snapin](https://github.com/IvanByteX/Snapin).

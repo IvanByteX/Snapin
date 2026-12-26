@@ -1,12 +1,136 @@
 .snapin-caption {
     background-color: rgba(17, 23, 33, 0.96);
-    color: white;
+    color: #ffffff;
     padding: 7px 13px;
-    border: 1px solid #8396a9;
+    border: 1px solid #9db0c4;
     border-radius: 9px;
     font-weight: bold;
     font-size: 14px;
 }
 .snapin-mask { background-color: rgba(5, 12, 24, 0.36); }
 .snapin-border { border: 1px solid #63e4ff; }
-.snapin-handle { background-color: white; border: 1px solid #056382; border-radius: 5px; }
+.snapin-handle { background-color: #ffffff; border: 1px solid #056382; border-radius: 5px; }
+.snapin-pin {
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+}
+.snapin-pin-borderless {
+    border: 0px solid transparent;
+    box-shadow: none;
+}
+.snapin-pin-focused {
+    border: 2px solid #63e4ff;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.58);
+}
+.snapin-pin-clickthrough {
+    border: 2px dashed rgba(255, 204, 0, 0.85);
+}
+.snapin-panel-count {
+    margin-left: 3px;
+    color: #ffcc00;
+    font-weight: bold;
+}
+.snapin-shortcut { margin-left: 24px; color: inherit; font-size: 0.9em; }
+.snapin-toolbar {
+    background-color: rgba(17, 23, 33, 0.96);
+    border: 1px solid #9db0c4;
+    border-radius: 10px;
+    padding: 5px 8px;
+    spacing: 4px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.52);
+}
+.snapin-toolbar-sep {
+    width: 1px;
+    background-color: rgba(255, 255, 255, 0.28);
+    margin: 3px 3px;
+}
+.snapin-tool-btn,
+.snapin-action-btn {
+    color: #ffffff;
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: bold;
+}
+.snapin-tool-btn:hover,
+.snapin-action-btn:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.snapin-tool-active {
+    background-color: rgba(99, 228, 255, 0.28);
+    border: 1px solid #63e4ff;
+    color: #ffffff;
+}
+.snapin-primary-btn {
+    background-color: #0b7aa3;
+    border: 1px solid #63e4ff;
+    color: #ffffff;
+}
+.snapin-primary-btn:hover {
+    background-color: #1092c2;
+}
+.snapin-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    margin: 4px 1px;
+}
+.snapin-swatch-active {
+    border: 2px solid #63e4ff;
+}
+.snapin-magnifier {
+    background-color: rgba(17, 23, 33, 0.96);
+    border: 1px solid #9db0c4;
+    border-radius: 8px;
+    padding: 4px;
+    spacing: 4px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52);
+}
+.snapin-magnifier-view {
+    border: 1px solid #63e4ff;
+    border-radius: 4px;
+}
+.snapin-magnifier-cross {
+    background-color: rgba(99, 228, 255, 0.85);
+}
+.snapin-magnifier-info {
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: bold;
+    text-align: center;
+}
+.snapin-context-menu {
+    background-color: rgba(17, 23, 33, 0.98);
+    border: 1px solid #9db0c4;
+    border-radius: 8px;
+    padding: 4px;
+    spacing: 2px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+.snapin-menu-item {
+    color: #ffffff;
+    padding: 5px 12px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: left;
+}
+.snapin-menu-item:hover {
+    background-color: rgba(99, 228, 255, 0.25);
+}
+.snapin-toolbar-row { spacing: 4px; }
+.snapin-inline-text, .snapin-inline-text:focus {
+    background-color: rgba(17, 23, 33, 0.82);
+    border: 1px solid #63e4ff;
+    border-radius: 4px;
+    padding: 4px 6px;
+    font-weight: bold;
+    caret-color: #ffffff;
+    selection-background-color: #0b7aa3;
+    selected-color: #ffffff;
+}
+.snapin-panel-icon { icon-size: 19px; -st-icon-style: regular; }

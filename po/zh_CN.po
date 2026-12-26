@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Snapin 0.1.0\n"
+"Project-Id-Version: Snapin 1.0.0\n"
 "Language: zh_CN\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -8,8 +8,8 @@ msgstr ""
 msgid "Capture"
 msgstr "截图"
 
-msgid "Drag to select   ·   Enter or Ctrl+C to copy   ·   Esc to cancel"
-msgstr "拖动框选   ·   Enter 或 Ctrl+C 复制   ·   Esc 取消"
+msgid "Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel"
+msgstr "拖动框选   ·   F3 贴图置顶   ·   Enter 复制   ·   Esc 取消"
 
 msgid "Logical %1 × %2   ·   PNG %3 × %4 px"
 msgstr "逻辑尺寸 %1 × %2   ·   PNG %3 × %4 像素"
@@ -17,8 +17,242 @@ msgstr "逻辑尺寸 %1 × %2   ·   PNG %3 × %4 像素"
 msgid "Select an area on a display"
 msgstr "请在显示器范围内框选"
 
-msgid "Shortcut already in use (F1)"
-msgstr "快捷键已被占用 (F1)"
+msgid "Shortcut already in use (%1)"
+msgstr "快捷键已被占用 (%1)"
 
 msgid "Capture failed. Try again or use Print."
 msgstr "截图失败，请重试或使用 Print 键。"
+
+msgid "Pin to Screen"
+msgstr "贴图置顶"
+
+msgid "No image on the clipboard"
+msgstr "剪贴板中没有图片"
+
+msgid "Failed to decode clipboard image."
+msgstr "无法解码剪贴板中的图片。"
+
+msgid "Image is too large to pin."
+msgstr "图片过大，无法贴图。"
+
+msgid "Pin memory limit reached. Close an existing pin and try again."
+msgstr "贴图已达内存上限，请关闭旧贴图后重试。"
+
+msgid "Select"
+msgstr "选择"
+
+msgid "Rectangle"
+msgstr "矩形"
+
+msgid "Ellipse"
+msgstr "椭圆"
+
+msgid "Arrow"
+msgstr "箭头"
+
+msgid "Pen"
+msgstr "画笔"
+
+msgid "Highlighter"
+msgstr "荧光笔"
+
+msgid "Steps"
+msgstr "序号"
+
+msgid "Text"
+msgstr "文字"
+
+msgid "Mosaic"
+msgstr "马赛克"
+
+msgid "Redact"
+msgstr "遮挡"
+
+msgid "Color Picker"
+msgstr "取色"
+
+msgid "Undo"
+msgstr "撤销"
+
+msgid "Redo"
+msgstr "重做"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Pin"
+msgstr "贴图"
+
+msgid "Save As"
+msgstr "另存为"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Confirm"
+msgstr "确定"
+
+msgid "Add Text"
+msgstr "添加文字"
+
+msgid "Ctrl+Enter to confirm · Enter for new line"
+msgstr "Ctrl+Enter 确认 · Enter 换行"
+
+msgid "Text input failed."
+msgstr "文字输入失败。"
+
+msgid "PNG Image"
+msgstr "PNG 图片"
+
+msgid "Reset Zoom"
+msgstr "恢复原始大小"
+
+msgid "Click Through"
+msgstr "鼠标穿透"
+
+msgid "Hide All Pins"
+msgstr "隐藏所有贴图"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Close All Pins"
+msgstr "关闭所有贴图"
+
+msgid "Restore Click-Through Pins"
+msgstr "恢复鼠标穿透贴图"
+
+msgid "General"
+msgstr "常规"
+
+msgid "Language"
+msgstr "语言"
+
+msgid "Changes take effect the next time you reopen Snapin or Preferences."
+msgstr "更改将在下次重新打开 Snapin 或设置界面时生效。"
+
+msgid "Follow System"
+msgstr "跟随系统"
+
+msgid "Interface Language"
+msgstr "界面语言"
+
+msgid "Maintenance"
+msgstr "维护"
+
+msgid "Reset Snapin Settings"
+msgstr "重置 Snapin 设置"
+
+msgid "Restore default values for Snapin without affecting other GNOME settings."
+msgstr "仅恢复 Snapin 的默认配置，不影响其他 GNOME 设置。"
+
+msgid "Reset"
+msgstr "重置"
+
+msgid "Shortcuts"
+msgstr "快捷键"
+
+msgid "Keyboard Shortcuts"
+msgstr "键盘快捷键"
+
+msgid "If a new shortcut is already in use, the previous shortcut is kept."
+msgstr "如果新快捷键已被占用，将自动保留原有快捷键。"
+
+msgid "Freeze the desktop and select an area"
+msgstr "冻结桌面并框选区域"
+
+msgid "Pin the current clipboard image"
+msgstr "将当前剪贴板中的图片贴图置顶"
+
+msgid "Toggle visibility of all floating pins"
+msgstr "隐藏或恢复所有悬浮贴图"
+
+msgid "Disable click-through on all floating pins"
+msgstr "取消所有悬浮贴图的鼠标穿透状态"
+
+msgid "Change"
+msgstr "修改"
+
+msgid "Capture and Annotations"
+msgstr "截图与标注"
+
+msgid "Show Magnifier"
+msgstr "显示放大镜"
+
+msgid "Display a zoomed loupe and pixel color readout near the pointer"
+msgstr "在指针旁显示放大镜与像素颜色读数"
+
+msgid "Default Stroke Width"
+msgstr "默认线条宽度"
+
+msgid "Default Font Size"
+msgstr "默认文字大小"
+
+msgid "Default Mosaic Block Size"
+msgstr "默认马赛克块大小"
+
+msgid "Default Save Directory"
+msgstr "默认保存目录"
+
+msgid "Pins"
+msgstr "贴图"
+
+msgid "Floating Pins"
+msgstr "悬浮贴图"
+
+msgid "Click-through pins can always be restored from the top panel or shortcut."
+msgstr "鼠标穿透的贴图可随时通过顶部面板按钮或快捷键恢复。"
+
+msgid "Default Pin Opacity"
+msgstr "默认贴图透明度"
+
+msgid "Show Pin Border and Shadow"
+msgstr "显示贴图边框与阴影"
+
+msgid "About"
+msgstr "关于"
+
+msgid "Native GNOME Shell 50 screenshot, annotation and floating pin extension."
+msgstr "面向 GNOME Shell 50 的原生截图、标注与悬浮贴图扩展。"
+
+msgid "Version"
+msgstr "版本"
+
+msgid "Target Platform"
+msgstr "目标平台"
+
+msgid "System Screenshot"
+msgstr "系统截图"
+
+msgid "GNOME Print shortcut is always preserved."
+msgstr "始终保留系统原生 Print 截图快捷键。"
+
+msgid "Press a new shortcut key, or Esc to cancel."
+msgstr "请按下新的快捷键，或按 Esc 取消。"
+
+msgid "Save failed. Choose another location and try again."
+msgstr "保存失败，请选择其他位置重试。"
+
+msgid "Show All Pins"
+msgstr "显示所有贴图"
+
+msgid "Preferences"
+msgstr "首选项"
+
+msgid "More ▾"
+msgstr "更多 ▾"
+
+msgid "Less ▴"
+msgstr "收起 ▴"
+
+msgid "More tools"
+msgstr "更多工具"
+
+msgid "Collapse tools"
+msgstr "收起工具"
+
+msgid "Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor"
+msgstr "Enter 换行   ·   Ctrl+Enter 确认   ·   Esc 取消文字   ·   Ctrl+E 外部编辑"

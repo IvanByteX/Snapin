@@ -1,9 +1,61 @@
 <schemalist>
   <schema id="org.gnome.shell.extensions.snapin" path="/org/gnome/shell/extensions/snapin/">
     <key name="language" type="s">
-      <choices><choice value="system"/><choice value="zh_CN"/><choice value="en"/></choices>
+      <choices>
+        <choice value="system"/>
+        <choice value="zh_CN"/>
+        <choice value="en"/>
+      </choices>
       <default>'system'</default>
       <summary>Interface language</summary>
+    </key>
+    <key name="shortcut-capture" type="s">
+      <default>'F1'</default>
+      <summary>Capture shortcut</summary>
+    </key>
+    <key name="shortcut-pin" type="s">
+      <default>'F3'</default>
+      <summary>Pin clipboard image shortcut</summary>
+    </key>
+    <key name="shortcut-toggle-pins" type="s">
+      <default>'&lt;Shift&gt;F3'</default>
+      <summary>Hide or restore all pins shortcut</summary>
+    </key>
+    <key name="shortcut-restore-clickthrough" type="s">
+      <default>'&lt;Control&gt;&lt;Shift&gt;F3'</default>
+      <summary>Restore click-through pins shortcut</summary>
+    </key>
+    <key name="show-magnifier" type="b">
+      <default>true</default>
+      <summary>Show magnifier during capture</summary>
+    </key>
+    <key name="default-stroke-width" type="i">
+      <range min="1" max="16"/>
+      <default>3</default>
+      <summary>Default annotation stroke width</summary>
+    </key>
+    <key name="default-font-size" type="i">
+      <range min="10" max="48"/>
+      <default>18</default>
+      <summary>Default annotation font size</summary>
+    </key>
+    <key name="default-mosaic-block" type="i">
+      <range min="4" max="32"/>
+      <default>12</default>
+      <summary>Default mosaic block size</summary>
+    </key>
+    <key name="save-directory" type="s">
+      <default>''</default>
+      <summary>Default save directory</summary>
+    </key>
+    <key name="default-pin-opacity" type="d">
+      <range min="0.2" max="1.0"/>
+      <default>1.0</default>
+      <summary>Default floating pin opacity</summary>
+    </key>
+    <key name="pin-show-border" type="b">
+      <default>true</default>
+      <summary>Show floating pin border and shadow</summary>
     </key>
   </schema>
 </schemalist>

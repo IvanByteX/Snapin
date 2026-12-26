@@ -1,0 +1,43 @@
+# Contributing to Snapin
+
+Issues and pull requests are welcome in English or 简体中文. Include the Snapin and GNOME versions, session type, display scale, steps and expected behavior. Use a test chart when sharing screenshots. Remove personal data, clipboard contents and secrets from logs.
+
+## Repository map
+
+| Directory | Responsibility |
+| --- | --- |
+| `src/extension.ts`, `src/platform/` | GNOME Shell lifecycle, capture, panel, input methods and subprocesses |
+| `src/capture/`, `src/selection/` | Mixed-scale geometry, overlay and interaction |
+| `src/annotation/`, `src/pin/` | Annotation objects, rendering and floating images |
+| `src/helpers/`, `src/prefs.ts`, `src/settings/` | Worker processes, GTK settings and preferences |
+| `schemas/`, `po/`, `icons/`, `stylesheet.css` | GSettings, translations, icons and visual styles |
+| `scripts/`, `tests/` | Build, packaging, unit tests and isolated GNOME sessions |
+| [docs/](docs/README.md) | Guides, verification records, plans and prototypes |
+
+## Local checks
+
+Use Node.js 24 and the pnpm version pinned in `package.json`. Install the build tools listed in the [README](README.md).
+
+```bash
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm test
+pnpm run package
+```
+
+Edit `po/zh_CN.po` when adding user-facing strings. Check in regenerated `po/POTFILES.in` and `po/snapin.pot`. Leave generated TypeScript, local sessions and build output out of commits. Packaging writes the current version to `dist/v<version>/` with a SHA-256 manifest. Keep a separate copy of any package you need to preserve before rebuilding the same version.
+
+## GNOME tests
+
+Use a GNOME Shell 50 system with a session bus, GJS and GTK 4. Run these suites separately.
+
+| Command | Coverage |
+| --- | --- |
+| `pnpm integration` | Two isolated Wayland dual-monitor layouts |
+| `pnpm test:fcitx` | Fcitx 5, XWayland and Pinyin in an isolated desktop |
+| `pnpm verify:release` | Static checks, checksums, installation, benchmark and removal. Upgrade and rollback require an earlier versioned ZIP in `dist/` |
+| `pnpm desktop --check` | Test-chart placement on the current physical screens |
+
+Describe which environments you tested. A virtual session cannot confirm the physical display's first presented frame. For UI changes, include English and Chinese examples. Keep Print available, avoid background clipboard reads and keep image data out of logs.
+
+Contributions are distributed under [GPL-3.0-or-later](COPYING.md).

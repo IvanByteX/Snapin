@@ -1,83 +1,359 @@
+import {createPanel} from './platform/panel.js';
 import Shell from 'gi://Shell';
 import type Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
-import {bind,freeze,geometry,present,release,encode,copy} from './platform/gnome50.js';
+import {
+    bind,
+    copy,
+    copyText,
+    encode,
+    freeze,
+    geometry,
+    isSessionLocked,
+    nextFrame,
+    pickColorFromSnapshot,
+    present,
+    release,
+    resumeOverlay,
+    runRenderWorker,
+    runSaveDialog,
+    runTextDialog,
+    suspendOverlay,
+} from './platform/gnome50.js';
 import {translator} from './i18n/index.js';
-import {crop,type Rect} from './capture/geometry.js';
-import {select} from './selection/view.js';
+import {crop, type Frame, type Rect} from './capture/geometry.js';
+import {select, type SelectionResult, type SelectionSession} from './selection/view.js';
+import {PinManager, type PinSnapshot} from './pin/manager.js';
+import {
+    type ShortcutSettingKey,
+    formatAcceleratorLabel,
+    isValidAccelerator,
+} from './settings/model.js';
+
+// Retained only across lock-screen disable/enable cycles; cleared on manual disable.
+let lockStash: PinSnapshot[] = [];
+
+function defaultScreenshotName(): string {
+    const dt = GLib.DateTime.new_now_local();
+    const stamp = dt?.format('%Y%m%d-%H%M%S') ?? 'capture';
+    return `Snapin-${stamp}.png`;
+}
+
+interface BoundShortcut {
+    accel: string;
+    unbind: () => void;
+}
 
 export default class Snapin extends Extension {
-    private generation=0;
-    private state:'idle'|'capturing'|'selecting'|'exporting'='idle';
-    private cleanup:(()=>void)[]=[];
-    private overlay?:St.Widget;
-    private grab?:Clutter.Grab;
-    private cancel?:Gio.Cancellable;
+    private generation = 0;
+    private state: 'idle' | 'capturing' | 'selecting' | 'dialog' | 'exporting' = 'idle';
+    private cleanup: (() => void)[] = [];
+    private overlay?: St.Widget;
+    private grab?: Clutter.Grab;
+    private cancel?: Gio.Cancellable;
+    private pins?: PinManager;
+    private session?: SelectionSession;
+    private settings?: Gio.Settings;
+    private bindings = new Map<ShortcutSettingKey, BoundShortcut>();
+    private rollingBack = new Set<ShortcutSettingKey>();
+    private indicator?: ReturnType<typeof createPanel>;
 
-    private translate(){
-        return translator(this.getSettings().get_string('language'),s=>this.gettext(s));
+    private translate() {
+        const lang = (this.settings ?? this.getSettings()).get_string('language');
+        return translator(lang, s => this.gettext(s));
     }
-    enable(){
-        const unbind=bind(()=>void this.start());
-        if(!unbind){
-            const tr=this.translate();
-            Main.notifyError('Snapin',tr('Shortcut already in use (F1)'));
-            return;
-        }
-        const monitors=Main.layoutManager.connect('monitors-changed',()=>this.stop());
-        const mode=Main.sessionMode.connect('updated',()=>this.stop());
-        this.cleanup=[unbind,()=>Main.layoutManager.disconnect(monitors),()=>Main.sessionMode.disconnect(mode)];
-    }
-    disable(){
-        this.stop();
-        for(const f of this.cleanup.splice(0)) f();
-    }
-    private stop(){
-        this.generation++;
-        this.state='idle';
-        this.cancel?.cancel();
-        this.cancel=undefined;
-        const {grab,overlay}=this;
-        this.grab=undefined;
-        this.overlay=undefined;
-        try{if(grab) release(grab);}finally{overlay?.destroy();}
-    }
-    private async start(){
-        if(this.state!=='idle')return;
-        const tr=this.translate();
-        this.state='capturing';
-        const id=++this.generation;
-        const fail=()=>{
-            if(id!==this.generation)return;
-            this.stop();
-            Main.notifyError('Snapin',tr('Capture failed. Try again or use Print.'));
+
+    enable() {
+        const settings = (this.settings = this.getSettings());
+        const restored = lockStash;
+        lockStash = [];
+        const pins = this.pins = new PinManager(
+            () => this.translate(), settings, () => this.indicator?.refresh(), restored,
+        );
+        this.indicator = createPanel(
+            this.dir, () => this.translate(), pins,
+            key => this.bindings.get(key)?.accel ?? '',
+            () => void this.start(), () => this.openPreferences(),
+        );
+
+        const handlers: Record<ShortcutSettingKey, () => void> = {
+            'shortcut-capture': () => void this.start(),
+            'shortcut-pin': () => void this.pins?.pinFromClipboard(),
+            'shortcut-toggle-pins': () => this.pins?.toggleAll(),
+            'shortcut-restore-clickthrough': () => void this.pins?.restoreAllClickThrough(),
         };
-        try{
-            const snapshot=await freeze();
-            if(id!==this.generation)return;
-            if(Number(Main.actionMode)!==Shell.ActionMode.NORMAL){this.stop();return;}
-            const frame=geometry(snapshot);
-            const root=this.overlay=new St.Widget({reactive:true,can_focus:true,content:snapshot.content,
-                width:frame.bounds.width,height:frame.bounds.height,accessible_name:tr('Capture')});
-            const submit=async(r:Rect)=>{
-                if(this.state!=='selecting'||id!==this.generation)return;
-                try{
-                    const region=crop(r,frame);
-                    if(!region)return;
-                    this.state='exporting';
-                    this.cancel=new Gio.Cancellable();
-                    const bytes=await encode(snapshot,region.pixels,region.visible,this.cancel);
-                    if(id!==this.generation)return;
-                    copy(bytes);
-                    this.stop();
-                }catch{fail();}
+
+        const cleanups: (() => void)[] = [];
+        for (const key of Object.keys(handlers) as ShortcutSettingKey[]) {
+            const accel = settings.get_string(key);
+            this.applyShortcut(key, accel, handlers[key], false);
+            const sig = settings.connect(`changed::${key}`, () => {
+                if (this.rollingBack.has(key)) return;
+                this.applyShortcut(key, settings.get_string(key), handlers[key], true);
+            });
+            cleanups.push(() => settings.disconnect(sig));
+        }
+
+        const monitors = Main.layoutManager.connect('monitors-changed', () => this.stop());
+        const mode = Main.sessionMode.connect('updated', () => this.stop());
+        cleanups.push(
+            () => Main.layoutManager.disconnect(monitors),
+            () => Main.sessionMode.disconnect(mode),
+        );
+        this.cleanup = cleanups;
+    }
+
+    disable() {
+        this.stop();
+        const preserveForLock = isSessionLocked();
+        lockStash = this.pins ? this.pins.dispose(preserveForLock) : [];
+        this.pins = undefined;
+        this.indicator?.destroy();
+        this.indicator = undefined;
+        for (const entry of this.bindings.values()) entry.unbind();
+        this.bindings.clear();
+        this.rollingBack.clear();
+        for (const f of this.cleanup.splice(0)) f();
+        this.settings = undefined;
+    }
+
+    private applyShortcut(
+        key: ShortcutSettingKey,
+        accel: string,
+        handler: () => void,
+        rollbackOnFailure: boolean,
+    ): boolean {
+        const prev = this.bindings.get(key);
+        if (prev && prev.accel === accel) return true;
+
+        const tr = this.translate();
+        const unbind = isValidAccelerator(accel) ? bind(accel, handler) : null;
+        if (!unbind) {
+            const label = formatAcceleratorLabel(accel || key);
+            Main.notifyError('Snapin', tr('Shortcut already in use (%1)').replace('%1', label));
+            if (rollbackOnFailure && prev && this.settings) {
+                this.rollingBack.add(key);
+                try {
+                    this.settings.set_string(key, prev.accel);
+                } finally {
+                    this.rollingBack.delete(key);
+                }
+            }
+            return false;
+        }
+        prev?.unbind();
+        this.bindings.set(key, {accel, unbind});
+        return true;
+    }
+
+    private stop() {
+        this.generation++;
+        this.state = 'idle';
+        this.cancel?.cancel();
+        this.cancel = undefined;
+        this.session = undefined;
+        const {grab, overlay} = this;
+        this.grab = undefined;
+        this.overlay = undefined;
+        try {
+            if (grab) release(grab);
+        } finally {
+            overlay?.destroy();
+            this.pins?.restoreAfterCapture();
+        }
+    }
+
+    private async encodeSelection(
+        snapshot: Awaited<ReturnType<typeof freeze>>,
+        frame: Frame,
+        rect: Rect,
+        annotations: SelectionResult['annotations'],
+        cancel: Gio.Cancellable,
+    ): Promise<GLib.Bytes | null> {
+        const region = crop(rect, frame);
+        if (!region) return null;
+        const baseBytes = await encode(snapshot, region.pixels, region.visible, cancel);
+        if (cancel.is_cancelled()) return null;
+        if (annotations.length === 0) return baseBytes;
+        return await runRenderWorker(
+            this.path,
+            {
+                annotations,
+                visible: region.visible.map(r => ({
+                    ...r, x: r.x - region.pixels.x, y: r.y - region.pixels.y,
+                })),
+                selectionWidth: rect.width,
+                selectionHeight: rect.height,
+                scaleX: region.pixels.width / rect.width,
+                scaleY: region.pixels.height / rect.height,
+            },
+            baseBytes,
+            cancel,
+        );
+    }
+
+    private async start() {
+        if (this.state !== 'idle') return;
+        const settings = this.settings ?? this.getSettings();
+        const tr = this.translate();
+        this.state = 'capturing';
+        const id = ++this.generation;
+        const fail = () => {
+            if (id !== this.generation) return;
+            this.stop();
+            Main.notifyError('Snapin', tr('Capture failed. Try again or use Print.'));
+        };
+        try {
+            const hadVisiblePins = this.pins?.hideForCapture() ?? false;
+            if (hadVisiblePins) {
+                this.cancel = new Gio.Cancellable();
+                await nextFrame(this.cancel);
+                if (id !== this.generation) return;
+                this.cancel = undefined;
+            }
+            const snapshot = await freeze();
+            if (id !== this.generation) return;
+            if (Number(Main.actionMode) !== Shell.ActionMode.NORMAL) {
+                this.stop();
+                return;
+            }
+            const frame = geometry(snapshot);
+            const root = (this.overlay = new St.Widget({
+                reactive: true,
+                can_focus: true,
+                content: snapshot.content,
+                width: frame.bounds.width,
+                height: frame.bounds.height,
+                accessible_name: tr('Capture'),
+            }));
+
+            const editText = async (initialText: string): Promise<string | null> => {
+                if (this.state !== 'selecting' || id !== this.generation || !this.grab) return null;
+                this.state = 'dialog';
+                const activeGrab = this.grab;
+                this.grab = undefined;
+                suspendOverlay(root, activeGrab);
+                this.cancel = new Gio.Cancellable();
+                try {
+                    const result = await runTextDialog(
+                        this.path,
+                        {
+                            title: tr('Add Text'),
+                            hint: tr('Ctrl+Enter to confirm · Enter for new line'),
+                            confirmLabel: tr('Confirm'),
+                            cancelLabel: tr('Cancel'),
+                            initialText,
+                        },
+                        this.cancel,
+                    );
+                    if (id !== this.generation) return null;
+                    this.grab = resumeOverlay(root);
+                    this.state = 'selecting';
+                    return result;
+                } catch {
+                    if (id === this.generation) {
+                        this.grab = resumeOverlay(root);
+                        this.state = 'selecting';
+                        Main.notifyError('Snapin', tr('Text input failed.'));
+                    }
+                    return null;
+                } finally {
+                    if (id === this.generation) this.cancel = undefined;
+                }
             };
-            this.grab=present(root);
-            select(root,frame,tr,submit,()=>this.stop(),fail);
-            this.state='selecting';
-        }catch{fail();}
+
+            const submit = async ({rect, annotations, action}: SelectionResult) => {
+                if (this.state !== 'selecting' || id !== this.generation) return;
+                try {
+                    const region = crop(rect, frame);
+                    if (!region) return;
+                    this.state = 'exporting';
+                    this.cancel = new Gio.Cancellable();
+                    const bytes = await this.encodeSelection(snapshot, frame, rect, annotations, this.cancel);
+                    if (id !== this.generation || !bytes) return;
+
+                    if (action === 'copy') {
+                        copy(bytes);
+                        this.stop();
+                        return;
+                    }
+                    if (action === 'pin') {
+                        this.stop();
+                        this.pins?.pinFromBytes(bytes, 'image/png');
+                        return;
+                    }
+                    if (action === 'save') {
+                        if (!this.grab) return;
+                        this.state = 'dialog';
+                        const activeGrab = this.grab;
+                        this.grab = undefined;
+                        suspendOverlay(root, activeGrab);
+                        const configuredDir = settings.get_string('save-directory').trim();
+                        const initialFolder =
+                            configuredDir ||
+                            GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ||
+                            undefined;
+                        const savedPath = await runSaveDialog(
+                            this.path,
+                            {
+                                title: tr('Save As'),
+                                defaultName: defaultScreenshotName(),
+                                filterName: tr('PNG Image'),
+                                initialFolder,
+                            },
+                            bytes,
+                            this.cancel,
+                        );
+                        if (id !== this.generation) return;
+                        if (savedPath !== null) {
+                            this.stop();
+                        } else {
+                            this.grab = resumeOverlay(root);
+                            this.state = 'selecting';
+                        }
+                    }
+                } catch {
+                    if (id !== this.generation) return;
+                    if (action === 'save' && this.state === 'dialog') {
+                        this.grab = resumeOverlay(root);
+                        this.state = 'selecting';
+                        Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
+                    } else {
+                        fail();
+                    }
+                } finally {
+                    if (id === this.generation) this.cancel = undefined;
+                }
+            };
+
+            this.grab = present(root);
+            this.session = select(
+                root,
+                frame,
+                tr,
+                {
+                    showMagnifier: settings.get_boolean('show-magnifier'),
+                    strokeWidth: settings.get_int('default-stroke-width'),
+                    fontSize: settings.get_int('default-font-size'),
+                    mosaicBlock: settings.get_int('default-mosaic-block'),
+                    snapshotContent: snapshot.content,
+                },
+                {
+                    submit,
+                    editText,
+                    pickColor: (px, py) => pickColorFromSnapshot(snapshot, frame, px, py),
+                    copyText,
+                    stop: () => this.stop(),
+                    fail,
+                },
+            );
+            this.state = 'selecting';
+        } catch {
+            fail();
+        }
     }
 }
