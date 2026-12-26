@@ -14,6 +14,10 @@ import {crop, clamp, selectionMonitor, type Frame, type Rect} from '../capture/g
 import {adjust, anchor, handles, hit, hoverTarget, isClickJitter, type Mode, type Point} from './model.js';
 import {
     type Annotation,
+    type AnnotationHandleId,
+    type ColorFormat,
+    type MosaicAnnotation,
+    type MosaicTile,
     type ToolKind,
     AnnotationHistory,
     DEFAULT_COLOR,
@@ -21,13 +25,17 @@ import {
     DEFAULT_MOSAIC_BLOCK,
     DEFAULT_STROKE_WIDTH,
     cloneAnnotation,
+    formatColor,
     hitAnnotation,
+    hitAnnotationHandle,
     moveAnnotation,
+    nextColorFormat,
     nextStepNumber,
     normalizeRect,
     parseHexColor,
     placeMagnifier,
     recolorAnnotation,
+    resizeAnnotationHandle,
 } from '../annotation/model.js';
 import {renderAnnotations} from '../annotation/render.js';
 import {isDoubleClick, type ClickSample} from '../pin/model.js';
@@ -60,6 +68,7 @@ export interface SelectionCallbacks {
     submit: (result: SelectionResult) => Promise<void>;
     editText: (initialText: string) => Promise<string | null>;
     pickColor: (x: number, y: number) => Promise<string | null>;
+    sampleMosaic?: (rect: Rect, ann: MosaicAnnotation) => Promise<MosaicTile[]>;
     copyText: (text: string) => void;
     rememberSelection?: (rect: Rect) => void;
     stop: () => void;
@@ -73,6 +82,8 @@ export interface SelectionSession {
     readonly canvas: St.DrawingArea;
     readonly magnifier: St.Widget;
     readonly lastPickedHex: string | null;
+    readonly colorFormat: ColorFormat;
+    cycleColorFormat(): ColorFormat;
     showError(message: string): void;
     setTool(tool: ToolKind): void;
     setColor(color: string): void;
@@ -155,12 +166,21 @@ export function select(
     let selectedId: number | null = null;
     let draft: Annotation | null = null;
     let movingAnn: {id: number; base: Annotation; fromLocal: Point; moved: boolean} | null = null;
+    let resizingAnn: {id: number; handle: AnnotationHandleId; orig: Annotation; current: Annotation; moved: boolean} | null = null;
     let lastAnnClick: {id: number; sample: ClickSample} | undefined;
     let lastPickedHex: string | null = null;
+    let colorFormat: ColorFormat = 'hex';
+    const mosaicCache = new Map<number, {key: string; tiles: MosaicTile[]}>();
+    const mosaicInFlight = new Map<number, string>();
+    let lastMosaicSampleUs = 0;
     let busy = false;
     let sampleId = 0;
     let destroyed = false;
-    root.connect('destroy', () => { destroyed = true; });
+    root.connect('destroy', () => {
+        destroyed = true;
+        mosaicCache.clear();
+        mosaicInFlight.clear();
+    });
     let ocr: ReturnType<typeof openOcrPanel> | undefined;
     let contextMenu: St.BoxLayout | undefined;
 
@@ -173,10 +193,47 @@ export function select(
     const [px, py] = global.get_pointer();
     let pointer: Point = {x: px, y: py};
 
+    function mosaicKey(rect: Rect, ann: MosaicAnnotation): string {
+        return `${Math.round(rect.x)},${Math.round(rect.y)},${Math.round(rect.width)},${Math.round(rect.height)}|${Math.round(ann.x)},${Math.round(ann.y)},${Math.round(ann.width)},${Math.round(ann.height)},${ann.blockSize}`;
+    }
+
+    function ensureMosaicPreviews(list: Annotation[], throttle = false) {
+        if (!callbacks.sampleMosaic || r.width <= 0 || r.height <= 0) return;
+        const nowUs = GLib.get_monotonic_time();
+        if (throttle && nowUs - lastMosaicSampleUs < 55_000) return;
+        let triggered = false;
+        const rectSnap = {...r};
+        for (const ann of list) {
+            if (ann.type !== 'mosaic' || ann.width < 2 || ann.height < 2) continue;
+            const key = mosaicKey(rectSnap, ann);
+            if (mosaicCache.get(ann.id)?.key === key || mosaicInFlight.get(ann.id) === key) continue;
+            mosaicInFlight.set(ann.id, key);
+            triggered = true;
+            const annCopy: MosaicAnnotation = {...ann};
+            void callbacks
+                .sampleMosaic(rectSnap, annCopy)
+                .then(tiles => {
+                    if (destroyed) return;
+                    if (mosaicInFlight.get(annCopy.id) === key) mosaicInFlight.delete(annCopy.id);
+                    if (tiles.length > 0) {
+                        mosaicCache.set(annCopy.id, {key, tiles});
+                        if (canvas.visible) canvas.queue_repaint();
+                    }
+                })
+                .catch(() => {
+                    if (mosaicInFlight.get(annCopy.id) === key) mosaicInFlight.delete(annCopy.id);
+                });
+        }
+        if (triggered) lastMosaicSampleUs = nowUs;
+    }
+
     function visibleAnnotations(): Annotation[] {
         const base = editor?.existing
             ? history.items.filter(a => a.id !== editor?.existing?.id)
             : history.items;
+        if (resizingAnn) {
+            return base.map(a => (a.id === resizingAnn!.id ? resizingAnn!.current : a));
+        }
         if (movingAnn) {
             return base.map(a => (a.id === movingAnn!.id ? movingAnn!.base : a));
         }
@@ -186,7 +243,15 @@ export function select(
     canvas.connect('repaint', area => {
         const cr = area.get_context();
         try {
-            renderAnnotations(cr, visibleAnnotations(), {scaleX: 1, scaleY: 1, selectedId});
+            const list = visibleAnnotations();
+            const mosaicTilesById = new Map<number, MosaicTile[]>();
+            for (const ann of list) {
+                if (ann.type === 'mosaic') {
+                    const cached = mosaicCache.get(ann.id);
+                    if (cached && cached.key === mosaicKey(r, ann)) mosaicTilesById.set(ann.id, cached.tiles);
+                }
+            }
+            renderAnnotations(cr, list, {scaleX: 1, scaleY: 1, selectedId, mosaicTilesById});
         } finally {
             cr.$dispose();
         }
@@ -241,7 +306,14 @@ export function select(
             Math.round(MAG_VIEW / 2 - pointer.x * MAG_ZOOM),
             Math.round(MAG_VIEW / 2 - pointer.y * MAG_ZOOM),
         );
-        magInfo.text = lastPickedHex ? `${pointer.x}, ${pointer.y}  ${lastPickedHex}` : `${pointer.x}, ${pointer.y}`;
+        const formatted = lastPickedHex ? formatColor(lastPickedHex, colorFormat) : null;
+        if (tool === 'picker') {
+            magInfo.text = formatted
+                ? `${colorFormat.toUpperCase()}  ${formatted}  ·  Tab`
+                : `${colorFormat.toUpperCase()}  ${pointer.x}, ${pointer.y}  ·  Tab`;
+        } else {
+            magInfo.text = formatted ? `${pointer.x}, ${pointer.y}  ${formatted}` : `${pointer.x}, ${pointer.y}`;
+        }
         const [, mw] = magnifier.get_preferred_width(-1);
         const [, mh] = magnifier.get_preferred_height(-1);
         const pos = placeMagnifier(pointer, {width: Math.ceil(mw), height: Math.ceil(mh)}, monitors);
@@ -389,11 +461,19 @@ export function select(
         if (hex) {
             lastPickedHex = hex;
             color = hex;
-            copyText(hex);
+            const formatted = formatColor(hex, colorFormat);
+            copyText(formatted);
             updateMagnifier();
             repaint();
+            return formatted;
         }
-        return hex;
+        return null;
+    }
+
+    function cycleColorFormat(): ColorFormat {
+        colorFormat = nextColorFormat(colorFormat);
+        updateMagnifier();
+        return colorFormat;
     }
 
     function setSize(kind: ToolKind, value: number) {
@@ -410,12 +490,13 @@ export function select(
         repaint();
     }
 
-    function repaint() {
-        if (!draft && !movingAnn) controls.refresh({
+    function repaint(throttleMosaic = false) {
+        if (!draft && !movingAnn && !resizingAnn) controls.refresh({
             rect: r, tool, color, strokeWidth, highlightWidth, fontSize, editing: Boolean(editor),
             selected: history.items.find(a => a.id === selectedId),
             canUndo: history.canUndo, canRedo: history.canRedo,
         });
+        ensureMosaicPreviews(visibleAnnotations(), throttleMosaic);
         updateMagnifier();
         if (canvas.visible) canvas.queue_repaint();
     }
@@ -807,6 +888,23 @@ export function select(
 
         const mode = lockedImage ? 'move' : hit(r, pointer);
         if (tool === 'select' && mode === 'move' && insideSelection(pointer)) {
+            if (selectedId != null) {
+                const selectedAnn = history.items.find(a => a.id === selectedId);
+                if (selectedAnn) {
+                    const handle = hitAnnotationHandle(selectedAnn, local);
+                    if (handle) {
+                        resizingAnn = {
+                            id: selectedAnn.id,
+                            handle,
+                            orig: cloneAnnotation(selectedAnn),
+                            current: cloneAnnotation(selectedAnn),
+                            moved: false,
+                        };
+                        repaint();
+                        return;
+                    }
+                }
+            }
             const hitAnn = hitAnnotation(history.items, local);
             if (hitAnn) {
                 const sample: ClickSample = {timeUs: GLib.get_monotonic_time(), x: pointer.x, y: pointer.y};
@@ -867,7 +965,16 @@ export function select(
                 if (!last || Math.hypot(local.x - last.x, local.y - last.y) >= 2)
                     draft.points.push(local);
             }
-            repaint();
+            repaint(draft.type === 'mosaic');
+            return;
+        }
+
+        if (resizingAnn) {
+            const h = resizingAnn.handle;
+            setCursor(root, h === 'start' || h === 'end' ? 'crosshair' : h);
+            resizingAnn.current = resizeAnnotationHandle(resizingAnn.orig, h, local, {width: r.width, height: r.height});
+            resizingAnn.moved = true;
+            repaint(resizingAnn.current.type === 'mosaic');
             return;
         }
 
@@ -879,9 +986,19 @@ export function select(
                 const dy = local.y - movingAnn.fromLocal.y;
                 if (Math.hypot(dx, dy) > 1) movingAnn.moved = true;
                 movingAnn.base = moveAnnotation(orig, dx, dy, {width: r.width, height: r.height});
-                repaint();
+                repaint(movingAnn.base.type === 'mosaic');
             }
             return;
+        }
+
+        if (tool === 'select' && selectedId != null && insideSelection(pointer)) {
+            const selectedAnn = history.items.find(a => a.id === selectedId);
+            const handle = selectedAnn ? hitAnnotationHandle(selectedAnn, local) : null;
+            if (handle) {
+                setCursor(root, handle === 'start' || handle === 'end' ? 'crosshair' : handle);
+                updateMagnifier();
+                return;
+            }
         }
 
         if (tool !== 'select' && (insideSelection(pointer) || tool === 'picker')) {
@@ -926,6 +1043,18 @@ export function select(
             repaint();
             return;
         }
+        if (resizingAnn) {
+            motion(e);
+            const finishedResize = resizingAnn;
+            resizingAnn = null;
+            if (finishedResize.moved) {
+                history.commit(
+                    history.items.map(a => (a.id === finishedResize.id ? finishedResize.current : a)),
+                );
+            }
+            repaint();
+            return;
+        }
         if (movingAnn) {
             motion(e);
             const finishedMove = movingAnn;
@@ -949,7 +1078,12 @@ export function select(
 
     listen('key-press-event', e => {
         const k = e.get_key_symbol();
-        if (!contextMenu && !drag && !draft && !movingAnn &&
+        if (tool === 'picker' && !contextMenu && !drag && !draft && !movingAnn && !resizingAnn &&
+            (k === Clutter.KEY_Tab || k === Clutter.KEY_ISO_Left_Tab)) {
+            cycleColorFormat();
+            return;
+        }
+        if (!contextMenu && !drag && !draft && !movingAnn && !resizingAnn &&
             controls.navigate(k, Boolean(e.get_state() & Clutter.ModifierType.SHIFT_MASK))) return;
         if (k === Clutter.KEY_Escape) {
             if (controls.dismiss()) return;
@@ -960,7 +1094,7 @@ export function select(
             stop();
             return;
         }
-        if (drag || draft || movingAnn) return;
+        if (drag || draft || movingAnn || resizingAnn) return;
 
         const state = e.get_state();
         const ctrl = (state & Clutter.ModifierType.CONTROL_MASK) !== 0;
@@ -1039,6 +1173,10 @@ export function select(
         get lastPickedHex() {
             return lastPickedHex;
         },
+        get colorFormat() {
+            return colorFormat;
+        },
+        cycleColorFormat,
         history,
         toolbar,
         canvas,

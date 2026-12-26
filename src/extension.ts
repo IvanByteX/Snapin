@@ -16,6 +16,7 @@ import {
     copy,
     copyText,
     decodeImage,
+    decodeRgbaForMosaic,
     decodeThumbnail,
     encode,
     freeze,
@@ -31,6 +32,8 @@ import {
     runRenderWorker,
     runSaveDialog,
     runTextDialog,
+    sampleRgbaMosaic,
+    sampleSnapshotMosaic,
     suspendOverlay,
     transformPinImage,
     windowFrames,
@@ -720,6 +723,10 @@ export default class Snapin extends Extension {
                 }
             };
 
+            let pinRgbaCache: ReturnType<typeof decodeRgbaForMosaic> | undefined;
+            root.connect('destroy', () => {
+                pinRgbaCache = null;
+            });
             this.grab = present(root);
             this.session = select(
                 root,
@@ -773,6 +780,15 @@ export default class Snapin extends Extension {
                     ai: (mode, text, job) => runAiCleanup(this.path, readAiConfig(this.settings), mode, text, job),
                     editText,
                     pickColor: async (px, py) => snapshot ? pickColorFromSnapshot(snapshot, frame, px, py) : null,
+                    sampleMosaic: async (rect, ann) => {
+                        if (id !== this.generation) return [];
+                        if (snapshot) return await sampleSnapshotMosaic(snapshot, frame, rect, ann);
+                        if (pin) {
+                            if (pinRgbaCache === undefined) pinRgbaCache = decodeRgbaForMosaic(pin.bytes, pin.mime);
+                            return pinRgbaCache ? sampleRgbaMosaic(pinRgbaCache, rect, ann) : [];
+                        }
+                        return [];
+                    },
                     copyText,
                     rememberSelection: remember,
                     stop: () => this.stop(),

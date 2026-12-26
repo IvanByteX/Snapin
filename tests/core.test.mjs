@@ -36,17 +36,22 @@ import {
 } from '../build/pin/model.js';
 import {
     AnnotationHistory,
+    annotationHandles,
     arrowHead,
     computeMosaicTiles,
+    formatColor,
     formatHexColor,
     frameWorkerPayload,
     hitAnnotation,
+    hitAnnotationHandle,
     moveAnnotation,
+    nextColorFormat,
     nextStepNumber,
     parseWorkerPayload,
     placeMagnifier,
     placeToolbar,
     recolorAnnotation,
+    resizeAnnotationHandle,
 } from '../build/annotation/model.js';
 import {
     DEFAULT_SHORTCUTS,
@@ -585,4 +590,32 @@ test('pin workbench: rotate geometry preserves center, magnetic snap aligns edge
     assert.deepEqual(arranged[0], {x: 16, y: 44});
     assert.deepEqual(arranged[1], {x: 288, y: 44});
     assert.deepEqual(arranged[2], {x: 16, y: 236});
+});
+
+test('annotation handles resize boxes and arrow endpoints and color picker formats HEX/RGB/HSL', () => {
+    const rectAnn = {id: 1, type: 'rect', x: 50, y: 40, width: 100, height: 80, color: '#ff3b30', strokeWidth: 3};
+    assert.equal(annotationHandles(rectAnn).length, 4);
+    assert.equal(hitAnnotationHandle(rectAnn, {x: 151, y: 118}), 'se');
+    assert.equal(hitAnnotationHandle(rectAnn, {x: 100, y: 80}), null);
+
+    const grown = resizeAnnotationHandle(rectAnn, 'se', {x: 210, y: 170}, {width: 400, height: 300});
+    assert.deepEqual({x: grown.x, y: grown.y, width: grown.width, height: grown.height}, {x: 50, y: 40, width: 160, height: 130});
+    // Dragging NW past SE flips cleanly with non-negative dimensions.
+    const flipped = resizeAnnotationHandle(rectAnn, 'nw', {x: 200, y: 160}, {width: 400, height: 300});
+    assert.deepEqual({x: flipped.x, y: flipped.y, width: flipped.width, height: flipped.height}, {x: 150, y: 120, width: 50, height: 40});
+
+    const arrowAnn = {id: 2, type: 'arrow', x1: 20, y1: 30, x2: 140, y2: 90, color: '#34c759', strokeWidth: 3};
+    assert.equal(hitAnnotationHandle(arrowAnn, {x: 22, y: 28}), 'start');
+    assert.equal(hitAnnotationHandle(arrowAnn, {x: 138, y: 92}), 'end');
+    const movedTip = resizeAnnotationHandle(arrowAnn, 'end', {x: 220, y: 45}, {width: 400, height: 300});
+    assert.deepEqual({x1: movedTip.x1, y1: movedTip.y1, x2: movedTip.x2, y2: movedTip.y2}, {x1: 20, y1: 30, x2: 220, y2: 45});
+
+    assert.equal(nextColorFormat('hex'), 'rgb');
+    assert.equal(nextColorFormat('rgb'), 'hsl');
+    assert.equal(nextColorFormat('hsl'), 'hex');
+    assert.equal(formatColor('#FA982E', 'hex'), '#FA982E');
+    assert.equal(formatColor('#FA982E', 'rgb'), 'rgb(250, 152, 46)');
+    assert.equal(formatColor('#FA982E', 'hsl'), 'hsl(31, 95%, 58%)');
+    assert.equal(formatColor('#000000', 'hsl'), 'hsl(0, 0%, 0%)');
+    assert.equal(formatColor('#FFFFFF', 'hsl'), 'hsl(0, 0%, 100%)');
 });
