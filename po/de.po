@@ -526,3 +526,27 @@ msgstr "Vergrößern"
 
 msgid "Zoom out"
 msgstr "Verkleinern"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
+msgstr "1–8 Kopieren · Enter Kopieren · F3 Anheften · E Bearbeiten · O OCR · S Speichern · Entf Löschen · Esc Schließen"
+
+msgid "Add Frame"
+msgstr "Bild hinzufügen"
+
+msgid "Annotate Image"
+msgstr "Bild beschriften"
+
+msgid "Annotate Image   ·   Enter to copy   ·   F3 to pin   ·   Esc to cancel"
+msgstr "Bild beschriften   ·   Enter zum Kopieren   ·   F3 zum Anheften   ·   Esc zum Abbrechen"
+
+msgid "Clear All"
+msgstr "Alle löschen"
+
+msgid "Open Panel"
+msgstr "Fenster öffnen"
+
+msgid "Undid last frame · %1 frames · %2 px"
+msgstr "Letztes Bild verworfen · %1 Bilder · %2 px"
+
+msgid "Undo Frame"
+msgstr "Letztes Bild rückgängig"

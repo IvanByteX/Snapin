@@ -526,3 +526,27 @@ msgstr "Acercar"
 
 msgid "Zoom out"
 msgstr "Alejar"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
+msgstr "1–8 Copiar · Intro Copiar · F3 Fijar · E Anotar · O OCR · S Guardar · Supr Eliminar · Esc Cerrar"
+
+msgid "Add Frame"
+msgstr "Añadir fotograma"
+
+msgid "Annotate Image"
+msgstr "Anotar imagen"
+
+msgid "Annotate Image   ·   Enter to copy   ·   F3 to pin   ·   Esc to cancel"
+msgstr "Anotar imagen   ·   Intro para copiar   ·   F3 para fijar   ·   Esc para cancelar"
+
+msgid "Clear All"
+msgstr "Borrar todo"
+
+msgid "Open Panel"
+msgstr "Abrir panel"
+
+msgid "Undid last frame · %1 frames · %2 px"
+msgstr "Último fotograma deshecho · %1 fotogramas · %2 px"
+
+msgid "Undo Frame"
+msgstr "Deshacer fotograma"

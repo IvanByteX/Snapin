@@ -526,3 +526,27 @@ msgstr "放大"
 
 msgid "Zoom out"
 msgstr "縮小"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
+msgstr "1–8 複製 · Enter 複製 · F3 貼圖 · E 標註 · O 辨識 · S 儲存 · Del 刪除 · Esc 關閉"
+
+msgid "Add Frame"
+msgstr "手動補幀"
+
+msgid "Annotate Image"
+msgstr "標註圖片"
+
+msgid "Annotate Image   ·   Enter to copy   ·   F3 to pin   ·   Esc to cancel"
+msgstr "標註圖片   ·   Enter 複製   ·   F3 貼圖   ·   Esc 取消"
+
+msgid "Clear All"
+msgstr "全部清空"
+
+msgid "Open Panel"
+msgstr "開啟浮動面板"
+
+msgid "Undid last frame · %1 frames · %2 px"
+msgstr "已還原上一幀 · %1 幀 · %2 px"
+
+msgid "Undo Frame"
+msgstr "還原上一幀"

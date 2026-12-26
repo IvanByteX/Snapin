@@ -526,3 +526,27 @@ msgstr "확대"
 
 msgid "Zoom out"
 msgstr "축소"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
+msgstr "1–8 복사 · Enter 복사 · F3 고정 · E 편집 · O OCR · S 저장 · Del 삭제 · Esc 닫기"
+
+msgid "Add Frame"
+msgstr "프레임 추가"
+
+msgid "Annotate Image"
+msgstr "이미지 주석"
+
+msgid "Annotate Image   ·   Enter to copy   ·   F3 to pin   ·   Esc to cancel"
+msgstr "이미지 주석   ·   Enter 복사   ·   F3 고정   ·   Esc 취소"
+
+msgid "Clear All"
+msgstr "모두 지우기"
+
+msgid "Open Panel"
+msgstr "패널 열기"
+
+msgid "Undid last frame · %1 frames · %2 px"
+msgstr "이전 프레임을 되돌렸습니다 · %1 프레임 · %2 px"
+
+msgid "Undo Frame"
+msgstr "이전 프레임 되돌리기"

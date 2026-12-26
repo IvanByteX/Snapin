@@ -11,7 +11,7 @@ import {
 } from '../build/platform/compat.js';
 import {crop,mapAxis,validFrame} from '../build/capture/geometry.js';
 import {adjust,anchor,handles,hit,hoverTarget,isClickJitter,resolveLastSelection,windowAt} from '../build/selection/model.js';
-import {ClipHistory,thumbSize} from '../build/clipboard/model.js';
+import {ClipHistory,formatClipSize,gridColumns,moveGridSelection,thumbSize} from '../build/clipboard/model.js';
 import {INTERFACE_LANGUAGES,translator} from '../build/i18n/index.js';
 import {
     PIN_LIMITS,
@@ -450,6 +450,16 @@ test('screenshot clipboard enforces count and byte budgets and removes/clears cl
     assert.equal(h.totalBytes, 0);
     assert.deepEqual(thumbSize(1920, 1080, 56, 36), {width: 56, height: 32});
     assert.equal(DEFAULT_SHORTCUTS['shortcut-clipboard'], '<Alt>F3');
+    assert.equal(gridColumns(1), 1);
+    assert.equal(gridColumns(3), 3);
+    assert.equal(gridColumns(8), 4);
+    assert.equal(moveGridSelection(0, 6, 4, 'right'), 1);
+    assert.equal(moveGridSelection(0, 6, 4, 'left'), 5);
+    assert.equal(moveGridSelection(1, 6, 4, 'down'), 5);
+    assert.equal(moveGridSelection(5, 6, 4, 'up'), 1);
+    assert.equal(formatClipSize(500), '<1 KB');
+    assert.equal(formatClipSize(128 * 1024), '128 KB');
+    assert.equal(formatClipSize(1.5 * 1024 * 1024), '1.5 MB');
 });
 
 test('GNOME Shell 46–50 compatibility shims dispatch cleanly across versions', () => {

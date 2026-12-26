@@ -431,7 +431,7 @@ export function decodeImage(
     }
 }
 
-export function decodeThumbnail(bytes: GLib.Bytes, maxW = 56, maxH = 36): St.ImageContent | null {
+export function decodeThumbnail(bytes: GLib.Bytes, maxW = 196, maxH = 112): St.ImageContent | null {
     const data = bytes.get_data();
     if (!data || data.length === 0) return null;
     let loader: GdkPixbuf.PixbufLoader;

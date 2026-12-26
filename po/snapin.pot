@@ -2,6 +2,9 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
+msgstr ""
+
 msgid "AI Markdown"
 msgstr ""
 
@@ -35,7 +38,16 @@ msgstr ""
 msgid "About"
 msgstr ""
 
+msgid "Add Frame"
+msgstr ""
+
 msgid "Add Text"
+msgstr ""
+
+msgid "Annotate Image"
+msgstr ""
+
+msgid "Annotate Image   ·   Enter to copy   ·   F3 to pin   ·   Esc to cancel"
 msgstr ""
 
 msgid "Apply"
@@ -75,6 +87,9 @@ msgid "Checking language packs…"
 msgstr ""
 
 msgid "Clean Paragraphs"
+msgstr ""
+
+msgid "Clear All"
 msgstr ""
 
 msgid "Clear Screenshot Clipboard"
@@ -317,6 +332,9 @@ msgstr ""
 msgid "Offline Text Recognition"
 msgstr ""
 
+msgid "Open Panel"
+msgstr ""
+
 msgid "Open the session screenshot clipboard"
 msgstr ""
 
@@ -506,10 +524,16 @@ msgstr ""
 msgid "Traditional Chinese + English"
 msgstr ""
 
+msgid "Undid last frame · %1 frames · %2 px"
+msgstr ""
+
 msgid "Undo"
 msgstr ""
 
 msgid "Undo Format"
+msgstr ""
+
+msgid "Undo Frame"
 msgstr ""
 
 msgid "Use %1"

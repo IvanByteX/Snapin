@@ -287,6 +287,33 @@ export function findScrollOverlap(
     };
 }
 
+export function nextSampleIntervalMs(status: StitchStepResult['status'], unchangedStreak: number): number {
+    switch (status) {
+        case 'init':
+        case 'appended':
+            return 220;
+        case 'unchanged':
+            return unchangedStreak >= 3 ? 520 : 350;
+        case 'no_match':
+        case 'ambiguous':
+            return 260;
+        case 'limit_reached':
+            return 0;
+    }
+}
+
+interface StitchUndoEntry {
+    prevLastFrame: RgbaFrame;
+    prevFooter: {height: number; data: Uint8Array} | null;
+    prevFirstChunk?: {height: number; data: Uint8Array};
+    prevBodyHeight: number;
+    prevLockedBands: boolean;
+    prevTopSticky: number;
+    prevBottomSticky: number;
+}
+
+const MAX_UNDO_STEPS = 8;
+
 export class ScrollStitcher {
     private width = 0;
     private frameHeight = 0;
@@ -298,6 +325,7 @@ export class ScrollStitcher {
     private bottomSticky = 0;
     private lockedBands = false;
     private frames = 0;
+    private undoStack: StitchUndoEntry[] = [];
 
     constructor(
         private readonly limits: {maxFrames: number; maxHeight: number; maxPixels: number} = SCROLL_LIMITS,
@@ -313,6 +341,10 @@ export class ScrollStitcher {
 
     get dimensions(): {width: number; height: number} {
         return {width: this.width, height: this.totalHeight};
+    }
+
+    get canUndo(): boolean {
+        return this.undoStack.length > 0 && this.frames > 1;
     }
 
     addFrame(raw: RgbaFrame): StitchStepResult {
@@ -358,6 +390,18 @@ export class ScrollStitcher {
             return {status: 'limit_reached', frameCount: this.frames, totalHeight: this.totalHeight};
         }
 
+        const undoEntry: StitchUndoEntry = {
+            prevLastFrame: this.lastFrame,
+            prevFooter: this.footer,
+            prevFirstChunk: !this.lockedBands && effectiveBottom > 0 ? this.chunks[0] : undefined,
+            prevBodyHeight: this.bodyHeight,
+            prevLockedBands: this.lockedBands,
+            prevTopSticky: this.topSticky,
+            prevBottomSticky: this.bottomSticky,
+        };
+        this.undoStack.push(undoEntry);
+        if (this.undoStack.length > MAX_UNDO_STEPS) this.undoStack.shift();
+
         if (!this.lockedBands) {
             this.topSticky = match.topSticky;
             this.bottomSticky = effectiveBottom;
@@ -390,6 +434,23 @@ export class ScrollStitcher {
         return {status: 'appended', delta: match.delta, frameCount: this.frames, totalHeight: this.totalHeight};
     }
 
+    undoLast(): {undone: boolean; frameCount: number; totalHeight: number} {
+        const entry = this.undoStack.pop();
+        if (!entry || this.frames <= 1 || this.chunks.length <= 1) {
+            return {undone: false, frameCount: this.frames, totalHeight: this.totalHeight};
+        }
+        this.chunks.pop();
+        if (entry.prevFirstChunk) this.chunks[0] = entry.prevFirstChunk;
+        this.lastFrame = entry.prevLastFrame;
+        this.footer = entry.prevFooter;
+        this.bodyHeight = entry.prevBodyHeight;
+        this.lockedBands = entry.prevLockedBands;
+        this.topSticky = entry.prevTopSticky;
+        this.bottomSticky = entry.prevBottomSticky;
+        this.frames--;
+        return {undone: true, frameCount: this.frames, totalHeight: this.totalHeight};
+    }
+
     finalize(): RgbaFrame | null {
         if (!this.frames || !this.width || !this.totalHeight) return null;
         const tight = this.width * 4;
@@ -414,5 +475,6 @@ export class ScrollStitcher {
         this.bottomSticky = 0;
         this.lockedBands = false;
         this.frames = 0;
+        this.undoStack = [];
     }
 }

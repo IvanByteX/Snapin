@@ -1,3 +1,4 @@
+src/clipboard/panel.ts
 src/extension.ts
 src/ocr/model.ts
 src/pin/manager.ts

@@ -538,3 +538,27 @@ msgstr "葡萄牙语"
 
 msgid "Portuguese + English"
 msgstr "葡萄牙语 + English"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
+msgstr "1–8 复制 · Enter 复制 · F3 贴图 · E 标注 · O 识字 · S 保存 · Del 删除 · Esc 关闭"
+
+msgid "Add Frame"
+msgstr "手动补帧"
+
+msgid "Annotate Image"
+msgstr "标注图片"
+
+msgid "Annotate Image   ·   Enter to copy   ·   F3 to pin   ·   Esc to cancel"
+msgstr "标注图片   ·   Enter 复制   ·   F3 贴图   ·   Esc 取消"
+
+msgid "Clear All"
+msgstr "全部清空"
+
+msgid "Open Panel"
+msgstr "打开浮动面板"
+
+msgid "Undid last frame · %1 frames · %2 px"
+msgstr "已回退上一帧 · %1 帧 · %2 px"
+
+msgid "Undo Frame"
+msgstr "回退上一帧"

@@ -217,11 +217,75 @@
     font-weight: 600;
     padding: 0 6px;
 }
+.snapin-scroll-warn { color: #fbbf24; }
+.snapin-light .snapin-scroll-warn { color: #b45309; }
+
+.snapin-clip-panel {
+    background-color: #232731;
+    color: #f1f4fb;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 16px;
+    padding: 16px;
+    spacing: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+}
+.snapin-clip-header { spacing: 8px; }
+.snapin-clip-grid { spacing: 10px; }
+.snapin-clip-grid-row { spacing: 10px; }
+.snapin-clip-card {
+    background-color: #191d27;
+    border: 2px solid rgba(148, 163, 184, 0.22);
+    border-radius: 12px;
+    padding: 8px;
+    spacing: 6px;
+}
+.snapin-clip-card:hover { border-color: rgba(105, 174, 255, 0.65); }
+.snapin-clip-card-selected {
+    border-color: #69aeff;
+    background-color: #1f2737;
+}
+.snapin-clip-preview-btn { padding: 0; border-radius: 8px; }
+.snapin-clip-card-thumb {
+    border-radius: 8px;
+    background-color: #10141c;
+}
+.snapin-clip-index {
+    background-color: rgba(17, 23, 33, 0.88);
+    color: #ffffff;
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 2px 6px;
+    margin: 5px;
+}
+.snapin-clip-card-meta { font-size: 11px; color: #c4d1e3; }
+.snapin-clip-card-actions { spacing: 2px; }
+.snapin-clip-card-btn { min-width: 26px; min-height: 26px; padding: 0 4px; }
+.snapin-clip-empty { padding: 28px 40px; font-size: 14px; color: #c4d1e3; }
+.snapin-clip-footer { font-size: 12px; }
+
+.snapin-light .snapin-clip-panel {
+    background-color: #fcfdff;
+    color: #202632;
+    border-color: rgba(27,32,41,0.16);
+}
+.snapin-light .snapin-clip-card {
+    background-color: #f2f5fa;
+    border-color: rgba(27,32,41,0.14);
+}
+.snapin-light .snapin-clip-card-selected {
+    border-color: #235edb;
+    background-color: #e6f0ff;
+}
+.snapin-light .snapin-clip-card-thumb { background-color: #e2e8f0; }
+.snapin-light .snapin-clip-card-meta, .snapin-light .snapin-clip-empty { color: #505e73; }
 
 .snapin-high-contrast .snapin-toolbar,
 .snapin-high-contrast .snapin-ocr,
 .snapin-high-contrast .snapin-context-menu,
 .snapin-high-contrast .snapin-caption,
+.snapin-high-contrast .snapin-clip-panel,
 .snapin-high-contrast.snapin-pin-actions,
 .snapin-high-contrast.snapin-context-menu,
 .snapin-high-contrast.snapin-scroll-hud {
@@ -233,6 +297,7 @@
 .snapin-light.snapin-high-contrast .snapin-ocr,
 .snapin-light.snapin-high-contrast .snapin-context-menu,
 .snapin-light.snapin-high-contrast .snapin-caption,
+.snapin-light.snapin-high-contrast .snapin-clip-panel,
 .snapin-light.snapin-high-contrast.snapin-pin-actions,
 .snapin-light.snapin-high-contrast.snapin-context-menu,
 .snapin-light.snapin-high-contrast.snapin-scroll-hud {
@@ -240,6 +305,8 @@
     color: #000000;
     border: 2px solid #000000;
 }
+.snapin-high-contrast .snapin-clip-card-selected { border: 2px solid #ffdd00; }
+.snapin-light.snapin-high-contrast .snapin-clip-card-selected { border: 2px solid #0044cc; }
 .snapin-high-contrast .snapin-border { border: 2px solid #ffdd00; }
 .snapin-high-contrast .snapin-toolbar .snapin-key-focus { border: 2px solid #ffdd00; }
 .snapin-light.snapin-high-contrast .snapin-border { border: 2px solid #0044cc; }

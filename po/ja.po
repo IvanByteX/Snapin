@@ -526,3 +526,27 @@ msgstr "拡大"
 
 msgid "Zoom out"
 msgstr "縮小"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
+msgstr "1–8 コピー · Enter コピー · F3 ピン · E 編集 · O OCR · S 保存 · Del 削除 · Esc 閉じる"
+
+msgid "Add Frame"
+msgstr "フレーム追加"
+
+msgid "Annotate Image"
+msgstr "画像に注釈"
+
+msgid "Annotate Image   ·   Enter to copy   ·   F3 to pin   ·   Esc to cancel"
+msgstr "画像に注釈   ·   Enter でコピー   ·   F3 でピン留め   ·   Esc でキャンセル"
+
+msgid "Clear All"
+msgstr "すべて消去"
+
+msgid "Open Panel"
+msgstr "パネルを開く"
+
+msgid "Undid last frame · %1 frames · %2 px"
+msgstr "直前のフレームを取り消しました · %1 フレーム · %2 px"
+
+msgid "Undo Frame"
+msgstr "直前のフレームを戻す"

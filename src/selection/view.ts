@@ -49,6 +49,7 @@ export interface SelectionOptions {
     mosaicBlock: number;
     snapshotContent?: Clutter.Content;
     pinRect?: Rect;
+    editMode?: 'capture' | 'pin' | 'image';
     lastSelection?: Rect;
     windows: Rect[];
 }
@@ -163,8 +164,10 @@ export function select(
     let ocr: ReturnType<typeof openOcrPanel> | undefined;
     let contextMenu: St.BoxLayout | undefined;
 
-    const editingPin = !!options.pinRect;
-    const lastSelection = !editingPin ? options.lastSelection : undefined;
+    const editMode = options.editMode ?? (options.pinRect ? 'pin' : 'capture');
+    const editingPin = editMode === 'pin';
+    const lockedImage = editMode !== 'capture';
+    const lastSelection = !lockedImage ? options.lastSelection : undefined;
     let r: Rect = options.pinRect ?? {x: 0, y: 0, width: 0, height: 0};
     let drag: {r: Rect; mode: Mode; from: Point; window: Rect | null} | undefined;
     const [px, py] = global.get_pointer();
@@ -246,7 +249,7 @@ export function select(
     }
 
     const controls = createToolbar(root, monitors, tr, {
-        editingPin,
+        editMode,
         invoke(action) {
             if (busy || ocr) return;
             closeContextMenu();
@@ -331,6 +334,14 @@ export function select(
         });
         const items: [string, () => void][] = editingPin ? [
             [tr('Apply'), () => triggerExport('pin')],
+            [tr('Undo'), doUndo],
+            [tr('Redo'), doRedo],
+            [tr('Cancel'), stop],
+        ] : lockedImage ? [
+            [tr('Copy'), () => triggerExport('copy')],
+            [tr('Save As'), () => triggerExport('save')],
+            [tr('Pin to Screen'), () => triggerExport('pin')],
+            [tr('Extract Text'), extractText],
             [tr('Undo'), doUndo],
             [tr('Redo'), doRedo],
             [tr('Cancel'), stop],
@@ -451,7 +462,7 @@ export function select(
     }
 
     function extractText() {
-        if (editingPin || ocr || busy || editor || drag || draft || movingAnn || !r.width || !r.height || !crop(r, frame)) return;
+        if (editingPin || ocr || busy || editor || drag || draft || movingAnn || !r.width || !r.height || (!lockedImage && !crop(r, frame))) return;
         closeContextMenu();
         sampleId++;
         controls.hide();
@@ -632,12 +643,13 @@ export function select(
         place(canvas, x, y, full ? w : 0, h);
         handles.forEach((handle, i) => {
             const a = anchor(r, handle);
-            place(dots[i], Math.round(a.x) - 4, Math.round(a.y) - 4, full && !editingPin ? 9 : 0, 9);
+            place(dots[i], Math.round(a.x) - 4, Math.round(a.y) - 4, full && !lockedImage ? 9 : 0, 9);
         });
 
         const region = crop(r, frame);
         if (editor) label.text = tr('Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor');
         else if (editingPin) label.text = tr('Edit Pin   ·   Enter to apply   ·   Esc to cancel');
+        else if (lockedImage) label.text = tr('Annotate Image   ·   Enter to copy   ·   F3 to pin   ·   Esc to cancel');
         else if (preview?.kind === 'window') label.text = tr('Click to select window   ·   Drag to select area   ·   Esc to cancel');
         else if (preview?.kind === 'screen') label.text = tr('Click to select screen   ·   Drag to select area   ·   Esc to cancel');
         else if (!full) label.text = tr('Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel');
@@ -649,7 +661,7 @@ export function select(
             );
         }
 
-        const showBar = full && !drag && Boolean(region);
+        const showBar = full && !drag && (lockedImage || Boolean(region));
         toolbar.visible = showBar;
         const [, lw] = label.get_preferred_width(-1);
         const [, lh] = label.get_preferred_height(-1);
@@ -671,7 +683,7 @@ export function select(
             Math.round(clamp(top, m.y, m.y + m.height - lh)),
         );
         if (repeatBar) {
-            const showRepeat = !full && !drag && !editingPin;
+            const showRepeat = !full && !drag && !lockedImage;
             repeatBar.visible = showRepeat;
             if (showRepeat) {
                 const [, rw] = repeatBar.get_preferred_width(-1);
@@ -793,7 +805,7 @@ export function select(
             return;
         }
 
-        const mode = editingPin ? 'move' : hit(r, pointer);
+        const mode = lockedImage ? 'move' : hit(r, pointer);
         if (tool === 'select' && mode === 'move' && insideSelection(pointer)) {
             const hitAnn = hitAnnotation(history.items, local);
             if (hitAnn) {
@@ -816,7 +828,7 @@ export function select(
             selectedId = null;
         }
 
-        if (editingPin || (mode === 'new' && history.items.length > 0)) {
+        if (lockedImage || (mode === 'new' && history.items.length > 0)) {
             selectedId = null;
             repaint();
             return;
@@ -875,7 +887,7 @@ export function select(
         if (tool !== 'select' && (insideSelection(pointer) || tool === 'picker')) {
             setCursor(root, tool === 'text' ? 'text' : 'crosshair');
         } else {
-            setCursor(root, editingPin ? 'default' : cursors[drag?.mode ?? hit(r, pointer)]);
+            setCursor(root, lockedImage ? 'default' : cursors[drag?.mode ?? hit(r, pointer)]);
         }
 
         if (!drag) {
@@ -962,7 +974,7 @@ export function select(
             extractText();
             return;
         }
-        if (!editingPin && !ctrl && !shift && (k === Clutter.KEY_c || k === Clutter.KEY_C)) {
+        if (!lockedImage && !ctrl && !shift && (k === Clutter.KEY_c || k === Clutter.KEY_C)) {
             void sampleColorAt(pointer.x, pointer.y);
             return;
         }
@@ -989,7 +1001,7 @@ export function select(
                     history.commit(history.items.map(a => (a.id === selectedId ? moved : a)));
                     repaint();
                 }
-            } else if (!editingPin) {
+            } else if (!lockedImage) {
                 r = adjust(r, 'move', {x: 0, y: 0}, delta, bounds);
                 draw();
             }
@@ -1017,7 +1029,7 @@ export function select(
     });
 
     root.connect('destroy', () => setCursor(root, 'default'));
-    setCursor(root, editingPin ? 'default' : 'crosshair');
+    setCursor(root, lockedImage ? 'default' : 'crosshair');
     draw();
 
     return {

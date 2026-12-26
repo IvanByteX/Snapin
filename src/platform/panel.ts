@@ -19,6 +19,7 @@ export interface PanelClipItem {
 
 export interface PanelClipboard {
     readonly items: readonly PanelClipItem[];
+    openPanel(): void;
     copy(id: number): void;
     pin(id: number): void;
     remove(id: number): void;
@@ -87,6 +88,13 @@ export function createPanel(
             : tr('Screenshot Clipboard');
         historyHint.text = formatAcceleratorLabel(shortcut('shortcut-clipboard'));
         history.menu.removeAll();
+        const openPanelItem = new PopupMenu.PopupMenuItem(tr('Open Panel'));
+        openPanelItem.connect('activate', () => {
+            menu.close(0);
+            clips.openPanel();
+        });
+        history.menu.addMenuItem(openPanelItem);
+        history.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         if (!list.length) {
             const empty = new PopupMenu.PopupMenuItem(tr('No screenshots yet'), {reactive: false});
             empty.setSensitive(false);

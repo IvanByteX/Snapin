@@ -526,3 +526,27 @@ msgstr "Увеличить"
 
 msgid "Zoom out"
 msgstr "Уменьшить"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
+msgstr "1–8 Копировать · Enter Копировать · F3 Закрепить · E Редактировать · O OCR · S Сохранить · Del Удалить · Esc Закрыть"
+
+msgid "Add Frame"
+msgstr "Добавить кадр"
+
+msgid "Annotate Image"
+msgstr "Аннотировать изображение"
+
+msgid "Annotate Image   ·   Enter to copy   ·   F3 to pin   ·   Esc to cancel"
+msgstr "Аннотировать изображение   ·   Enter — копировать   ·   F3 — закрепить   ·   Esc — отмена"
+
+msgid "Clear All"
+msgstr "Очистить всё"
+
+msgid "Open Panel"
+msgstr "Открыть панель"
+
+msgid "Undid last frame · %1 frames · %2 px"
+msgstr "Последний кадр отменён · %1 кадров · %2 px"
+
+msgid "Undo Frame"
+msgstr "Отменить кадр"

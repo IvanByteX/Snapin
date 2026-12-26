@@ -59,7 +59,7 @@ export interface PinEdit {
     width: number;
     height: number;
     box: ReturnType<typeof pinBox>;
-    apply: (png: GLib.Bytes) => boolean;
+    apply?: (png: GLib.Bytes) => boolean;
 }
 
 interface PinItem {

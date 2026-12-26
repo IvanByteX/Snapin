@@ -20,7 +20,7 @@ interface State {
 }
 
 interface Actions {
-    editingPin: boolean;
+    editMode: 'capture' | 'pin' | 'image';
     invoke: (action: () => void) => void;
     tool: (kind: ToolKind) => void;
     color: (hex: string) => void;
@@ -129,7 +129,7 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
     divider(primary);
     const undo = add(primary, iconButton('undo', tr('Undo') + '  Ctrl+Z'), actions.undo);
     divider(primary);
-    if (actions.editingPin) {
+    if (actions.editMode === 'pin') {
         add(primary, iconButton('close', tr('Cancel') + '  Esc', tr('Cancel')), actions.cancel);
         const apply = add(primary, iconButton('check', tr('Apply') + '  Enter', tr('Apply')), actions.pin);
         apply.add_style_class_name('snapin-primary-btn');
@@ -153,12 +153,13 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
     addTool(first, 'step', tr('Steps'));
     addTool(second, 'redact', tr('Redact'));
     addTool(second, 'mosaic', tr('Mosaic'));
-    if (!actions.editingPin) addTool(second, 'picker', tr('Color Picker'));
+    if (actions.editMode === 'capture') addTool(second, 'picker', tr('Color Picker'));
     const redo = add(last, iconButton('redo', tr('Redo') + '  Ctrl+Y'), actions.redo);
     const remove = add(last, iconButton('delete', tr('Delete') + '  Del'), actions.remove);
-    if (!actions.editingPin) {
+    if (actions.editMode !== 'pin') {
         divider(last);
-        add(last, iconButton('scroll', tr('Scroll Capture'), tr('Scroll Capture')), actions.scroll).x_expand = true;
+        if (actions.editMode === 'capture')
+            add(last, iconButton('scroll', tr('Scroll Capture'), tr('Scroll Capture')), actions.scroll).x_expand = true;
         add(last, iconButton('save', tr('Save As') + '  Ctrl+S', tr('Save As')), actions.save).x_expand = true;
         add(last, iconButton('close', tr('Cancel') + '  Esc', tr('Cancel')), actions.cancel).x_expand = true;
     }
