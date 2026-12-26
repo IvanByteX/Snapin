@@ -1,5 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {
+    getScrollVAdjustment,
+    isTextPreediting,
+    resolveEventActor,
+    setActorCursor,
+    setImageContentBytes,
+    setScrollViewChild,
+} from '../build/platform/compat.js';
 import {crop,mapAxis,validFrame} from '../build/capture/geometry.js';
 import {adjust,anchor,handles,hit,hoverTarget,isClickJitter,resolveLastSelection,windowAt} from '../build/selection/model.js';
 import {ClipHistory,thumbSize} from '../build/clipboard/model.js';
@@ -441,4 +450,89 @@ test('screenshot clipboard enforces count and byte budgets and removes/clears cl
     assert.equal(h.totalBytes, 0);
     assert.deepEqual(thumbSize(1920, 1080, 56, 36), {width: 56, height: 32});
     assert.equal(DEFAULT_SHORTCUTS['shortcut-clipboard'], '<Alt>F3');
+});
+
+test('GNOME Shell 46–50 compatibility shims dispatch cleanly across versions', () => {
+    const meta = JSON.parse(readFileSync('metadata.json', 'utf8'));
+    assert.deepEqual(meta['shell-version'], ['46', '47', '48', '49', '50']);
+
+    // Cursor: GNOME 49–50 actor.set_cursor_type vs GNOME 46–48 display.set_cursor
+    const actorCalls = [];
+    const displayCalls = [];
+    assert.equal(
+        setActorCursor(
+            {set_cursor_type: c => actorCalls.push(c)},
+            {set_cursor: c => displayCalls.push(c)},
+            'crosshair',
+            {CROSSHAIR: 7},
+            {CROSSHAIR: 99},
+        ),
+        'actor',
+    );
+    assert.deepEqual(actorCalls, [7]);
+    assert.deepEqual(displayCalls, []);
+
+    assert.equal(
+        setActorCursor(
+            {},
+            {set_cursor: c => displayCalls.push(c)},
+            'move',
+            undefined,
+            {MOVE_OR_RESIZE_WINDOW: 12, DEFAULT: 1},
+        ),
+        'display',
+    );
+    assert.deepEqual(displayCalls, [12]);
+
+    // Event actor: GNOME 48–50 stage.get_event_actor vs GNOME 46–47 event.get_source
+    const a1 = {name: 'a1'};
+    const a2 = {name: 'a2'};
+    assert.equal(resolveEventActor({get_event_actor: () => a1}, {get_source: () => a2}), a1);
+    assert.equal(resolveEventActor({}, {get_source: () => a2}), a2);
+
+    // ImageContent.set_bytes: GNOME 49–50 6-arg vs GNOME 46–48 5-arg
+    const calls6 = [];
+    const ok6 = setImageContentBytes(
+        {set_bytes: (...args) => { calls6.push(args); return true; }},
+        {context: {get_backend: () => ({get_cogl_context: () => 'cogl'})}},
+        'px', 1, 10, 20, 40,
+    );
+    assert.equal(ok6, true);
+    assert.deepEqual(calls6, [['cogl', 'px', 1, 10, 20, 40]]);
+
+    const calls5 = [];
+    const ok5 = setImageContentBytes(
+        {set_bytes: (...args) => { calls5.push(args); return true; }},
+        {},
+        'px', 1, 10, 20, 40,
+    );
+    assert.equal(ok5, true);
+    assert.deepEqual(calls5, [['px', 1, 10, 20, 40]]);
+
+    // Fallback from 6-arg throwing TypeError to 5-arg
+    const callsFallback = [];
+    const okFallback = setImageContentBytes(
+        {set_bytes: (...args) => { if (args.length === 6) throw new TypeError('arity'); callsFallback.push(args); return true; }},
+        {context: {get_backend: () => ({get_cogl_context: () => 'cogl'})}},
+        'px', 1, 10, 20, 40,
+    );
+    assert.equal(okFallback, true);
+    assert.deepEqual(callsFallback, [['px', 1, 10, 20, 40]]);
+
+    // IME preedit: GNOME 47–50 has_preedit() vs GNOME 46 layout text diff
+    assert.equal(isTextPreediting({has_preedit: () => true}), true);
+    assert.equal(isTextPreediting({has_preedit: () => false}), false);
+    assert.equal(isTextPreediting({get_text: () => 'hi', get_layout: () => ({get_text: () => 'hinihao'})}), true);
+    assert.equal(isTextPreediting({get_text: () => 'hi', get_layout: () => ({get_text: () => 'hi'})}), false);
+
+    // ScrollView child & vadjustment: GNOME 48–50 set_child/vadjustment vs GNOME 46–47 add_child/vscroll_bar
+    let added = null;
+    assert.equal(setScrollViewChild({set_child: c => { added = ['set', c]; }}, 'box'), 'set_child');
+    assert.deepEqual(added, ['set', 'box']);
+    assert.equal(setScrollViewChild({add_child: c => { added = ['add', c]; }}, 'box'), 'add_child');
+    assert.deepEqual(added, ['add', 'box']);
+    const adj1 = {value: 1};
+    const adj2 = {value: 2};
+    assert.equal(getScrollVAdjustment({vadjustment: adj1}), adj1);
+    assert.equal(getScrollVAdjustment({get_vscroll_bar: () => ({adjustment: adj2})}), adj2);
 });

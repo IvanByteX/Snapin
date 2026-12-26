@@ -5,6 +5,8 @@ import {clamp, type Rect} from '../capture/geometry.js';
 import Pango from 'gi://Pango';
 import type {Translator} from '../i18n/index.js';
 import {showCandidates} from '../platform/candidates.js';
+import {getScrollVAdjustment, setScrollViewChild} from '../platform/compat.js';
+import {hasPreedit} from '../platform/gnome50.js';
 import {fallbackLanguage, languageLabel, placeResult, resultMonitor, type OcrLanguage, type OcrResult} from '../ocr/model.js';
 import {formatMarkdown, formatParagraphs} from '../ocr/format.js';
 import type {AiResult} from '../ocr/ai.js';
@@ -60,7 +62,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     });
     const box = new St.BoxLayout({vertical: true});
     box.add_child(entry);
-    scroll.set_child(box);
+    setScrollViewChild(scroll, box);
 
     let job: Gio.Cancellable | undefined;
     let aiJob: Gio.Cancellable | undefined;
@@ -78,7 +80,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
             style_class: 'snapin-ocr-button',
         });
         b.connect('clicked', () => {
-            if (!input.has_preedit()) action();
+            if (!hasPreedit(input)) action();
         });
         return b;
     };
@@ -92,7 +94,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     const aiRow = row();
     aiRow.add_style_class_name('snapin-ocr-tools');
     const applyFormat = (transform: (text: string) => string) => {
-        if (job || aiJob || pending || input.has_preedit()) return;
+        if (job || aiJob || pending || hasPreedit(input)) return;
         const current = entry.get_text();
         if (!current.trim()) return;
         const next = transform(current);
@@ -107,7 +109,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         input.grab_key_focus();
     };
     const undoFormat = () => {
-        if (job || aiJob || pending || input.has_preedit() || !undoStack.length) return;
+        if (job || aiJob || pending || hasPreedit(input) || !undoStack.length) return;
         const prev = undoStack.pop()!;
         entry.set_text(prev);
         input.set_cursor_position(0);
@@ -149,7 +151,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         input.grab_key_focus();
     };
     const runAi = (mode: 'tidy' | 'markdown') => {
-        if (!actions.ai || job || aiJob || pending || input.has_preedit()) return;
+        if (!actions.ai || job || aiJob || pending || hasPreedit(input)) return;
         const current = entry.get_text();
         if (!current.trim()) return;
         const currentJob = (aiJob = new Gio.Cancellable());
@@ -267,10 +269,10 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         copy.opacity = copy.reactive ? 255 : 110;
     }
     function commit() {
-        if (!job && !aiJob && !pending && !input.has_preedit() && entry.get_text().trim()) actions.copy(entry.get_text());
+        if (!job && !aiJob && !pending && !hasPreedit(input) && entry.get_text().trim()) actions.copy(entry.get_text());
     }
     function request(action: () => void) {
-        if (input.has_preedit()) return;
+        if (hasPreedit(input)) return;
         if (aiJob) {
             cancelAi();
             return;
@@ -353,7 +355,8 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     input.connect('cursor-changed', () => {
         if (!scroll.visible) return;
         const cursor = input.get_cursor_rect();
-        const adj = scroll.vadjustment;
+        const adj = getScrollVAdjustment(scroll);
+        if (!adj) return;
         const top = cursor.get_y(),
             end = top + cursor.get_height() + 22;
         if (top < adj.value) adj.value = top;
@@ -363,7 +366,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     function key(e: Clutter.Event) {
         const k = e.get_key_symbol();
         const enter = k === Clutter.KEY_Return || k === Clutter.KEY_KP_Enter;
-        if (input.has_preedit()) {
+        if (hasPreedit(input)) {
             if (k === Clutter.KEY_F3 || (enter && !hasCandidates())) return Clutter.EVENT_STOP;
             return Clutter.EVENT_PROPAGATE;
         }

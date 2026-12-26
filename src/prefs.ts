@@ -363,7 +363,7 @@ export default class SnapinPreferences extends ExtensionPreferences {
         });
         const platformRow = new Adw.ActionRow({
             title: tr('Target Platform'),
-            subtitle: 'Ubuntu 26.04 LTS · GNOME Shell 50 · Wayland',
+            subtitle: 'Ubuntu 24.04–26.04 · GNOME Shell 46–50 · Wayland',
         });
         const systemPrintRow = new Adw.ActionRow({
             title: tr('System Screenshot'),

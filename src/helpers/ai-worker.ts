@@ -1,7 +1,7 @@
 import GLib from 'gi://GLib';
-import Gio from 'gi://Gio';
-import GioUnix from 'gi://GioUnix';
+import type Gio from 'gi://Gio';
 import {buildChatPayload, extractChatContent, type AiResult, type AiWorkerSpec} from '../ocr/ai.js';
+import {readStdinText, writeStdoutText} from './stdio.js';
 
 // Dynamically import Soup 3.0 only inside this opt-in subprocess (never in GNOME Shell).
 interface SoupHeaders {
@@ -23,30 +23,19 @@ interface SoupApi {
 
 const Soup = (await import('gi://Soup?version=3.0' as string)).default as SoupApi;
 
-function readStdinText(): string {
-    const stdin = new GioUnix.InputStream({fd: 0, close_fd: false});
-    const mem = Gio.MemoryOutputStream.new_resizable();
-    mem.splice(stdin, Gio.OutputStreamSpliceFlags.NONE, null);
-    mem.close(null);
-    const raw = mem.steal_as_bytes().get_data();
-    return raw ? new TextDecoder().decode(raw) : '';
-}
-
-function writeResult(result: AiResult): void {
-    const out = new GioUnix.OutputStream({fd: 1, close_fd: false});
-    const encoded = new TextEncoder().encode(JSON.stringify(result));
-    out.write_all(encoded, null);
-    out.flush(null);
+async function writeResult(result: AiResult): Promise<void> {
+    await writeStdoutText(JSON.stringify(result));
 }
 
 try {
-    const spec = JSON.parse(readStdinText()) as AiWorkerSpec;
+    const spec = JSON.parse(await readStdinText()) as AiWorkerSpec;
     const msg = Soup.Message.new('POST', spec.endpoint);
     if (!msg) {
-        writeResult({status: 'invalid_url'});
+        await writeResult({status: 'invalid_url'});
     } else {
-        if (spec.apiKey.trim()) {
-            msg.request_headers.append('Authorization', `Bearer ${spec.apiKey.trim()}`);
+        const apiKey = (spec.apiKey ?? '').trim();
+        if (apiKey) {
+            msg.request_headers.append('Authorization', `Bearer ${apiKey}`);
         }
         const body = JSON.stringify(buildChatPayload(spec.model, spec.mode, spec.text));
         msg.set_request_body_from_bytes('application/json', GLib.Bytes.new(new TextEncoder().encode(body)));
@@ -55,16 +44,16 @@ try {
         const responseBytes = session.send_and_read(msg, null);
         const status = msg.status_code;
         if (status === 401 || status === 403) {
-            writeResult({status: 'auth', code: status});
+            await writeResult({status: 'auth', code: status});
         } else if (status < 200 || status >= 300) {
-            writeResult({status: 'http_error', code: status});
+            await writeResult({status: 'http_error', code: status});
         } else {
             const raw = responseBytes.get_data();
             const json = raw ? new TextDecoder().decode(raw) : '';
             const content = extractChatContent(json, spec.mode);
-            writeResult(content ? {status: 'ok', text: content} : {status: 'empty'});
+            await writeResult(content ? {status: 'ok', text: content} : {status: 'empty'});
         }
     }
 } catch {
-    writeResult({status: 'failed'});
+    await writeResult({status: 'failed'});
 }

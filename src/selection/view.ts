@@ -1,3 +1,5 @@
+import type {CursorKind} from '../platform/compat.js';
+import {eventActor, hasPreedit, setCursor} from '../platform/gnome50.js';
 import {createToolbar} from './toolbar.js';
 import {iconButton, surfaceTheme} from '../platform/controls.js';
 import {openOcrPanel} from './ocr-panel.js';
@@ -85,17 +87,17 @@ export interface SelectionSession {
 const MAG_ZOOM = 4;
 const MAG_VIEW = 112;
 
-const cursors = {
-    new: Clutter.CursorType.CROSSHAIR,
-    move: Clutter.CursorType.MOVE,
-    n: Clutter.CursorType.N_RESIZE,
-    s: Clutter.CursorType.S_RESIZE,
-    e: Clutter.CursorType.E_RESIZE,
-    w: Clutter.CursorType.W_RESIZE,
-    ne: Clutter.CursorType.NE_RESIZE,
-    nw: Clutter.CursorType.NW_RESIZE,
-    se: Clutter.CursorType.SE_RESIZE,
-    sw: Clutter.CursorType.SW_RESIZE,
+const cursors: Record<Mode, CursorKind> = {
+    new: 'crosshair',
+    move: 'move',
+    n: 'n',
+    s: 's',
+    e: 'e',
+    w: 'w',
+    ne: 'ne',
+    nw: 'nw',
+    se: 'se',
+    sw: 'sw',
 };
 
 const arrows = new Map([
@@ -511,7 +513,7 @@ export function select(
     function finishText(confirm: boolean): boolean {
         if (!editor) return true;
         const {entry, origin, existing} = editor;
-        if (entry.clutter_text.has_preedit()) return false;
+        if (hasPreedit(entry.clutter_text)) return false;
         const text = entry.get_text();
         editor = undefined;
         root.grab_key_focus();
@@ -566,7 +568,7 @@ export function select(
         input.connect('key-press-event', (_, e) => {
             if (!editor) return Clutter.EVENT_PROPAGATE;
             const key = e.get_key_symbol();
-            if (input.has_preedit()) {
+            if (hasPreedit(input)) {
                 // Clutter.Text forwards keys to the IM in its default handler.
                 // Let Fcitx handle Esc and Enter before any capture shortcuts.
                 if (key === Clutter.KEY_F3) return Clutter.EVENT_STOP;
@@ -691,7 +693,7 @@ export function select(
         Clutter.ModifierType.MOD1_MASK | Clutter.ModifierType.SUPER_MASK;
 
     function isUiOverlayEvent(e: Clutter.Event): boolean {
-        const target = global.stage.get_event_actor(e) ?? e.get_source();
+        const target = eventActor(e);
         if (!target) return false;
         if (editor && (target === editor.entry || editor.entry.contains(target))) return true;
         if (controls.contains(target)) return true;
@@ -708,7 +710,7 @@ export function select(
                         if (root.has_key_focus()) ocr.key(e);
                         return Clutter.EVENT_STOP;
                     }
-                    const target = global.stage.get_event_actor(e) ?? e.get_source();
+                    const target = eventActor(e);
                     return target && ocr.panel.contains(target) ? Clutter.EVENT_PROPAGATE : Clutter.EVENT_STOP;
                 }
                 if (busy) {
@@ -835,7 +837,7 @@ export function select(
         };
 
         if (draft) {
-            root.set_cursor_type(tool === 'text' ? Clutter.CursorType.TEXT : Clutter.CursorType.CROSSHAIR);
+            setCursor(root, tool === 'text' ? 'text' : 'crosshair');
             if (draft.type === 'rect' || draft.type === 'ellipse' || draft.type === 'mosaic' || draft.type === 'redact') {
                 const startPt =
                     (draft as unknown as {_origin?: Point})._origin ??
@@ -858,7 +860,7 @@ export function select(
         }
 
         if (movingAnn) {
-            root.set_cursor_type(Clutter.CursorType.MOVE);
+            setCursor(root, 'move');
             const orig = history.items.find(a => a.id === movingAnn!.id);
             if (orig) {
                 const dx = local.x - movingAnn.fromLocal.x;
@@ -871,9 +873,9 @@ export function select(
         }
 
         if (tool !== 'select' && (insideSelection(pointer) || tool === 'picker')) {
-            root.set_cursor_type(tool === 'text' ? Clutter.CursorType.TEXT : Clutter.CursorType.CROSSHAIR);
+            setCursor(root, tool === 'text' ? 'text' : 'crosshair');
         } else {
-            root.set_cursor_type(editingPin ? Clutter.CursorType.DEFAULT : cursors[drag?.mode ?? hit(r, pointer)]);
+            setCursor(root, editingPin ? 'default' : cursors[drag?.mode ?? hit(r, pointer)]);
         }
 
         if (!drag) {
@@ -1014,7 +1016,8 @@ export function select(
         }
     });
 
-    root.set_cursor_type(editingPin ? Clutter.CursorType.DEFAULT : Clutter.CursorType.CROSSHAIR);
+    root.connect('destroy', () => setCursor(root, 'default'));
+    setCursor(root, editingPin ? 'default' : 'crosshair');
     draw();
 
     return {

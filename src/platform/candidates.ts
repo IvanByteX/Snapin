@@ -3,6 +3,7 @@ import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 import {clamp, type Rect} from '../capture/geometry.js';
+import {hasPreedit} from './gnome50.js';
 
 // Fcitx's XWayland input window lives in top_window_group, below the frozen
 // overlay. Mirror only that window. Keep the original stacking and input grab.
@@ -39,7 +40,7 @@ export function showCandidates(root: St.Widget, entry: St.Entry, monitors: Rect[
         if (!source || !preview) return;
         const width = source.width, height = source.height;
         preview.visible = source.visible && width > 0 && height > 0 &&
-            input.has_key_focus() && input.has_preedit();
+            input.has_key_focus() && hasPreedit(input);
         if (!preview.visible) return;
         const [x, y] = input.get_transformed_position();
         const cursor = input.get_cursor_rect();

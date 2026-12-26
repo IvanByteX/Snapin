@@ -1,4 +1,11 @@
 import {communicateSubprocess} from './process.js';
+import {
+    type CursorKind,
+    isTextPreediting,
+    resolveEventActor,
+    setActorCursor,
+    setImageContentBytes,
+} from './compat.js';
 declare const console: {warn(...args:string[]):void};
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
@@ -397,11 +404,11 @@ export function decodeImage(
         const rgba = pixbuf.get_has_alpha() ? pixbuf : pixbuf.add_alpha(false, 0, 0, 0);
         if (!rgba) return {status: 'decode_error'};
 
-        const coglContext = global.stage.context.get_backend().get_cogl_context();
         const pixels = rgba.read_pixel_bytes();
         const content = St.ImageContent.new_with_preferred_size(rgba.width, rgba.height) as St.ImageContent;
-        const ok = content.set_bytes(
-            coglContext,
+        const ok = setImageContentBytes(
+            content as unknown as {set_bytes: (...args: unknown[]) => boolean},
+            global.stage as unknown as {context?: {get_backend?: () => {get_cogl_context?: () => unknown}}},
             pixels,
             Cogl.PixelFormat.RGBA_8888,
             rgba.width,
@@ -448,10 +455,10 @@ export function decodeThumbnail(bytes: GLib.Bytes, maxW = 56, maxH = 36): St.Ima
         if (!pixbuf) return null;
         const rgba = pixbuf.get_has_alpha() ? pixbuf : pixbuf.add_alpha(false, 0, 0, 0);
         if (!rgba) return null;
-        const coglContext = global.stage.context.get_backend().get_cogl_context();
         const content = St.ImageContent.new_with_preferred_size(rgba.width, rgba.height) as St.ImageContent;
-        const ok = content.set_bytes(
-            coglContext,
+        const ok = setImageContentBytes(
+            content as unknown as {set_bytes: (...args: unknown[]) => boolean},
+            global.stage as unknown as {context?: {get_backend?: () => {get_cogl_context?: () => unknown}}},
             rgba.read_pixel_bytes(),
             Cogl.PixelFormat.RGBA_8888,
             rgba.width,
@@ -564,5 +571,32 @@ export function isSessionLocked(): boolean {
             !Main.sessionMode.hasWindows ||
             Main.screenShield?.locked ||
             Main.screenShield?.active,
+    );
+}
+
+export function setCursor(actor: Clutter.Actor | null | undefined, kind: CursorKind): void {
+    setActorCursor(
+        actor as unknown as {set_cursor_type?: (cursor: number) => void},
+        global.display as unknown as {set_cursor?: (cursor: number) => void},
+        kind,
+        (Clutter as unknown as {CursorType?: Record<string, number>}).CursorType,
+        (Meta as unknown as {Cursor?: Record<string, number>}).Cursor,
+    );
+}
+
+export function eventActor(event: Clutter.Event): Clutter.Actor | null {
+    return resolveEventActor<Clutter.Actor>(
+        global.stage as unknown as {get_event_actor?: (ev: unknown) => Clutter.Actor | null},
+        event as unknown as {get_source?: () => Clutter.Actor | null},
+    );
+}
+
+export function hasPreedit(text: Clutter.Text | null | undefined): boolean {
+    return isTextPreediting(
+        text as unknown as {
+            has_preedit?: () => boolean;
+            get_text?: () => string;
+            get_layout?: () => {get_text?: () => string} | null;
+        },
     );
 }

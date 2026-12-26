@@ -12,12 +12,14 @@ import {
     blurPinActor,
     copy,
     decodeImage,
+    eventActor,
     focusPinActor,
     isSessionLocked,
     monitorsInfo,
     raisePinChrome,
     readClipboardImage,
     removePinChrome,
+    setCursor,
     setPinClickThrough,
     stageBounds,
 } from '../platform/gnome50.js';
@@ -607,7 +609,7 @@ export class PinManager {
                 return Clutter.EVENT_STOP;
             }
             if (event.type() === Clutter.EventType.BUTTON_PRESS) {
-                const src = global.stage.get_event_actor(event) ?? event.get_source();
+                const src = eventActor(event);
                 if (!src || (src !== this.contextMenu && !this.contextMenu.contains(src))) {
                     this.closeContextMenu();
                 }
@@ -660,7 +662,7 @@ export class PinManager {
                 grabStart: {x, y},
                 grab: global.stage.grab(pin.actor),
             };
-            pin.actor.set_cursor_type(Clutter.CursorType.MOVE);
+            setCursor(pin.actor, 'move');
             return Clutter.EVENT_STOP;
         });
 
@@ -767,7 +769,7 @@ export class PinManager {
         this.stageOutsideClickId = global.stage.connect('captured-event', (_, event: Clutter.Event) => {
             if (!this.focused) return Clutter.EVENT_PROPAGATE;
             if (event.type() !== Clutter.EventType.BUTTON_PRESS) return Clutter.EVENT_PROPAGATE;
-            const source = global.stage.get_event_actor(event) ?? event.get_source();
+            const source = eventActor(event);
             const hitMenu = Boolean(
                 this.contextMenu && source && (source === this.contextMenu || this.contextMenu.contains(source)),
             );
@@ -796,7 +798,7 @@ export class PinManager {
         if (!this.drag) return;
         const {pin, grab} = this.drag;
         this.drag = undefined;
-        pin.actor.set_cursor_type(Clutter.CursorType.DEFAULT);
+        setCursor(pin.actor, 'default');
         grab.dismiss();
     }
 
