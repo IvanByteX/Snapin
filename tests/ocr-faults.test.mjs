@@ -48,10 +48,11 @@ if [ "$1" = "--list-langs" ]; then
   exit 0
 fi
 echo "$$" >> ${JSON.stringify(pidLog)}
+if [ "$mode" = "hang" ]; then sleep 30; exit 0; fi
+cat >/dev/null
 if [ "$mode" = "crash" ]; then exit 3; fi
 if [ "$mode" = "empty" ]; then printf "  \\n\\f"; exit 0; fi
 if [ "$mode" = "oversized" ]; then head -c 1100000 /dev/zero | tr '\\0' 'A'; exit 0; fi
-if [ "$mode" = "hang" ]; then sleep 30; exit 0; fi
 printf "Mock OCR Result\\n"
 `,
         );
