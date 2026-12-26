@@ -170,6 +170,7 @@
     background-color: #373e4d;
 }
 .snapin-ocr-button:hover { background-color: #465369; }
+.snapin-ocr-tools-wrap { spacing: 5px; }
 .snapin-ocr-tools { spacing: 6px; }
 .snapin-ocr-tool { padding: 4px 10px; font-size: 12px; }
 .snapin-ocr-primary { background-color: #235edb; color: #fff; }

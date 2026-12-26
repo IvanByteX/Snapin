@@ -46,7 +46,10 @@ for (const [lang, expectedTitle] of [['en', 'General'], ['zh_CN', '常规'], ['j
     const capture = win.get_visible_page();
     const language = named(capture, 'snapin-ocr-language');
     const engine = named(capture, 'snapin-ocr-engine');
-    if (!language || !engine) throw Error('OCR settings missing');
+    const aiToggle = named(capture, 'snapin-ai-enabled');
+    const aiUrl = named(capture, 'snapin-ai-url');
+    const aiModel = named(capture, 'snapin-ai-model');
+    if (!language || !engine || !aiToggle || !aiUrl || !aiModel) throw Error('OCR or AI settings missing');
     for (let i=0; i<100 && (!engine.get_mapped() || !engine.activatable_widget.sensitive); i++)
         await new Promise(resolve => GLib.timeout_add(0, 50, () => {resolve(); return false;}));
     if (!engine.get_mapped() || !engine.activatable_widget.sensitive || !engine.subtitle)

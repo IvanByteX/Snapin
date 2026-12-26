@@ -449,6 +449,75 @@ msgstr "Se detectaron filas repetidas. Avance y vuelva a intentarlo."
 msgid "Height limit reached. Copy or pin the result."
 msgstr "Altura máxima alcanzada. Copie o fije el resultado."
 
+msgid "AI Text Cleanup"
+msgstr "Limpieza de texto con IA"
+
+msgid "Optional. Runs only when you click an AI button in OCR review. Works with local Ollama or any OpenAI-compatible API."
+msgstr "Opcional. Solo se ejecuta al pulsar un botón de IA en la revisión OCR. Funciona con Ollama local o cualquier API compatible con OpenAI."
+
+msgid "Enable AI Text Cleanup"
+msgstr "Activar limpieza de texto con IA"
+
+msgid "API Base URL"
+msgstr "URL base de la API"
+
+msgid "Model"
+msgstr "Modelo"
+
+msgid "API Key (optional for local AI)"
+msgstr "Clave API (opcional para IA local)"
+
+msgid "Connection"
+msgstr "Conexión"
+
+msgid "Example: local Ollama or OpenAI-compatible /v1 endpoint"
+msgstr "Ejemplo: Ollama local o punto de acceso /v1 compatible con OpenAI"
+
+msgid "Test Connection"
+msgstr "Probar conexión"
+
+msgid "Testing connection…"
+msgstr "Probando conexión…"
+
+msgid "Connected · %1"
+msgstr "Conectado · %1"
+
+msgid "Enter API Base URL and Model first."
+msgstr "Introduzca primero la URL base y el modelo."
+
+msgid "Enable and configure AI in Preferences → Capture → AI Text Cleanup."
+msgstr "Active y configure la IA en Preferencias → Captura → Limpieza de texto con IA."
+
+msgid "Invalid AI API URL. Check Preferences → Capture."
+msgstr "URL de API de IA no válida. Revise Preferencias → Captura."
+
+msgid "Text is too long for AI cleanup."
+msgstr "El texto es demasiado largo para la limpieza con IA."
+
+msgid "AI authentication failed. Check your API key."
+msgstr "Error de autenticación de IA. Revise su clave API."
+
+msgid "AI request timed out. Try again."
+msgstr "Tiempo de espera de la solicitud de IA agotado. Inténtelo de nuevo."
+
+msgid "AI request failed (HTTP %1)."
+msgstr "Error en la solicitud de IA (HTTP %1)."
+
+msgid "AI returned empty output."
+msgstr "La IA devolvió una respuesta vacía."
+
+msgid "AI request failed. Check the endpoint and model."
+msgstr "Error en la solicitud de IA. Revise la URL y el modelo."
+
+msgid "Organizing with AI…"
+msgstr "Organizando con IA…"
+
+msgid "AI Tidy"
+msgstr "IA ordenar"
+
+msgid "AI Markdown"
+msgstr "IA Markdown"
+
 msgid "Version"
 msgstr "Versión"
 

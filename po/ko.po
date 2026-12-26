@@ -449,6 +449,75 @@ msgstr "반복된 행이 감지되었습니다. 지나친 뒤 다시 시도하�
 msgid "Height limit reached. Copy or pin the result."
 msgstr "최대 높이에 도달했습니다. 복사하거나 고정하세요."
 
+msgid "AI Text Cleanup"
+msgstr "AI 텍스트 정리"
+
+msgid "Optional. Runs only when you click an AI button in OCR review. Works with local Ollama or any OpenAI-compatible API."
+msgstr "선택 기능입니다. OCR 검토 화면에서 AI 버튼을 클릭할 때만 실행됩니다. 로컬 Ollama 또는 OpenAI 호환 API를 지원합니다."
+
+msgid "Enable AI Text Cleanup"
+msgstr "AI 텍스트 정리 사용"
+
+msgid "API Base URL"
+msgstr "API 기본 URL"
+
+msgid "Model"
+msgstr "모델 이름"
+
+msgid "API Key (optional for local AI)"
+msgstr "API 키 (로컬 AI는 비워 둘 수 있음)"
+
+msgid "Connection"
+msgstr "연결 확인"
+
+msgid "Example: local Ollama or OpenAI-compatible /v1 endpoint"
+msgstr "예: 로컬 Ollama 또는 OpenAI 호환 /v1 엔드포인트"
+
+msgid "Test Connection"
+msgstr "연결 테스트"
+
+msgid "Testing connection…"
+msgstr "연결 테스트 중…"
+
+msgid "Connected · %1"
+msgstr "연결됨 · %1"
+
+msgid "Enter API Base URL and Model first."
+msgstr "먼저 API 기본 URL과 모델 이름을 입력하세요."
+
+msgid "Enable and configure AI in Preferences → Capture → AI Text Cleanup."
+msgstr "「환경설정 → 캡처 → AI 텍스트 정리」에서 사용 설정 및 구성을 완료하세요."
+
+msgid "Invalid AI API URL. Check Preferences → Capture."
+msgstr "잘못된 AI API URL입니다. 환경설정 → 캡처를 확인하세요."
+
+msgid "Text is too long for AI cleanup."
+msgstr "텍스트가 너무 길어 AI로 정리할 수 없습니다."
+
+msgid "AI authentication failed. Check your API key."
+msgstr "AI 인증에 실패했습니다. API 키를 확인하세요."
+
+msgid "AI request timed out. Try again."
+msgstr "AI 요청 시간이 초과되었습니다. 다시 시도하세요."
+
+msgid "AI request failed (HTTP %1)."
+msgstr "AI 요청 실패 (HTTP %1)."
+
+msgid "AI returned empty output."
+msgstr "AI가 빈 응답을 반환했습니다."
+
+msgid "AI request failed. Check the endpoint and model."
+msgstr "AI 요청에 실패했습니다. 엔드포인트와 모델을 확인하세요."
+
+msgid "Organizing with AI…"
+msgstr "AI로 정리 중…"
+
+msgid "AI Tidy"
+msgstr "AI 정리"
+
+msgid "AI Markdown"
+msgstr "AI Markdown"
+
 msgid "Version"
 msgstr "버전"
 

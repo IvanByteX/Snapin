@@ -13,6 +13,10 @@ export const SNAPIN_SETTING_KEYS = [
     'save-directory',
     'default-pin-opacity',
     'pin-show-border',
+    'ai-enabled',
+    'ai-base-url',
+    'ai-model',
+    'ai-api-key',
 ] as const;
 
 export type ShortcutSettingKey =

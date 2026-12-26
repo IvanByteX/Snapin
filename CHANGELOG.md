@@ -2,6 +2,12 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.2.0-alpha.1] - Development branch
+
+- Add optional **AI Text Cleanup** (`AI Tidy` and `AI Markdown`) inside the OCR review panel for both selections and pins, powered by an isolated `ai-worker` (`Soup 3.0`) subprocess outside GNOME Shell.
+- Support local Ollama and any OpenAI-compatible `/v1/chat/completions` endpoint with configurable Base URL, model, masked optional API Key and **Test Connection** in **Preferences → Capture**.
+- Keep AI disabled by default with zero background network traffic; send only the reviewed text when clicked, allow `Esc` cancellation without closing the review panel, strip `<think>` blocks, and support `Undo Format` (`Ctrl+Z`).
+
 ## [1.1.0] - 2026-12-27
 
 ### Added

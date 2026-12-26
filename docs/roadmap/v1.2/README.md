@@ -57,8 +57,9 @@
 
 1. **当前扩展的多发行版 / 多 GNOME 版本支持**：
    - Snapin 当前依赖的是 **GNOME Shell 50** 而非 Ubuntu 26.04 专属接口，因此同样适用于 Fedora 44、Arch Linux、openSUSE Tumbleweed、Debian Testing 等 GNOME 50 发行版。
-   - 后续按需评估向下兼容 **GNOME Shell 46–49**（覆盖 Ubuntu 24.04 LTS、Debian 13、Fedora 41–43），仅需对 `GioUnix`、`Clutter.Grab` 与少量 Mutter/St API 做版本兼容层并在对应版本验证。
-2. **远期独立项目 `Snapin-Desktop`（Linux / macOS / Windows）**：
-   - 面向 Windows、macOS 以及非 GNOME 的 Linux 桌面（KDE Plasma、Hyprland/Sway 等 wlroots 合成器与 X11），以独立桌面应用形态立项（保留本仓库 GNOME 扩展作为 GNOME Wayland 下的零延迟最优端）。
-   - 核心算法层（`geometry`、`selection/model`、`annotation/model`、`pin/model`、`clipboard/model`、`ocr/model` + `ocr/format`、`scroll/model`）与 9 语种翻译 `po/` 可抽离复用或按同等规格移植；Linux 端通过 AppImage / Flatpak / `.deb` / `.rpm` 分发，不限定单一发行版。
+   - **Ubuntu 24.04 – 26.04（GNOME Shell 46–50）**：同属现代 GJS ESM 扩展架构与 GTK4/Libadwaita 首选项，可在当前扩展中通过兼容层支持（`metadata.json` 声明 `46`–`50` 并针对 `GioUnix` / `Clutter.Grab` / `Screenshot` / `St` 少量差异做运行时适配）。
+   - **Ubuntu 18.04 – 22.04（GNOME Shell 3.28 / 3.36 / 42）**：GNOME 45 之前不支持 ESM 扩展模块体系且缺少现代 `Shell.Screenshot` 与 Libadwaita 接口，无法共用当前 GNOME 50 扩展代码，需通过 `Snapin-Desktop` 独立原生客户端覆盖。
+2. **远期独立项目 `Snapin-Desktop`（Ubuntu 18–26 / 全 Linux / macOS / Windows）**：
+   - 面向 Windows、macOS、Ubuntu 18.04–26.04 以及非 GNOME 的 Linux 桌面（KDE Plasma、Hyprland/Sway 等 wlroots 合成器与 X11），以独立桌面应用形态立项（保留本仓库 GNOME 扩展作为 GNOME 46–50 Wayland 下的零延迟最优端）。
+   - 核心算法层（`geometry`、`selection/model`、`annotation/model`、`pin/model`、`clipboard/model`、`ocr/model` + `ocr/format` + `ocr/ai`、`scroll/model`）与 9 语种翻译 `po/` 可抽离复用或按同等规格移植；Linux 端通过 AppImage / Flatpak / `.deb` / `.rpm` 分发。
 

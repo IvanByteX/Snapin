@@ -449,6 +449,75 @@ msgstr "偵測到重複列，請捲過重複區域後重試"
 msgid "Height limit reached. Copy or pin the result."
 msgstr "已達最大高度，請複製或貼圖儲存"
 
+msgid "AI Text Cleanup"
+msgstr "AI 文字整理"
+
+msgid "Optional. Runs only when you click an AI button in OCR review. Works with local Ollama or any OpenAI-compatible API."
+msgstr "選用功能，僅於 OCR 校對面板主動點擊 AI 按鈕時執行。支援本機 Ollama 或任何 OpenAI 相容介面。"
+
+msgid "Enable AI Text Cleanup"
+msgstr "啟用 AI 文字整理"
+
+msgid "API Base URL"
+msgstr "介面網址（Base URL）"
+
+msgid "Model"
+msgstr "模型名稱"
+
+msgid "API Key (optional for local AI)"
+msgstr "API Key（本機 AI 可留空）"
+
+msgid "Connection"
+msgstr "連線測試"
+
+msgid "Example: local Ollama or OpenAI-compatible /v1 endpoint"
+msgstr "範例：本機 Ollama 或任何 OpenAI 相容 /v1 端點"
+
+msgid "Test Connection"
+msgstr "測試連線"
+
+msgid "Testing connection…"
+msgstr "正在測試連線…"
+
+msgid "Connected · %1"
+msgstr "連線成功 · %1"
+
+msgid "Enter API Base URL and Model first."
+msgstr "請先填寫介面網址與模型名稱。"
+
+msgid "Enable and configure AI in Preferences → Capture → AI Text Cleanup."
+msgstr "請先在「偏好設定 → 擷取 → AI 文字整理」中啟用並設定介面。"
+
+msgid "Invalid AI API URL. Check Preferences → Capture."
+msgstr "AI 介面網址格式無效，請檢查「偏好設定 → 擷取」。"
+
+msgid "Text is too long for AI cleanup."
+msgstr "文字過長，超出 AI 整理單次上限。"
+
+msgid "AI authentication failed. Check your API key."
+msgstr "AI 驗證失敗，請檢查 API Key。"
+
+msgid "AI request timed out. Try again."
+msgstr "AI 請求逾時，請重試。"
+
+msgid "AI request failed (HTTP %1)."
+msgstr "AI 請求失敗（HTTP %1）。"
+
+msgid "AI returned empty output."
+msgstr "AI 回傳內容為空。"
+
+msgid "AI request failed. Check the endpoint and model."
+msgstr "AI 請求失敗，請檢查端點與模型名稱。"
+
+msgid "Organizing with AI…"
+msgstr "正在使用 AI 整理…"
+
+msgid "AI Tidy"
+msgstr "AI 整理"
+
+msgid "AI Markdown"
+msgstr "AI Markdown"
+
 msgid "Version"
 msgstr "版本"
 

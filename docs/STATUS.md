@@ -1,10 +1,10 @@
 # Snapin 当前进度与交接
 
-更新于 2026-12-27，适用于 **1.1.0 正式版（扩展版本 19，标签 `v1.1.0`）**。[开发计划](PLAN.md) · [1.2 路线图](roadmap/v1.2/README.md) · [验收记录](testing/report.md) · [使用手册](guides/zh-CN.md) · [构建与测试](../CONTRIBUTING.md)
+更新于 2026-12-27，适用于 **1.2.0-alpha.1（扩展版本 20，开发分支 `feature/v1.2`，稳定基线 `main` 为 `1.1.0`）**。[开发计划](PLAN.md) · [1.2 路线图](roadmap/v1.2/README.md) · [验收记录](testing/report.md) · [使用手册](guides/zh-CN.md) · [构建与测试](../CONTRIBUTING.md)
 
 ## 从这里接手
 
-`1.1.0` 已合并至 `main` 并打标签 `v1.1.0`（开发分支 `feature/ocr` 同步至同一提交）。先核对本地改动和三个版本，再决定测试对象。以下命令只读取状态。
+稳定基线为 `main` 的 `1.1.0`（标签 `v1.1.0`），当前 1.2 开发分支为 `feature/v1.2`。先核对本地改动和三个版本，再决定测试对象。以下命令只读取状态。
 
 ```bash
 git status -sb
@@ -34,17 +34,18 @@ gnome-extensions info snapin@ivanbyte.local
 | alpha.8 | 滚动长截图原型与 Wayland 手动滚动评估 | `src/scroll/model.ts` + `src/scroll/session.ts`，入口位于选区工具栏「更多 → 滚动长截图」。采用外置 2 px 穿透取景框 + 选区外悬浮 HUD，支持真实手动滚动、固定页眉/页脚识别、移动滚动条边缘避让、重复行与无重叠提示、40 帧 / 16384 px / 24 MP 上限及安全取消；评估见 [Wayland 滚动评估](roadmap/v1.1/scrolling-prototype.md) |
 | rc.1 | 1.1 候选版收尾（T05 单击防抖、高对比度、角落防遮挡与 OCR 重试保护） | `src/selection/model.ts`（4 px 单击防抖 `isClickJitter`）、`src/selection/view.ts`（角落小选区提示自动避让工具栏）、`src/platform/controls.ts` + `stylesheet.css`（读取 GNOME `high-contrast` 开关并启用高对比度配色与焦点框）、`src/selection/ocr-panel.ts`（重试失败时保留原有校对稿与格式撤销栈） |
 | 1.1.0 | 正式版发布并合入 `main`（标签 `v1.1.0`） | 包含上述全部 1.1 能力与 1.2 开发计划；发行包 SHA-256：`2b997f3d9894f78c883422903c687dcc2175311f9698b24bb0787ece9bef4d9c` |
+| 1.2.0-alpha.1 | 可选 AI 文字整理（`AI 整理` / `AI Markdown`） | `src/ocr/ai.ts` + `src/helpers/ai-worker.ts`（独立 `Soup 3.0` 子进程）+ `src/platform/ai.ts` + `src/prefs.ts`。默认关闭、零后台请求；支持本地 Ollama 与任意 OpenAI 兼容接口（Base URL + 模型 + 可选 API Key + 测试连接）；校对面板显式点击触发，支持 `Esc` 取消与 `Ctrl+Z`/撤销整理，自动剥离 `<think>` 与多余围栏 |
 
 ## 本轮验证
 
-`1.1.0`（19）正式版已完成打包与发布验证。2026-12-27 通过 `pnpm typecheck`（8 份 `.po` 151 条词条）、39 项单测及 `bash tests/release-verify.sh`（隐私静检、校验和、从 `1.0.4` 升级/回退、30 次虚拟基准 F1 / 复制 / 1080p 贴图 P95 分别为 `17.20 / 32.54 / 18.29 ms`、`idleClean: true` 与运行中卸载，详见 [1.1.0 验证记录](testing/v1.1.0/verification.log)）。已覆盖安装 `1.1.0`（19）至用户扩展目录，待用户重启/重新登录后加载体验。
+`1.2.0-alpha.1`（20）已实现可选 AI 文字整理。2026-12-27 通过 `pnpm typecheck`（8 份 `.po` 全部 174 条词条与占位符校验）、41 项测试（含真实 `gjs` + `Soup 3.6` 调用 `build/helpers/ai-worker.js` 对本地回环服务器的 `200 OK` 与 `401` 鉴权验证）、静态隐私审计与 18 项设置键 GTK4 首选项隔离验证（[1.2.0-alpha.1 验证记录](testing/v1.2.0-alpha.1/verification.log)）。已覆盖安装 `1.2.0-alpha.1`（20）至用户扩展目录。用户在 `1.1.0` 实机使用中暂未发现其他缺陷。
 
 ## 下一步
 
-1. 用户重启/重新登录加载 `1.1.0`（19）后按下方清单在实体双屏上日常试用，发现问题优先按 `1.1.x` / [V12-01](roadmap/v1.2/README.md) 修复。
-2. 新功能开发转入 **[Snapin 1.2 开发计划](roadmap/v1.2/README.md)**（V12-02 OCR 基准与故障注入套件 → V12-03 滚动长截图正式化 → V12-04 独立浮动截图剪贴板面板 → V12-05 贴图工作台增强 → V12-06 标注与取色精细化）。以下为实体桌面重点核对项（仅使用专用测试图，注意系统剪贴板历史）：
+1. 重启/重新登录加载 `1.2.0-alpha.1`（20）后，在「首选项 → 截图 → AI 文字整理」填入本地 Ollama 或 OpenAI 兼容接口测试连接，并在 OCR 校对面板实测「AI 整理」「AI Markdown」「撤销整理」与 `Esc` 取消。
+2. 按用户提出的 **Ubuntu 18–26 多版本支持** 需求评估落地路径：当前 GNOME 扩展可先向下兼容 **GNOME Shell 46–50（Ubuntu 24.04–26.04）**；Ubuntu 18.04–22.04（GNOME 3.28–42，非 ESM 扩展体系）需由独立原生客户端 `Snapin-Desktop` 承接。其余 1.2 任务见 [1.2 路线图](roadmap/v1.2/README.md)。
 
-- [ ] 重新登录后核实运行会话为 `1.1.0`（19）。记录 GNOME、Wayland、显示器实际位置和缩放。参考布局为左侧 4K 150% 主屏、右侧 1080p 100% 副屏。
+- [ ] 重新登录后核实运行会话为 `1.2.0-alpha.1`（20）。记录 GNOME、Wayland、显示器实际位置和缩放。参考布局为左侧 4K 150% 主屏、右侧 1080p 100% 副屏。
 - [ ] 用测试窗口验证单击、空白处单击全屏、自由拖动、反向框选、跨屏和空洞，以及 F1 后按 `R` 或点击按钮重复上次选区；试用「更多 → 滚动长截图」手动滚动拼接、完成复制/贴图与取消。按 F3 后核对图片、剪贴板、下一次 F1 隐藏贴图及 `Alt+F3` 截图剪贴板展开/直贴/复制/清空。核对系统 Print。
 - [ ] 对缩放且半透明的贴图测试二次标注（悬浮按钮、右键、E 键、取消、空确认、箭/文字/遮挡/马赛克应用），确认位置/缩放/透明度与剪贴板不变，返回后贴图仍可直接拖动和右键。
 - [ ] 在专用中英文样图上分别做选区 OCR 和贴图 OCR。缩小贴图、调透明度，核对识别文字。验证取消、重试和 Ctrl+Enter 复制。

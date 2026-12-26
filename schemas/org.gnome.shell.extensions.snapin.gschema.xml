@@ -95,5 +95,21 @@
       <default>true</default>
       <summary>Show floating pin border and shadow</summary>
     </key>
+    <key name="ai-enabled" type="b">
+      <default>false</default>
+      <summary>Enable optional AI text cleanup in OCR review</summary>
+    </key>
+    <key name="ai-base-url" type="s">
+      <default>''</default>
+      <summary>OpenAI-compatible API base URL</summary>
+    </key>
+    <key name="ai-model" type="s">
+      <default>''</default>
+      <summary>Model name for AI text cleanup</summary>
+    </key>
+    <key name="ai-api-key" type="s">
+      <default>''</default>
+      <summary>Optional API key for AI text cleanup</summary>
+    </key>
   </schema>
 </schemalist>

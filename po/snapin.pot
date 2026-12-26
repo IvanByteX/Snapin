@@ -2,6 +2,36 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "AI Markdown"
+msgstr ""
+
+msgid "AI Text Cleanup"
+msgstr ""
+
+msgid "AI Tidy"
+msgstr ""
+
+msgid "AI authentication failed. Check your API key."
+msgstr ""
+
+msgid "AI request failed (HTTP %1)."
+msgstr ""
+
+msgid "AI request failed. Check the endpoint and model."
+msgstr ""
+
+msgid "AI request timed out. Try again."
+msgstr ""
+
+msgid "AI returned empty output."
+msgstr ""
+
+msgid "API Base URL"
+msgstr ""
+
+msgid "API Key (optional for local AI)"
+msgstr ""
+
 msgid "About"
 msgstr ""
 
@@ -77,6 +107,12 @@ msgstr ""
 msgid "Confirm"
 msgstr ""
 
+msgid "Connected · %1"
+msgstr ""
+
+msgid "Connection"
+msgstr ""
+
 msgid "Copy"
 msgstr ""
 
@@ -137,10 +173,22 @@ msgstr ""
 msgid "Ellipse"
 msgstr ""
 
+msgid "Enable AI Text Cleanup"
+msgstr ""
+
+msgid "Enable and configure AI in Preferences → Capture → AI Text Cleanup."
+msgstr ""
+
 msgid "English"
 msgstr ""
 
+msgid "Enter API Base URL and Model first."
+msgstr ""
+
 msgid "Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor"
+msgstr ""
+
+msgid "Example: local Ollama or OpenAI-compatible /v1 endpoint"
 msgstr ""
 
 msgid "Extract Text"
@@ -200,6 +248,9 @@ msgstr ""
 msgid "Interface Language"
 msgstr ""
 
+msgid "Invalid AI API URL. Check Preferences → Capture."
+msgstr ""
+
 msgid "Italian"
 msgstr ""
 
@@ -242,6 +293,9 @@ msgstr ""
 msgid "Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng."
 msgstr ""
 
+msgid "Model"
+msgstr ""
+
 msgid "More tools"
 msgstr ""
 
@@ -264,6 +318,12 @@ msgid "Offline Text Recognition"
 msgstr ""
 
 msgid "Open the session screenshot clipboard"
+msgstr ""
+
+msgid "Optional. Runs only when you click an AI button in OCR review. Works with local Ollama or any OpenAI-compatible API."
+msgstr ""
+
+msgid "Organizing with AI…"
 msgstr ""
 
 msgid "PNG Image"
@@ -422,10 +482,19 @@ msgstr ""
 msgid "Target Platform"
 msgstr ""
 
+msgid "Test Connection"
+msgstr ""
+
+msgid "Testing connection…"
+msgstr ""
+
 msgid "Text"
 msgstr ""
 
 msgid "Text input failed."
+msgstr ""
+
+msgid "Text is too long for AI cleanup."
 msgstr ""
 
 msgid "Toggle visibility of all floating pins"

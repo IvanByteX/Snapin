@@ -2,6 +2,7 @@ import {createToolbar} from './toolbar.js';
 import {iconButton, surfaceTheme} from '../platform/controls.js';
 import {openOcrPanel} from './ocr-panel.js';
 import type {OcrResult, OcrLanguage} from '../ocr/model.js';
+import type {AiResult} from '../ocr/ai.js';
 import type Gio from 'gi://Gio';
 import {showCandidates} from '../platform/candidates.js';
 import Clutter from 'gi://Clutter';
@@ -52,6 +53,7 @@ export interface SelectionOptions {
 
 export interface SelectionCallbacks {
     extract: (rect: Rect, annotations: Annotation[], language: OcrLanguage, job: Gio.Cancellable) => Promise<OcrResult>;
+    ai?: (mode: 'tidy' | 'markdown', text: string, job: Gio.Cancellable) => Promise<AiResult>;
     submit: (result: SelectionResult) => Promise<void>;
     editText: (initialText: string) => Promise<string | null>;
     pickColor: (x: number, y: number) => Promise<string | null>;
@@ -466,6 +468,7 @@ export function select(
         ocr = openOcrPanel(root, r, monitors, tr, {
             language: options.ocrLanguage,
             read: (language, job) => callbacks.extract({...r}, history.items.map(cloneAnnotation), language, job),
+            ai: callbacks.ai,
             close,
             copy: text => {
                 copyText(text);

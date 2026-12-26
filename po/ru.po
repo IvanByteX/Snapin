@@ -449,6 +449,75 @@ msgstr "Обнаружены повторяющиеся строки. Прокр
 msgid "Height limit reached. Copy or pin the result."
 msgstr "Достигнута максимальная высота. Скопируйте или закрепите."
 
+msgid "AI Text Cleanup"
+msgstr "Обработка текста ИИ"
+
+msgid "Optional. Runs only when you click an AI button in OCR review. Works with local Ollama or any OpenAI-compatible API."
+msgstr "Необязательно. Запускается только по нажатию кнопки ИИ в проверке OCR. Поддерживает локальный Ollama и любые OpenAI-совместимые API."
+
+msgid "Enable AI Text Cleanup"
+msgstr "Включить обработку текста ИИ"
+
+msgid "API Base URL"
+msgstr "Базовый URL API"
+
+msgid "Model"
+msgstr "Модель"
+
+msgid "API Key (optional for local AI)"
+msgstr "API-ключ (необязательно для локального ИИ)"
+
+msgid "Connection"
+msgstr "Подключение"
+
+msgid "Example: local Ollama or OpenAI-compatible /v1 endpoint"
+msgstr "Пример: локальный Ollama или OpenAI-совместимый /v1 адрес"
+
+msgid "Test Connection"
+msgstr "Проверить подключение"
+
+msgid "Testing connection…"
+msgstr "Проверка подключения…"
+
+msgid "Connected · %1"
+msgstr "Подключено · %1"
+
+msgid "Enter API Base URL and Model first."
+msgstr "Сначала укажите базовый URL API и модель."
+
+msgid "Enable and configure AI in Preferences → Capture → AI Text Cleanup."
+msgstr "Включите и настройте ИИ в Настройки → Снимок → Обработка текста ИИ."
+
+msgid "Invalid AI API URL. Check Preferences → Capture."
+msgstr "Некорректный URL API ИИ. Проверьте Настройки → Снимок."
+
+msgid "Text is too long for AI cleanup."
+msgstr "Текст слишком длинный для обработки ИИ."
+
+msgid "AI authentication failed. Check your API key."
+msgstr "Ошибка авторизации ИИ. Проверьте API-ключ."
+
+msgid "AI request timed out. Try again."
+msgstr "Превышено время ожидания запроса ИИ. Повторите попытку."
+
+msgid "AI request failed (HTTP %1)."
+msgstr "Ошибка запроса ИИ (HTTP %1)."
+
+msgid "AI returned empty output."
+msgstr "ИИ вернул пустой ответ."
+
+msgid "AI request failed. Check the endpoint and model."
+msgstr "Ошибка запроса ИИ. Проверьте адрес и модель."
+
+msgid "Organizing with AI…"
+msgstr "Обработка текста ИИ…"
+
+msgid "AI Tidy"
+msgstr "ИИ текст"
+
+msgid "AI Markdown"
+msgstr "ИИ Markdown"
+
 msgid "Version"
 msgstr "Версия"
 

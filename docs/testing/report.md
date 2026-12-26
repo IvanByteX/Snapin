@@ -1,3 +1,11 @@
+# 1.2.0-alpha.1 · 可选 AI 文字整理（OCR 校对）
+
+[验证记录](v1.2.0-alpha.1/verification.log) · [交接](../STATUS.md)
+
+- `pnpm typecheck`（8 份 `.po` 174 条词条与占位符检查）、41 项测试与静态隐私审计通过（核心扩展代码零网络依赖，仅独立 `src/helpers/ai-worker.ts` 按需加载 `Soup 3.0`，零硬编码远程地址）。
+- 新增本地回环 HTTP 测试验证真实 `gjs -m build/helpers/ai-worker.js` 的 OpenAI Chat Completions POST 请求、Bearer 鉴权、`200 OK` 内容解析（含 `<think>` 剥离与外层 Markdown 围栏剥离）及 `401` 鉴权错误分类。
+- 一次隔离 GNOME Shell 50.1 会话验证了 `en`/`zh_CN`/`ja` 首选项中的 AI 配置控件与全部 18 项设置键读写/重置。已安装至用户扩展目录，待用户配置本地 Ollama 或 OpenAI 兼容接口后实机体验。
+
 # 1.1.0 · 正式版发布验证
 
 [验证记录](v1.1.0/verification.log) · [1.2 计划](../roadmap/v1.2/README.md) · [交接](../STATUS.md)

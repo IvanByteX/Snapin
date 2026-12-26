@@ -1,4 +1,5 @@
 import {ocrLanguage} from './ocr/model.js';
+import {readAiConfig, runAiCleanup} from './platform/ai.js';
 import {recognize} from './platform/ocr.js';
 import {openOcrPanel} from './selection/ocr-panel.js';
 import {surfaceTheme} from './platform/controls.js';
@@ -306,6 +307,7 @@ export default class Snapin extends Extension {
             const review = openOcrPanel(root, box, monitorsInfo(), tr, {
                 language: ocrLanguage(this.settings?.get_string('ocr-language') ?? ''),
                 read: (language, job) => recognize(async () => bytes, language, job),
+                ai: (mode, text, job) => runAiCleanup(this.path, readAiConfig(this.settings), mode, text, job),
                 copy: text => { copyText(text); close(); },
                 close,
                 pin: close,
@@ -552,6 +554,7 @@ export default class Snapin extends Extension {
                         // Use the same flattened image as Copy and Pin, including any opaque redactions.
                         return recognize(() => this.encodeSelection(snapshot, frame, rect, annotations, job), language, job);
                     },
+                    ai: (mode, text, job) => runAiCleanup(this.path, readAiConfig(this.settings), mode, text, job),
                     editText,
                     pickColor: async (px, py) => snapshot ? pickColorFromSnapshot(snapshot, frame, px, py) : null,
                     copyText,
