@@ -93,7 +93,7 @@ export async function probe(ext){
         const snapshot=await freeze();
         const frame=geometry(snapshot);
         console.log('SNAPIN_FRAME',JSON.stringify(frame));
-        const area={x:0,y:0,width:frame.width,height:750};
+        const area=name==='ocr'?{x:365,y:100,width:1150,height:870}:{x:0,y:0,width:frame.width,height:750};
         save(name,await encode(snapshot,area,[area],new Gio.Cancellable()));
     }
     async function readClipboardBytes(mime='image/png'){
@@ -125,6 +125,13 @@ export async function probe(ext){
         key(k);
         await until(()=>ext.state==='idle','exit');
         if(ext.overlay||Main.actionMode!==1)throw Error('modal leak');
+    }
+
+    if (GLib.getenv('SNAPIN_OCR') === '1') {
+        const {testOcr} = await import('./ocr.js');
+        await testOcr({ext, board, click, key, keyCombo, start, drag, delay, until, assert, sample});
+        console.log('SNAPIN_PASS');
+        return;
     }
 
     // Click the real panel button with a virtual pointer. Only the synthetic

@@ -1,3 +1,6 @@
+import {openOcrPanel} from './ocr-panel.js';
+import type {OcrResult, OcrLanguage} from '../ocr/model.js';
+import type Gio from 'gi://Gio';
 import {showCandidates} from '../platform/candidates.js';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -44,6 +47,7 @@ export interface SelectionOptions {
 }
 
 export interface SelectionCallbacks {
+    extract: (rect: Rect, annotations: Annotation[], language: OcrLanguage, job: Gio.Cancellable) => Promise<OcrResult>;
     submit: (result: SelectionResult) => Promise<void>;
     editText: (initialText: string) => Promise<string | null>;
     pickColor: (x: number, y: number) => Promise<string | null>;
@@ -144,6 +148,7 @@ export function select(
     let sampleId = 0;
     let destroyed = false;
     root.connect('destroy', () => { destroyed = true; });
+    let ocr: ReturnType<typeof openOcrPanel> | undefined;
     let contextMenu: St.BoxLayout | undefined;
 
     let r: Rect = {x: 0, y: 0, width: 0, height: 0};
@@ -320,6 +325,7 @@ export function select(
     const redoBtn = makeButton(palette, tr('Redo'), tr('Redo'), 'snapin-tool-btn', doRedo);
     const delBtn = makeButton(palette, tr('Delete'), tr('Delete'), 'snapin-tool-btn', doDeleteSelected);
     addSep(primary);
+    makeButton(primary, tr('Extract Text'), tr('Extract Text'), 'snapin-action-btn', extractText);
     makeButton(primary, tr('Pin'), tr('Pin to Screen'), 'snapin-action-btn', () => triggerExport('pin'));
     makeButton(primary, tr('Copy'), tr('Copy'), 'snapin-action-btn snapin-primary-btn', () => triggerExport('copy'));
     makeButton(palette, tr('Save As'), tr('Save As'), 'snapin-action-btn', () => triggerExport('save'));
@@ -346,6 +352,7 @@ export function select(
             [tr('Copy'), () => triggerExport('copy')],
             [tr('Save As'), () => triggerExport('save')],
             [tr('Pin to Screen'), () => triggerExport('pin')],
+            [tr('Extract Text'), extractText],
             [tr('Color Picker'), () => void sampleColorAt(x, y)],
             [tr('Undo'), () => doUndo()],
             [tr('Redo'), () => doRedo()],
@@ -455,6 +462,31 @@ export function select(
             history.commit(next);
             repaint();
         }
+    }
+
+    function extractText() {
+        if (ocr || busy || editor || drag || draft || movingAnn || !r.width || !r.height || !crop(r, frame)) return;
+        closeContextMenu();
+        sampleId++;
+        toolbar.hide();
+        magnifier.hide();
+        label.hide();
+        root.grab_key_focus();
+        const close = () => {
+            if (!ocr || destroyed) return;
+            const old = ocr;
+            ocr = undefined;
+            root.grab_key_focus();
+            old.panel.destroy();
+            label.show();
+            draw();
+        };
+        ocr = openOcrPanel(root, r, monitors, tr, {
+            read: (language, job) => callbacks.extract({...r}, history.items.map(cloneAnnotation), language, job),
+            close,
+            copy: text => { copyText(text); stop(); },
+            pin: () => { close(); triggerExport('pin'); },
+        });
     }
 
     function triggerExport(action: ExportAction) {
@@ -652,6 +684,14 @@ export function select(
     function listen(signal: string, fn: (e: Clutter.Event) => boolean | void) {
         root.connect(signal, (_, e: Clutter.Event) => {
             try {
+                if (ocr) {
+                    if (signal === 'key-press-event') {
+                        if (root.has_key_focus()) ocr.key(e);
+                        return Clutter.EVENT_STOP;
+                    }
+                    const target = global.stage.get_event_actor(e) ?? e.get_source();
+                    return target && ocr.panel.contains(target) ? Clutter.EVENT_PROPAGATE : Clutter.EVENT_STOP;
+                }
                 if (busy) {
                     if (signal === 'key-press-event' && e.get_key_symbol() === Clutter.KEY_Escape) stop();
                     return Clutter.EVENT_STOP;
@@ -883,6 +923,10 @@ export function select(
         const ctrl = (state & Clutter.ModifierType.CONTROL_MASK) !== 0;
         const shift = (state & Clutter.ModifierType.SHIFT_MASK) !== 0;
 
+        if (!(state & pinModifiers) && (k === Clutter.KEY_o || k === Clutter.KEY_O)) {
+            extractText();
+            return;
+        }
         if (!ctrl && !shift && (k === Clutter.KEY_c || k === Clutter.KEY_C)) {
             void sampleColorAt(pointer.x, pointer.y);
             return;

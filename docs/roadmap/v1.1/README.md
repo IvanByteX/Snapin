@@ -1,6 +1,6 @@
 # Snapin 1.1 开发计划
 
-**状态为设计提案，当前源码版本为 1.0.4。** 本版必须交付离线文字提取。另一条主线是缩短标注操作，同时保留框选后直接按 F3 贴图的习惯。
+**开发分支已实现首版 OCR，见[隔离桌面验证](../../testing/report.md)。主分支基线为 1.0.4，以下为 1.1 完整目标。** 本版必须交付离线文字提取。另一条主线是缩短标注操作，同时保留框选后直接按 F3 贴图的习惯。
 
 [交互原型](prototype.html) · [工具栏](preview.png) · [更多工具](more.png) · [中文输入](ime.png) · [贴图操作](pin.png) · [既有版本测试记录](../../testing/report.md)
 
@@ -43,7 +43,7 @@
 
 ### 技术选型与验证
 
-先评估 [Tesseract](https://github.com/tesseract-ocr/tesseract)。它是可以在本地运行的开源文字识别引擎。[多语言识别说明](https://tesseract-ocr.github.io/tessdoc/Command-Line-Usage.html)介绍了组合语言包和顺序的影响。Ubuntu 候选依赖为 `tesseract-ocr`、`tesseract-ocr-chi-sim`、`tesseract-ocr-eng`。不自动安装软件或下载模型。交付时列出已验证版本、安装方法、缺失依赖提示和许可证。引擎尚未定案。
+先评估 [Tesseract](https://github.com/tesseract-ocr/tesseract)。它是可以在本地运行的开源文字识别引擎。[多语言识别说明](https://tesseract-ocr.github.io/tessdoc/Command-Line-Usage.html)介绍了组合语言包和顺序的影响。Ubuntu 候选依赖为 `tesseract-ocr`、`tesseract-ocr-chi-sim`、`tesseract-ocr-eng`。不自动安装软件或下载模型。交付时列出已验证版本、安装方法、缺失依赖提示和许可证。首个开发包已接入 Tesseract，默认使用中文优先顺序。完整验收集测量后再决定是否更换引擎。
 
 - 先用同一组样图比较 `chi_sim+eng`、`eng+chi_sim`、原图与深色背景反转。若中文小字或混排未达标，再对比轻量本地 PaddleOCR 方案，记录安装体积、离线可用性、CPU 延迟、内存和分发条件。
 - 在 `src/extension.ts` 复用 `encodeSelection()` 的最终合成图。识别器只收到用户框选的可见成品。实色遮挡下的原文、屏幕空洞、候选窗和浮动 UI 不得出现在输入里。马赛克可能保留可辨文字，隐私信息用不透明实色覆盖。

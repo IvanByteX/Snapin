@@ -34,6 +34,8 @@ Use a GNOME Shell 50 system with a session bus, GJS and GTK 4. Run these suites 
 | Command | Coverage |
 | --- | --- |
 | `pnpm integration` | Two isolated Wayland dual-monitor layouts |
+| `pnpm test:ocr` | Real OCR with Tesseract 5, Chinese and English packs and Noto Sans CJK SC. Without an engine, checks the missing dependency path only |
+| `SNAPIN_OCR=1 pnpm test:fcitx` | Chinese preedit in OCR results. Requires both OCR and Fcitx dependencies |
 | `pnpm test:fcitx` | Fcitx 5, XWayland and Pinyin in an isolated desktop |
 | `pnpm verify:release` | Static checks, checksums, installation, benchmark and removal. Upgrade and rollback require an earlier versioned ZIP in `dist/` |
 | `pnpm desktop --check` | Test-chart placement on the current physical screens |

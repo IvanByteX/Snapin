@@ -256,3 +256,60 @@ msgstr "收起工具"
 
 msgid "Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor"
 msgstr "Enter 换行   ·   Ctrl+Enter 确认   ·   Esc 取消文字   ·   Ctrl+E 外部编辑"
+
+msgid "Extract Text"
+msgstr "提取文字"
+
+msgid "Review text"
+msgstr "校对识别结果"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Retry"
+msgstr "重试"
+
+msgid "Copy Text"
+msgstr "复制文字"
+
+msgid "Discard changes"
+msgstr "放弃修改"
+
+msgid "Keep editing"
+msgstr "继续编辑"
+
+msgid "Install Tesseract OCR and the Chinese and English language packs to extract text."
+msgstr "请安装 tesseract-ocr、tesseract-ocr-chi-sim 和 tesseract-ocr-eng 后重试。"
+
+msgid "Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng."
+msgstr "缺少语言包，请安装 tesseract-ocr-chi-sim 和 tesseract-ocr-eng。"
+
+msgid "No text found. Try selecting a smaller area around the text."
+msgstr "未识别到文字，请尝试框紧文字区域。"
+
+msgid "Recognition timed out. Try a smaller selection."
+msgstr "识别超时，请缩小选区后重试。"
+
+msgid "Selection or result too large. Try a smaller area."
+msgstr "图片或识别结果过大，请缩小选区。"
+
+msgid "Could not read this image. Retry or change the selection."
+msgstr "识别失败，请重试或调整选区。"
+
+msgid "Recognizing locally…"
+msgstr "正在本地识别…"
+
+msgid "Simplified Chinese + English"
+msgstr "简体中文 + English"
+
+msgid "English"
+msgstr "英语"
+
+msgid "Simplified Chinese"
+msgstr "简体中文"
+
+msgid "English only"
+msgstr "仅识别英文"
+
+msgid "Chinese only"
+msgstr "仅识别中文"

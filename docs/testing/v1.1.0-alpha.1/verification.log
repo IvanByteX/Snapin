@@ -1,0 +1,18 @@
+GNOME Shell-Message: 00:35:27.426: SNAPIN_FRAME {"bounds":{"x":0,"y":0,"width":4480,"height":1440},"monitors":[{"x":0,"y":0,"width":1920,"height":1080},{"x":1920,"y":0,"width":2560,"height":1440}],"scale":1.5,"width":6720,"height":2160}
+GNOME Shell-Message: 00:35:27.685: SNAPIN_SELECT_MS 30.025
+GNOME Shell-Message: 00:35:27.940: SNAPIN_OCR_MISSING_OK
+GNOME Shell-Message: 00:35:27.940: SNAPIN_PASS
+GNOME Shell-Message: 00:35:32.190: SNAPIN_FRAME {"bounds":{"x":0,"y":0,"width":4480,"height":1440},"monitors":[{"x":0,"y":0,"width":1920,"height":1080},{"x":1920,"y":0,"width":2560,"height":1440}],"scale":1.5,"width":6720,"height":2160}
+GNOME Shell-Message: 00:35:32.454: SNAPIN_SELECT_MS 31.529
+GNOME Shell-Message: 00:35:32.988: SNAPIN_FRAME {"bounds":{"x":0,"y":0,"width":4480,"height":1440},"monitors":[{"x":0,"y":0,"width":1920,"height":1080},{"x":1920,"y":0,"width":2560,"height":1440}],"scale":1.5,"width":6720,"height":2160}
+GNOME Shell-Message: 00:35:33.694: SNAPIN_OCR_REDACTION_OK
+GNOME Shell-Message: 00:35:33.987: SNAPIN_OCR_COPY_OK
+GNOME Shell-Message: 00:35:33.997: SNAPIN_SELECT_MS 10.124
+GNOME Shell-Message: 00:35:34.371: SNAPIN_SELECT_MS 10.114
+GNOME Shell-Message: 00:35:35.022: SNAPIN_OCR_CANCEL_PIN_OK
+GNOME Shell-Message: 00:35:35.022: SNAPIN_PASS
+GNOME Shell-Message: 00:35:46.191: SNAPIN_FCITX_SPACE_NUMBER_OK
+GNOME Shell-Message: 00:35:47.286: SNAPIN_FCITX_ESCAPE_EDGE_OK
+GNOME Shell-Message: 00:35:47.307: SNAPIN_FCITX_ENTER_OK
+GNOME Shell-Message: 00:35:49.127: SNAPIN_OCR_FCITX_OK
+GNOME Shell-Message: 00:35:49.127: SNAPIN_PASS

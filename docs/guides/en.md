@@ -2,6 +2,20 @@
 
 [Back to overview](../../README.md)
 
+## Offline text extraction
+
+In 1.1.0-alpha.1, press **O** or click **Extract Text** after selecting an area. Review the editable text, then click **Copy Text** or press Ctrl+Enter to copy everything. Esc returns to the image. F3 pins the image. When you have edits, choose whether to keep editing or discard them.
+
+On Ubuntu, install Tesseract 5 and its language data. Ensure the desktop session can find the executable. Check that `tesseract --list-langs` includes `chi_sim` and `eng`.
+
+```bash
+sudo apt install tesseract-ocr tesseract-ocr-chi-sim tesseract-ocr-eng
+```
+
+OCR sees the flattened selection including annotations. Use solid redaction for sensitive text. Copying is explicit. Recognition assumes one block of text and may collapse whitespace or misread tables and code. Check results before use. Limits are 16 megapixels, 10 seconds and 1 MiB of returned text.
+
+![OCR on an isolated GNOME desktop](../testing/v1.1.0-alpha.1/ocr.png)
+
 ## Toolbar and inline text
 
 Select **More ▾** to reveal additional tools, colors, redo, delete, save and cancel. Select **Less ▴** to return to a single row.

@@ -28,6 +28,7 @@ if [[ ${SNAPIN_FCITX:-0} == 1 ]]; then
     cp tests/fcitx.js "$target/probe.js"
 else
     cp tests/probe.js "$target/"
+    if [[ ${SNAPIN_OCR:-0} == 1 ]]; then cp tests/ocr.js "$target/"; fi
 fi
 echo '
 import {probe} from "./probe.js";

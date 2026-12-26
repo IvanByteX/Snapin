@@ -134,3 +134,40 @@
     selected-color: #ffffff;
 }
 .snapin-panel-icon { icon-size: 19px; -st-icon-style: regular; }
+
+.snapin-ocr {
+    background-color: #232731;
+    color: #f1f4fb;
+    padding: 14px;
+    spacing: 10px;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.36);
+}
+.snapin-ocr-title { font-size: 16px; font-weight: bold; }
+.snapin-ocr-row { spacing: 8px; }
+.snapin-ocr-info, .snapin-ocr-hint { color: #c4d1e3; font-size: 13px; }
+.snapin-ocr-scroll { background-color: #151923; border-radius: 8px; }
+.snapin-ocr-text, .snapin-ocr-text:focus {
+    color: #f6f7fa;
+    background-color: #151923;
+    caret-color: white;
+    selection-background-color: #235edb;
+    selected-color: white;
+    border-radius: 8px;
+    border: 1px solid #5e94ee;
+    padding: 9px;
+    font-size: 15px;
+}
+.snapin-ocr-button {
+    padding: 7px 12px;
+    color: #f1f4fb;
+    font-size: 13px;
+    font-weight: bold;
+    border-radius: 8px;
+    background-color: #373e4d;
+}
+.snapin-ocr-button:hover { background-color: #465369; }
+.snapin-ocr-primary { background-color: #235edb; color: #fff; }
+.snapin-ocr-primary:hover { background-color: #3574ee; }
+.snapin-ocr-text:focus { box-shadow: none; }

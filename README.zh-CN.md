@@ -19,7 +19,7 @@ Snapin 在本地运行，按需读取剪贴板图片，主动保存时才写入�
 目标环境为 Ubuntu 26.04、GNOME Shell 50 和 Wayland。构建需要 Node.js 24、pnpm 12.31.0、Git、`glib-compile-schemas` 和 `zip`。后两项由 Ubuntu 的 `libglib2.0-bin` 和 `zip` 软件包提供。
 
 ```bash
-git clone https://github.com/IvanByteX/Snapin.git
+git clone --branch feature/ocr https://github.com/IvanByteX/Snapin.git
 cd Snapin
 pnpm install --frozen-lockfile
 pnpm run package
@@ -38,6 +38,6 @@ gnome-extensions info snapin@ivanbyte.local
 ## 当前进度
 
 - **1.0.4** 支持 100% 和 150% 混合缩放。[验证记录](docs/testing/report.md)包含虚拟双屏和 Fcitx 5 拼音测试。XWayland 候选窗镜像目前仅支持键盘选词，实机登录会话仍需复测。
-- **1.1** 正在规划。[离线文字提取和新版工具栏](docs/roadmap/v1.1/)提供了模拟数据演示。1.0.4 尚未包含 OCR。
+- **1.1.0-alpha.1** 开发分支已支持本地文字提取。需安装 Tesseract 和语言包。见[识别说明](docs/guides/zh-CN.md#离线文字提取)和[实测截图](docs/testing/v1.1.0-alpha.1/ocr.png)。[其他界面改版](docs/roadmap/v1.1/)仍在规划，主分支 1.0.4 未包含 OCR。
 
 [参与开发](CONTRIBUTING.md) · [文档目录](docs/README.md) · [GPL-3.0-or-later](COPYING.md) · [许可证全文](LICENSE)

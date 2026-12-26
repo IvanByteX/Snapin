@@ -101,7 +101,7 @@ function frameBinaryJson(spec: unknown, body: Uint8Array): Uint8Array {
     return out;
 }
 
-async function communicateSubprocess(
+export async function communicateSubprocess(
     argv: string[],
     stdinBytes: GLib.Bytes,
     cancel?: Gio.Cancellable,

@@ -11,6 +11,9 @@ msgstr ""
 msgid "Arrow"
 msgstr ""
 
+msgid "Back"
+msgstr ""
+
 msgid "Cancel"
 msgstr ""
 
@@ -27,6 +30,9 @@ msgid "Change"
 msgstr ""
 
 msgid "Changes take effect the next time you reopen Snapin or Preferences."
+msgstr ""
+
+msgid "Chinese only"
 msgstr ""
 
 msgid "Click Through"
@@ -53,6 +59,12 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
+msgid "Copy Text"
+msgstr ""
+
+msgid "Could not read this image. Retry or change the selection."
+msgstr ""
+
 msgid "Ctrl+Enter to confirm · Enter for new line"
 msgstr ""
 
@@ -77,6 +89,9 @@ msgstr ""
 msgid "Disable click-through on all floating pins"
 msgstr ""
 
+msgid "Discard changes"
+msgstr ""
+
 msgid "Display a zoomed loupe and pixel color readout near the pointer"
 msgstr ""
 
@@ -86,7 +101,16 @@ msgstr ""
 msgid "Ellipse"
 msgstr ""
 
+msgid "English"
+msgstr ""
+
+msgid "English only"
+msgstr ""
+
 msgid "Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor"
+msgstr ""
+
+msgid "Extract Text"
 msgstr ""
 
 msgid "Failed to decode clipboard image."
@@ -119,7 +143,13 @@ msgstr ""
 msgid "Image is too large to pin."
 msgstr ""
 
+msgid "Install Tesseract OCR and the Chinese and English language packs to extract text."
+msgstr ""
+
 msgid "Interface Language"
+msgstr ""
+
+msgid "Keep editing"
 msgstr ""
 
 msgid "Keyboard Shortcuts"
@@ -137,6 +167,9 @@ msgstr ""
 msgid "Maintenance"
 msgstr ""
 
+msgid "Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng."
+msgstr ""
+
 msgid "More tools"
 msgstr ""
 
@@ -150,6 +183,9 @@ msgid "Native GNOME Shell 50 screenshot, annotation and floating pin extension."
 msgstr ""
 
 msgid "No image on the clipboard"
+msgstr ""
+
+msgid "No text found. Try selecting a smaller area around the text."
 msgstr ""
 
 msgid "PNG Image"
@@ -179,6 +215,12 @@ msgstr ""
 msgid "Press a new shortcut key, or Esc to cancel."
 msgstr ""
 
+msgid "Recognition timed out. Try a smaller selection."
+msgstr ""
+
+msgid "Recognizing locally…"
+msgstr ""
+
 msgid "Rectangle"
 msgstr ""
 
@@ -203,6 +245,12 @@ msgstr ""
 msgid "Restore default values for Snapin without affecting other GNOME settings."
 msgstr ""
 
+msgid "Retry"
+msgstr ""
+
+msgid "Review text"
+msgstr ""
+
 msgid "Save As"
 msgstr ""
 
@@ -213,6 +261,9 @@ msgid "Select"
 msgstr ""
 
 msgid "Select an area on a display"
+msgstr ""
+
+msgid "Selection or result too large. Try a smaller area."
 msgstr ""
 
 msgid "Shortcut already in use (%1)"
@@ -228,6 +279,12 @@ msgid "Show Magnifier"
 msgstr ""
 
 msgid "Show Pin Border and Shadow"
+msgstr ""
+
+msgid "Simplified Chinese"
+msgstr ""
+
+msgid "Simplified Chinese + English"
 msgstr ""
 
 msgid "Steps"

@@ -1,3 +1,4 @@
+import {recognize} from './platform/ocr.js';
 import {createPanel} from './platform/panel.js';
 import Shell from 'gi://Shell';
 import type Clutter from 'gi://Clutter';
@@ -344,6 +345,13 @@ export default class Snapin extends Extension {
                 },
                 {
                     submit,
+                    extract: async (rect, annotations, language, job) => {
+                        const region = crop(rect, frame);
+                        if (!region || id !== this.generation) return {status: 'failed'};
+                        if (region.pixels.width * region.pixels.height > 16_000_000) return {status: 'large'};
+                        // Use the same flattened image as Copy and Pin, including any opaque redactions.
+                        return recognize(() => this.encodeSelection(snapshot, frame, rect, annotations, job), language, job);
+                    },
                     editText,
                     pickColor: (px, py) => pickColorFromSnapshot(snapshot, frame, px, py),
                     copyText,

@@ -2,6 +2,12 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.1.0-alpha.1] - Development branch
+
+- Extract text from the flattened selection with local Tesseract 5 and review it on the frozen screen.
+- Press O to recognize, Ctrl+Enter to copy reviewed text or F3 to pin the selection.
+- Add isolated GNOME tests for OCR, Fcitx preedit, cancellation, no-engine fallback and opaque redaction.
+
 ## [1.0.4] - 2026-12-26
 
 - Show Fcitx 5 Classic UI XWayland candidates beside the inline caret. Preserve keyboard selection and cancellation while composing.

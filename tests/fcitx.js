@@ -107,6 +107,34 @@ export async function probe(ext){
         ext.stop();
         await delay(200);
         assert(!ext.overlay && ext.state==='idle','cleanup while composing');
+        if (GLib.getenv('SNAPIN_OCR') === '1') {
+            const sample = new St.Label({x:280,y:170,width:500,height:112,
+                style:'font-size: 30px; color: black; background-color: white; padding: 18px;',
+                text:'Snapin 2026'});
+            board.add_child(sample);
+            await delay(180);
+            key(Clutter.KEY_F1);
+            await until(()=>ext.state==='selecting','OCR capture');
+            await drag(286,176,772,276);
+            key(Clutter.KEY_o);
+            await until(()=>global.stage.get_key_focus() instanceof Clutter.Text &&
+                global.stage.get_key_focus().get_text().includes('2026'),'OCR review',1200);
+            const review=global.stage.get_key_focus();
+            Gio.Subprocess.new(['fcitx5-remote','-s','pinyin'],0);
+            await delay(300);
+            for (const k of 'nihao') {
+                key(k.charCodeAt(0));
+                await delay(85);
+            }
+            await until(()=>review.has_preedit() && panel()?.mapped,'OCR candidates');
+            key(Clutter.KEY_F3);
+            await delay(120);
+            assert(ext.state==='selecting' && review.has_preedit(),'OCR preedit blocks pin');
+            key(Clutter.KEY_space);
+            await until(()=>review.get_text().includes('你好')&&!panel(),'OCR Chinese correction');
+            ext.stop();
+            console.log('SNAPIN_OCR_FCITX_OK');
+        }
     } finally {
         board.destroy();
         proc.force_exit();
