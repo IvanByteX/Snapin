@@ -8,7 +8,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import {crop, clamp, selectionMonitor, type Frame, type Rect} from '../capture/geometry.js';
-import {adjust, anchor, handles, hit, hoverTarget, type Mode, type Point} from './model.js';
+import {adjust, anchor, handles, hit, hoverTarget, isClickJitter, type Mode, type Point} from './model.js';
 import {
     type Annotation,
     type ToolKind,
@@ -615,8 +615,9 @@ export function select(
         }
         preview = next;
         previewMonitor = m;
-        const {x, y, width: w, height: h} = preview?.rect ?? r;
-        if (preview) border.add_style_class_name('snapin-window-preview');
+        const armed = drag?.window;
+        const {x, y, width: w, height: h} = armed ?? preview?.rect ?? r;
+        if (preview || armed) border.add_style_class_name('snapin-window-preview');
         else border.remove_style_class_name('snapin-window-preview');
         place(masks[0], 0, 0, bounds.width, y);
         place(masks[1], 0, y, x, h);
@@ -648,13 +649,16 @@ export function select(
         const [, lw] = label.get_preferred_width(-1);
         const [, lh] = label.get_preferred_height(-1);
         const left = full ? x : m.x + (m.width - lw) / 2;
-        // Keep the caption off the primary actions when a side has no room.
+        // Keep the caption off both the selection and the toolbar, including tiny corner selections.
         let top = m.y + 46;
         if (full) {
             const above = y - lh - 14;
             const below = y + h + 14;
-            if (above >= m.y && (!showBar || below + 52 <= m.y + m.height)) top = above;
+            const barFitsBelow = below + 52 <= m.y + m.height;
+            if (above >= m.y && (!showBar || barFitsBelow)) top = above;
+            else if (showBar && !barFitsBelow && above - 58 >= m.y) top = above - 58;
             else if (!showBar && below + lh <= m.y + m.height) top = below;
+            else if (showBar && barFitsBelow && below + 58 + lh <= m.y + m.height) top = below + 58;
             else top = y + 10;
         }
         label.set_position(
@@ -816,7 +820,7 @@ export function select(
         selectedId = null;
         const window = !r.width && !r.height ? hoverTarget(options.windows, monitors, pointer, bounds)?.rect ?? null : null;
         drag = {r, from: pointer, mode, window};
-        r = adjust(r, drag.mode, pointer, pointer, bounds);
+        if (!window) r = adjust(r, drag.mode, pointer, pointer, bounds);
         draw();
     });
 
@@ -874,9 +878,9 @@ export function select(
             else updateMagnifier();
             return;
         }
-        // Any actual drag wins, including a one-pixel crop or a drag back to the origin.
-        if (pointer.x !== drag.from.x || pointer.y !== drag.from.y) drag.window = null;
-        r = adjust(drag.r, drag.mode, drag.from, pointer, bounds);
+        // Tolerate minor hand jitter on click; exceeding the threshold always commits to a custom drag.
+        if (drag.window && !isClickJitter(drag.from, pointer)) drag.window = null;
+        if (!drag.window) r = adjust(drag.r, drag.mode, drag.from, pointer, bounds);
         draw();
     }
 

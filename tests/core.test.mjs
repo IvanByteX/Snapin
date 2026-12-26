@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {crop,mapAxis,validFrame} from '../build/capture/geometry.js';
-import {adjust,anchor,handles,hit,hoverTarget,resolveLastSelection,windowAt} from '../build/selection/model.js';
+import {adjust,anchor,handles,hit,hoverTarget,isClickJitter,resolveLastSelection,windowAt} from '../build/selection/model.js';
 import {ClipHistory,thumbSize} from '../build/clipboard/model.js';
 import {INTERFACE_LANGUAGES,translator} from '../build/i18n/index.js';
 import {
@@ -372,6 +372,8 @@ test('window preview picks the top frame with half-open edges and clips off-scre
     assert.deepEqual(hoverTarget([top, back], frame.monitors, {x: 1200, y: 500}, bounds), {rect: frame.monitors[0], kind: 'screen'});
     assert.deepEqual(hoverTarget([], frame.monitors, {x: 2400, y: 500}, bounds), {rect: frame.monitors[1], kind: 'screen'});
     assert.equal(hoverTarget([], frame.monitors, {x: 200, y: 1200}, bounds), null);
+    assert.equal(isClickJitter({x: 100, y: 100}, {x: 102, y: 103}), true);
+    assert.equal(isClickJitter({x: 100, y: 100}, {x: 105, y: 100}), false);
 });
 
 test('window preview stays in logical coordinates across monitors and preserves gaps on export', () => {

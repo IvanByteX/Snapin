@@ -206,7 +206,6 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     function run() {
         if (job || disposed) return;
         pending = undefined;
-        undoStack = [];
         entry.reactive = input.reactive = true;
         alternative = undefined;
         const current = (job = new Gio.Cancellable());
@@ -226,6 +225,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
                 if (disposed || job !== current) return;
                 job = undefined;
                 if (result.status === 'ok') {
+                    undoStack = [];
                     original = result.text;
                     entry.set_text(original);
                     input.set_cursor_position(0);

@@ -2,6 +2,13 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.1.0-rc.1] - Release candidate (feature-complete)
+
+- Add a 4 px click-jitter debounce when single-clicking a window or empty screen after F1 so micro hand movement no longer aborts the click selection.
+- Support GNOME High Contrast accessibility mode (`org.gnome.desktop.a11y.interface` `high-contrast`) with solid high-contrast surfaces, borders and focus outlines.
+- Avoid overlapping tiny corner selections with the capture caption when the toolbar flips above or sits below.
+- Preserve OCR formatting undo history if a retry fails before new text arrives.
+
 ## [1.1.0-alpha.8] - Development branch
 
 - Add manual scrolling long-screenshot prototype (**More → Scroll Capture**) using an exterior click-through frame and floating HUD on Wayland so real applications scroll natively underneath.

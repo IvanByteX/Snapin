@@ -62,6 +62,12 @@ export function hoverTarget(
     return screen ? {rect: screen, kind: 'screen'} : null;
 }
 
+export const CLICK_DRAG_THRESHOLD = 4;
+
+export function isClickJitter(from: Point, to: Point, threshold = CLICK_DRAG_THRESHOLD): boolean {
+    return Math.hypot(to.x - from.x, to.y - from.y) <= threshold;
+}
+
 export interface SavedSelection {
     rect: Rect;
     bounds: Rect;

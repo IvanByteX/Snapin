@@ -1,0 +1,12 @@
+=== unit ===
+ℹ pass 39
+ℹ fail 0
+ℹ skipped 0
+=== privacy static check ===
+PRIVACY_STATIC_OK
+=== 1.1.0-rc.1 smoke ===
+SNAPIN_PREFS_OK 14
+GNOME Shell-Message: 02:02:09.008: SNAPIN_V04_PREFS_OK
+GNOME Shell-Message: 02:02:09.008: SNAPIN_CLIPBOARD_OK
+GNOME Shell-Message: 02:02:09.008: SNAPIN_REPEAT_OK
+GNOME Shell-Message: 02:02:09.008: SNAPIN_PASS

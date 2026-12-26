@@ -166,7 +166,14 @@ export function toolIcon(name: string, size = 18) {
 // Read once per overlay. A preference change takes effect on the next capture.
 export function surfaceTheme() {
     const settings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
-    return settings.get_string('color-scheme') === 'prefer-dark' ? 'snapin-dark' : 'snapin-light';
+    const base = settings.get_string('color-scheme') === 'prefer-dark' ? 'snapin-dark' : 'snapin-light';
+    try {
+        const a11y = new Gio.Settings({schema_id: 'org.gnome.desktop.a11y.interface'});
+        if (a11y.get_boolean('high-contrast')) return base + ' snapin-high-contrast';
+    } catch {
+        // Optional a11y schema may be absent in minimal test environments.
+    }
+    return base;
 }
 
 export function iconButton(name: string, title: string, caption = '') {
