@@ -132,6 +132,33 @@ const strokes: Record<string, number[][]> = {
         [7, 17, 17, 17],
         [8, 12, 16, 12],
     ],
+    passthrough: [
+        [3, 4, 8, 4],
+        [12, 4, 17, 4],
+        [20, 4, 20, 9],
+        [3, 8, 3, 14],
+        [3, 18, 9, 18],
+        [11, 10, 21, 16, 16, 17, 14, 22, 11, 10],
+    ],
+    loupe: [
+        [15.5, 15.5, 21, 21],
+        [8, 10, 12, 10],
+        [10, 8, 10, 12],
+    ],
+    record: [],
+    help: [
+        [9.5, 9, 9.5, 7.5, 12, 6, 14.5, 7.5, 14.5, 10, 12, 11.5, 12, 14],
+    ],
+    dock: [
+        [4, 4, 4, 20],
+        [8, 12, 20, 12],
+        [12, 8, 8, 12, 12, 16],
+    ],
+    compare: [
+        [12, 3, 12, 21],
+        [4, 6, 9, 6, 9, 18, 4, 18, 4, 6],
+        [15, 6, 20, 6, 20, 18, 15, 18, 15, 6],
+    ],
 };
 
 function paint(cr: Cairo.Context, name: string) {
@@ -198,6 +225,21 @@ function paint(cr: Cairo.Context, name: string) {
             cr.lineTo(19.5, 7.2);
             cr.lineTo(14.8, 9.5);
             break;
+        case 'loupe':
+            cr.arc(10, 10, 6.5, 0, 2 * Math.PI);
+            break;
+        case 'record':
+            cr.arc(12, 12, 8.5, 0, 2 * Math.PI);
+            cr.stroke();
+            cr.arc(12, 12, 4.2, 0, 2 * Math.PI);
+            cr.fill();
+            return;
+        case 'help':
+            cr.arc(12, 12, 9.5, 0, 2 * Math.PI);
+            cr.stroke();
+            cr.arc(12, 17.2, 1.1, 0, 2 * Math.PI);
+            cr.fill();
+            return;
     }
     cr.stroke();
 }

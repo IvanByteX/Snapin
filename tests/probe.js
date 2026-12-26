@@ -135,6 +135,128 @@ export async function probe(ext){
         console.log('SNAPIN_V04_PREFS_OK');
     }
 
+    if (GLib.getenv('SNAPIN_V20') === '1') {
+        const settings = ext.getSettings();
+        settings.set_string('language', 'en');
+        assert(ext.bindings.size === 5 && !settings.get_string('shortcut-record'), 'no default recording binding');
+        function tree(actor) {
+            return [actor, ...actor.get_children().flatMap(tree)];
+        }
+        const labels = tree(ext.indicator.menu.box).map(a => a.text).filter(Boolean);
+        assert(labels.includes('Capture') && !labels.some(t => /Capture in [35] s/.test(t)), 'no countdown');
+        await start();
+        await drag(120,100,620,430);
+        const s = ext.session;
+        const sheet = () => ext.overlay.get_children().some(a => a.name === 'snapin-cheatsheet');
+        keyCombo(Clutter.KEY_Shift_L,Clutter.KEY_slash);
+        await until(sheet,'? opens help');
+        key(Clutter.KEY_Escape);
+        await until(() => !sheet(),'Esc closes help');
+        key(Clutter.KEY_8);
+        await delay(60);
+        await drag(280,200,318,230);
+        assert(s.history.items[0]?.type === 'loupe','8 draws loupe');
+        keyCombo(Clutter.KEY_Control_L,Clutter.KEY_z);
+        await until(() => !s.history.items.length,'undo loupe');
+        s.setTool('picker');
+        for (const fmt of ['rgb','hsl','oklch']) {
+            key(Clutter.KEY_Tab);
+            await until(() => s.colorFormat === fmt,'picker '+fmt);
+        }
+        key(Clutter.KEY_1);
+        await delay(60);
+        await drag(150,140,225,200);
+        key(Clutter.KEY_3);
+        await delay(60);
+        for (const routing of ['elbow','curved']) {
+            s.setArrowRouting(routing);
+            await drag(280,160,410,220);
+            assert(s.history.items.at(-1)?.routing === routing,'3 draws '+routing);
+            if (routing === 'elbow') {
+                keyCombo(Clutter.KEY_Control_L,Clutter.KEY_z);
+                await until(() => s.history.items.length === 1,'undo elbow');
+            }
+        }
+        s.addAnnotation({type:'redact',x:60,y:150,width:80,height:50,color:'#000000'});
+        await close(Clutter.KEY_F3);
+        const pins = ext.pins, pin = pins.pins[0];
+        board.hide();
+        const focus = async p => {
+            await delay(480);
+            await click(p.geom.x+25,p.geom.y+25);
+            await until(() => pins.focused === p,'focus pin');
+        };
+        await focus(pin);
+        key(Clutter.KEY_p);
+        await until(() => pin.clickThrough && !pin.actor.reactive && pin.geom.opacity === .35,'P dims pin');
+        keyboard.notify_keyval(now(),Clutter.KEY_Control_L,Clutter.KeyState.PRESSED);
+        keyCombo(Clutter.KEY_Shift_L,Clutter.KEY_F3);
+        keyboard.notify_keyval(now(),Clutter.KEY_Control_L,Clutter.KeyState.RELEASED);
+        await until(() => !pin.clickThrough && pin.actor.reactive && pin.geom.opacity === 1,'restore opacity');
+        console.log('SNAPIN_V20_INPUT_OK');
+        await focus(pin);
+        key(Clutter.KEY_e);
+        await until(() => ext.session?.toolbar.mapped,'E editor');
+        const items = ext.session.history.items;
+        assert(items.map(a=>a.type).join() === 'rect,arrow','only vectors restored');
+        const black = bytes => samplePixel(decodePngBytes(bytes),150,260).join() === '0,0,0,255';
+        assert(black(pin.layers.baseBytes),'opaque redaction burned into base');
+        ext.session.selectAnnotation(items[1].id);
+        key(Clutter.KEY_Delete);
+        await until(() => ext.session.history.items.length === 1,'remove existing arrow');
+        await close(Clutter.KEY_Return);
+        assert(pin.layers.annotations.length === 1 && pin.layers.annotations[0].type === 'rect' &&
+            black(pin.bytes) && black(pin.layers.baseBytes),'apply keeps sanitized pixels');
+        console.log('SNAPIN_V20_PRIVACY_OK');
+        await focus(pin);
+        keyCombo(Clutter.KEY_Alt_L,Clutter.KEY_1);
+        await until(() => pin.group === 1,'assign group');
+        key(Clutter.KEY_m);
+        await until(() => pin.dockTab?.name === 'snapin-pin-docked' && pin.dockTab.mapped,'M dock');
+        await buttonClick(pin.dockTab);
+        await until(() => !pin.dockTab && pin.actor.reactive,'expand dock');
+        assert(pins.pinFromBytes(makeEncodedImage(400,260,0x882233ff,'png'),'image/png'),'second image');
+        await focus(pins.pins[1]);
+        key(Clutter.KEY_d);
+        await until(() => pins.pins[2]?.compare,'D wipe');
+        const wipe = pins.pins[2], before = wipe.bytes;
+        await focus(wipe);
+        key(Clutter.KEY_x);
+        await until(() => wipe.compare.showDiff && wipe.bytes !== before,'X diff');
+        assert(samplePixel(decodePngBytes(wipe.bytes),5,5).join() === '255,46,136,255','diff heatmap');
+        const json = pins.exportBoardJson();
+        pins.closeAllPins();
+        assert(!pins.count && pins.importBoardJson(json) === 3,'restore board');
+        assert(JSON.stringify(JSON.parse(pins.exportBoardJson()).pins) === JSON.stringify(JSON.parse(json).pins),'round trip all pin records');
+        pins.closeAllPins();
+        console.log('SNAPIN_V20_BOARD_OK');
+        board.show();
+        const content = new St.Widget({x:200,y:120,width:600,height:260});
+        for (let i=0;i<60;i++) content.add_child(new St.Widget({
+            x:i*10,y:0,width:10,height:260,style:'background-color: #'+((i*i*1777891)%16777216).toString(16).padStart(6,'0')+';',
+        }));
+        board.add_child(content);
+        await delay(120);
+        await start();
+        await drag(200,120,520,380);
+        await buttonClick(tree(ext.overlay).find(a=>a.name === 'snapin-more'));
+        await buttonClick(tree(ext.overlay).find(a=>a.name === 'snapin-scroll'));
+        await until(() => ext.scroll?.stitcher.frameCount === 1,'scroll init');
+        const scroll = ext.scroll;
+        scroll.toggleAxis();
+        await until(() => scroll.hStitcher.frameCount === 1,'horizontal init');
+        content.set_position(120,120);
+        await delay(100);
+        await scroll.sampleOnce();
+        await until(() => scroll.hStitcher.frameCount === 2,'horizontal stitch');
+        await scroll.finish('copy');
+        const result = decodePngBytes(await readClipboardBytes());
+        assert(result.width === 600 && result.height === 390,'horizontal PNG dimensions');
+        console.log('SNAPIN_V20_OK');
+        console.log('SNAPIN_PASS');
+        return;
+    }
+
     if (GLib.getenv('SNAPIN_V14') === '1') {
         const settings = ext.getSettings();
         settings.set_string('language', 'zh_CN');
@@ -465,6 +587,7 @@ export async function probe(ext){
         await until(() => ext.state === 'clipboard' && ext.clipboardPanel?.panel.mapped, 'floating clipboard panel mapped');
         key(Clutter.KEY_e);
         await until(() => ext.state === 'selecting' && ext.session?.toolbar.mapped, 'E from clipboard panel opens image editor');
+        assert(ext.session.history.items.map(a => a.type).join() === 'rect', 'clipboard restores only vectors');
         await close(Clutter.KEY_F3);
         assert(ext.pins.count === 1, 'image editor pins annotated screenshot');
 
@@ -515,13 +638,6 @@ export async function probe(ext){
         await until(() => ext.scroll.stitcher.frameCount === 2, 'scroll re-append frame 2');
         await ext.scroll.finish('edit');
         await until(() => !ext.scroll && ext.state === 'selecting' && ext.session?.toolbar.mapped, 'scroll finish -> image editor');
-        await close(Clutter.KEY_Escape);
-
-        // 5. Delayed capture (1s countdown) shows pill and enters capture cleanly.
-        ext.startDelayed(1);
-        const pill = () => Main.uiGroup.get_children().find(a => a.name === 'snapin-countdown');
-        await until(() => pill()?.mapped, 'countdown pill visible');
-        await until(() => !pill() && ext.state === 'selecting', 'delayed capture triggers selecting');
         await close(Clutter.KEY_Escape);
 
         await checkPreferences();
@@ -733,7 +849,7 @@ export async function probe(ext){
         await delay(60);
         await activate(pins.contextMenu.get_children().find(b => b.label === '编辑贴图'));
         await until(() => ext.session?.toolbar.mapped, 'edit from menu');
-        assert(!ext.session.history.canUndo && !ext.session.history.items.length, 'no past layers');
+        assert(!ext.session.history.canUndo && ext.session.history.items.map(a => a.type).join() === 'arrow,text', 'restored vectors without prior undo states');
         const beforeNoop = pin.bytes;
         await close(Clutter.KEY_Return);
         assert(pin.bytes === beforeNoop, 'empty apply keeps bytes');

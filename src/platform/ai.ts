@@ -4,9 +4,11 @@ import {communicateSubprocess, streamSubprocessLines} from './process.js';
 import {
     AI_MAX_INPUT_CHARS,
     AI_MAX_PROFILES,
+    AI_MAX_VISION_BYTES,
     AI_TEST_TIMEOUT_MS,
     AI_TIMEOUT_MS,
     buildChatEndpoint,
+    isVisionMode,
     parseAiCustomPresets,
     parseAiProfiles,
     serializeAiCustomPresets,
@@ -22,6 +24,7 @@ import {
 
 export interface AiSettingsState {
     enabled: boolean;
+    visionEnabled: boolean;
     activeIndex: number;
     profiles: AiProfile[];
     customPresets: AiCustomPreset[];
@@ -31,6 +34,7 @@ export function readAiSettings(settings?: Gio.Settings): AiSettingsState {
     if (!settings) {
         return {
             enabled: false,
+            visionEnabled: false,
             activeIndex: 0,
             profiles: parseAiProfiles(''),
             customPresets: [],
@@ -49,8 +53,15 @@ export function readAiSettings(settings?: Gio.Settings): AiSettingsState {
     if (!rawProfiles.trim()) {
         profiles[activeIndex] = {...profiles[activeIndex], ...legacy};
     }
+    let visionEnabled = false;
+    try {
+        visionEnabled = settings.get_boolean('ai-vision-enabled');
+    } catch {
+        visionEnabled = false;
+    }
     return {
         enabled: settings.get_boolean('ai-enabled'),
+        visionEnabled,
         activeIndex,
         profiles,
         customPresets: parseAiCustomPresets(settings.get_string('ai-custom-presets')),
@@ -80,6 +91,7 @@ export function readAiConfig(settings?: Gio.Settings, profileIndex?: number): Ai
     const active = state.profiles[idx];
     return {
         enabled: state.enabled,
+        visionEnabled: state.visionEnabled,
         baseUrl: active?.baseUrl ?? '',
         model: active?.model ?? '',
         apiKey: active?.apiKey ?? '',
@@ -89,6 +101,7 @@ export function readAiConfig(settings?: Gio.Settings, profileIndex?: number): Ai
 
 export interface AiCleanupOptions {
     customPrompt?: string;
+    imageBase64?: string;
     onProgress?: (preview: string, totalChars: number, thinking: boolean) => void;
 }
 
@@ -101,12 +114,16 @@ export async function runAiCleanup(
     job: Gio.Cancellable,
     options?: AiCleanupOptions,
 ): Promise<AiResult> {
-    if (mode !== 'test' && !config.enabled) return {status: 'unconfigured'};
+    if (isVisionMode(mode) && !config.visionEnabled) return {status: 'unconfigured'};
+    if (mode !== 'test' && !isVisionMode(mode) && !config.enabled) return {status: 'unconfigured'};
     const endpoint = buildChatEndpoint(config.baseUrl);
     const model = config.model.trim();
     if (!config.baseUrl.trim() || !model) return {status: 'unconfigured'};
     if (!endpoint) return {status: 'invalid_url'};
     if (text.length > AI_MAX_INPUT_CHARS) return {status: 'too_large'};
+    if (options?.imageBase64 && options.imageBase64.length > Math.ceil((AI_MAX_VISION_BYTES * 4) / 3)) {
+        return {status: 'too_large'};
+    }
 
     const timeoutMs = mode === 'test' ? AI_TEST_TIMEOUT_MS : AI_TIMEOUT_MS;
     const useStream = Boolean(options?.onProgress && mode !== 'test');
@@ -117,6 +134,7 @@ export async function runAiCleanup(
         mode,
         customPrompt: options?.customPrompt,
         text,
+        ...(isVisionMode(mode) && options?.imageBase64 ? {imageBase64: options.imageBase64} : {}),
         timeoutMs,
         stream: useStream,
     };

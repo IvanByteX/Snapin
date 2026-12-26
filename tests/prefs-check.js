@@ -52,6 +52,12 @@ for (const [lang, expectedTitle, fontScale] of [
     if (!win.get_mapped()) throw Error('Preferences not mapped');
     win.set_visible_page_name('capture');
     const capture = win.get_visible_page();
+    for (const name of ['snapin-single-key-tools', 'snapin-ai-vision-enabled', 'snapin-screencast-format'])
+        if (!named(capture, name)) throw Error('Missing ' + name);
+    win.set_visible_page_name('pins');
+    const opacity = named(win.get_visible_page(), 'snapin-clickthrough-opacity');
+    if (!opacity || Math.abs(opacity.value - 0.35) > 0.001) throw Error('Click-through opacity');
+    win.set_visible_page_name('capture');
     const language = named(capture, 'snapin-ocr-language');
     const engine = named(capture, 'snapin-ocr-engine');
     const aiToggle = named(capture, 'snapin-ai-enabled');

@@ -1,7 +1,7 @@
 import {PinToolbar} from './toolbar.js';
 import {surfaceTheme} from '../platform/controls.js';
 import Clutter from 'gi://Clutter';
-import type Gio from 'gi://Gio';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import System from 'system';
@@ -12,6 +12,8 @@ import {
     blurPinActor,
     copy,
     decodeImage,
+    decodeRgbaForMosaic,
+    encodeRgbaPng,
     eventActor,
     focusPinActor,
     isSessionLocked,
@@ -27,12 +29,16 @@ import {
 } from '../platform/gnome50.js';
 import {
     type ClickSample,
+    type DockEdge,
     type PinGeometry,
     type SnapGuide,
     PIN_LIMITS,
     adjustPinOpacity,
     arrangePinsGrid,
     checkPinBudget,
+    clickThroughDisplayOpacity,
+    detectOuterDockEdge,
+    dockedStripRect,
     dragPin,
     effectiveVisibility,
     findMonitor,
@@ -50,15 +56,26 @@ import {
     zoomPinAt,
 } from './model.js';
 import {clamp} from '../capture/geometry.js';
+import type {Annotation} from '../annotation/model.js';
+import type {RgbaFrame} from '../scroll/model.js';
+import {composeWipeRgba} from './diff.js';
+import {
+    base64ToBytes,
+    bytesToBase64,
+    parseBoardBundle,
+    serializeBoardBundle,
+    type BoardPinRecord,
+    type PinGroupId,
+} from './board.js';
+import {openCheatSheet, type CheatSheetHandle} from '../selection/cheatsheet.js';
 
-export interface PinSnapshot {
-    mime: 'image/png' | 'image/jpeg';
-    bytes: GLib.Bytes;
-    size: number;
-    geom: PinGeometry;
-    imageWidth: number;
-    imageHeight: number;
-    clickThrough?: boolean;
+export interface PinLayerState {
+    baseBytes: GLib.Bytes;
+    baseWidth: number;
+    baseHeight: number;
+    vectorWidth: number;
+    vectorHeight: number;
+    annotations: Annotation[];
 }
 
 export interface PinEdit {
@@ -68,7 +85,9 @@ export interface PinEdit {
     width: number;
     height: number;
     box: ReturnType<typeof pinBox>;
-    apply?: (png: GLib.Bytes) => boolean;
+    initialAnnotations?: Annotation[];
+    initialVectorSize?: {width: number; height: number};
+    apply?: (png: GLib.Bytes, updatedLayers?: PinLayerState | null) => boolean;
 }
 
 interface PinItem {
@@ -83,7 +102,14 @@ interface PinItem {
     clickThrough: boolean;
     locked: boolean;
     grayscale: boolean;
+    group: PinGroupId;
+    dockEdge?: DockEdge;
+    dockTab?: St.Button;
+    dockPeeking?: boolean;
+    compare?: {frameA: RgbaFrame; frameB: RgbaFrame; split: number; showDiff: boolean};
     savedOpacity?: number;
+    preClickThroughOpacity?: number;
+    layers?: PinLayerState;
     lastClick?: ClickSample;
     actor: St.Widget;
     image: St.Widget;
@@ -104,6 +130,7 @@ export class PinManager {
     private drag?: DragState;
     private snapGuides: St.Widget[] = [];
     private contextMenu?: St.BoxLayout;
+    private cheatSheet?: CheatSheetHandle;
     private menuOutsideClickId = 0;
     private inOverview = false;
     private capturing = false;
@@ -124,7 +151,6 @@ export class PinManager {
         private readonly save: (bytes: GLib.Bytes, mime: 'image/png' | 'image/jpeg', width: number, height: number) => void,
         private readonly settings?: Gio.Settings,
         private readonly onClickThroughChange?: (count: number) => void,
-        restored: PinSnapshot[] = [],
     ) {
         this.toolbar = new PinToolbar<PinItem>(
             this.translate,
@@ -137,6 +163,7 @@ export class PinManager {
                 this.applyGeometry(pin);
             },
             p => this.transformPin(p, 'rotate90'),
+            p => this.setClickThrough(p, true),
             p => this.editPin(p),
             p => this.extractPin(p),
             p => this.savePin(p),
@@ -181,7 +208,6 @@ export class PinManager {
             this.cleanup.push(() => this.settings!.disconnect(borderId));
         }
 
-        for (const snap of restored) this.restoreSnapshot(snap);
         this.notifyClickThroughCount();
     }
 
@@ -278,7 +304,11 @@ export class PinManager {
         }
     }
 
-    pinFromBytes(bytes: GLib.Bytes, mime: 'image/png' | 'image/jpeg' = 'image/png'): boolean {
+    pinFromBytes(
+        bytes: GLib.Bytes,
+        mime: 'image/png' | 'image/jpeg' = 'image/png',
+        layers?: PinLayerState,
+    ): boolean {
         if (this.disposed || this.locked || this.inOverview) return false;
         const tr = this.translate();
         const size = bytes.get_size();
@@ -317,9 +347,22 @@ export class PinManager {
             geom,
             desiredVisible: true,
             clickThrough: false,
+            layers,
             tr,
         });
         return true;
+    }
+
+    private clickThroughOpacity(): number {
+        try {
+            const v = this.settings?.get_double('click-through-opacity');
+            if (typeof v === 'number' && Number.isFinite(v)) {
+                return clamp(v, PIN_LIMITS.minClickThroughOpacity, PIN_LIMITS.maxClickThroughOpacity);
+            }
+        } catch {
+            // Fallback to default translucent opacity.
+        }
+        return PIN_LIMITS.defaultClickThroughOpacity;
     }
 
     setClickThrough(pin: PinItem, enabled: boolean): void {
@@ -328,11 +371,18 @@ export class PinManager {
         if (enabled) {
             if (this.drag?.pin === pin) this.endDrag();
             if (this.focused === pin) this.unfocus(true);
+            pin.preClickThroughOpacity = pin.geom.opacity;
+            pin.geom.opacity = clickThroughDisplayOpacity(pin.geom.opacity, this.clickThroughOpacity());
             pin.actor.add_style_class_name('snapin-pin-clickthrough');
         } else {
+            if (pin.preClickThroughOpacity !== undefined) {
+                pin.geom.opacity = clamp(pin.preClickThroughOpacity, PIN_LIMITS.minOpacity, PIN_LIMITS.maxOpacity);
+                pin.preClickThroughOpacity = undefined;
+            }
             pin.actor.remove_style_class_name('snapin-pin-clickthrough');
         }
         pin.clickThrough = enabled;
+        pin.actor.set_opacity(Math.round(pin.geom.opacity * 255));
         setPinClickThrough(pin.actor, enabled);
         this.syncVisibility();
         this.notifyClickThroughCount();
@@ -410,7 +460,7 @@ export class PinManager {
         while (this.pins.length > 0) this.closePin(this.pins[this.pins.length - 1], false);
     }
 
-    dispose(preserveForLock: boolean): PinSnapshot[] {
+    dispose(): void {
         this.disposed = true;
         this.toolbar.dispose();
         if (this.gcIdleId) {
@@ -418,52 +468,21 @@ export class PinManager {
             this.gcIdleId = 0;
         }
         this.closeContextMenu();
+        this.closeCheatSheet();
         this.endDrag();
         this.unfocus(false);
         this.disconnectOutsideClick();
 
-        const snapshots: PinSnapshot[] = preserveForLock
-            ? this.pins.map(p => ({
-                  mime: p.mime,
-                  bytes: p.bytes,
-                  size: p.size,
-                  geom: {...p.geom},
-                  imageWidth: p.imageWidth,
-                  imageHeight: p.imageHeight,
-                  clickThrough: p.clickThrough,
-              }))
-            : [];
-
         for (const pin of this.pins.splice(0)) {
+            this.destroyDockTab(pin);
             pin.actor.destroy();
         }
         for (const fn of this.cleanup.splice(0)) fn();
         this.notifyClickThroughCount();
-        return snapshots;
     }
 
     private notifyClickThroughCount(): void {
         this.onClickThroughChange?.(this.clickThroughCount);
-    }
-
-    private restoreSnapshot(snap: PinSnapshot): void {
-        const decoded = decodeImage(snap.bytes, snap.mime, (w, h) =>
-            checkPinBudget(this.totalPixels, this.pins.length, w, h, snap.size),
-        );
-        if (decoded.status !== 'ok') return;
-        const pin = this.mountPin({
-            mime: snap.mime,
-            bytes: snap.bytes,
-            size: snap.size,
-            imageWidth: decoded.width,
-            imageHeight: decoded.height,
-            content: decoded.content,
-            geom: {...snap.geom},
-            desiredVisible: false,
-            clickThrough: false,
-            tr: this.translate(),
-        });
-        if (snap.clickThrough) this.setClickThrough(pin, true);
     }
 
     private mountPin(spec: {
@@ -476,6 +495,7 @@ export class PinManager {
         geom: PinGeometry;
         desiredVisible: boolean;
         clickThrough: boolean;
+        layers?: PinLayerState;
         tr: Translator;
     }): PinItem {
         const image = new St.Widget({
@@ -505,6 +525,8 @@ export class PinManager {
             clickThrough: spec.clickThrough,
             locked: false,
             grayscale: false,
+            group: 0,
+            layers: spec.layers,
             actor,
             image,
         };
@@ -552,6 +574,7 @@ export class PinManager {
         pin.size = result.bytes.get_size();
         pin.imageWidth = result.width;
         pin.imageHeight = result.height;
+        pin.layers = undefined;
         if (op === 'rotate90') pin.geom = rotatePinGeometry(pin.geom);
         this.applyGeometry(pin);
     }
@@ -648,18 +671,249 @@ export class PinManager {
         this.applyGeometry(pin);
     }
 
+    private closeCheatSheet(): void {
+        if (!this.cheatSheet) return;
+        this.cheatSheet.destroy();
+        this.cheatSheet = undefined;
+    }
+
+    private toggleCheatSheet(pin: PinItem): void {
+        if (this.cheatSheet) {
+            this.closeCheatSheet();
+            return;
+        }
+        const box = pinBox(pin.geom);
+        const mon = findMonitor(monitorsInfo(), {x: box.x + box.width / 2, y: box.y + box.height / 2});
+        this.cheatSheet = openCheatSheet(Main.uiGroup, mon, 'pin', this.translate(), () => this.closeCheatSheet());
+        raisePinChrome(this.cheatSheet.actor);
+    }
+
+    private destroyDockTab(pin: PinItem): void {
+        if (!pin.dockTab) return;
+        const tab = pin.dockTab;
+        pin.dockTab = undefined;
+        pin.dockEdge = undefined;
+        pin.dockPeeking = false;
+        removePinChrome(tab);
+        tab.destroy();
+    }
+
+    togglePinDock(pin: PinItem): void {
+        if (pin.dockEdge) {
+            this.destroyDockTab(pin);
+            this.syncVisibility();
+            return;
+        }
+        if (pin.clickThrough) return;
+        const monitors = monitorsInfo();
+        const box = pinBox(pin.geom);
+        const mon = findMonitor(monitors, {x: box.x + box.width / 2, y: box.y + box.height / 2});
+        let edge = detectOuterDockEdge(box, monitors, 48);
+        if (!edge) {
+            const distLeft = Math.abs(box.x - mon.x);
+            const distRight = Math.abs(mon.x + mon.width - (box.x + box.width));
+            edge = distLeft <= distRight ? 'left' : 'right';
+        }
+        const strip = dockedStripRect(box, edge, mon);
+        const tab = new St.Button({
+            name: 'snapin-pin-docked',
+            style_class: 'snapin-pin-docked',
+            accessible_name: this.translate()('Dock to Edge'),
+            reactive: true,
+            track_hover: true,
+            can_focus: false,
+            x: strip.x,
+            y: strip.y,
+            width: strip.width,
+            height: strip.height,
+        });
+        tab.connect('notify::hover', () => {
+            if (!pin.dockEdge || this.disposed) return;
+            pin.dockPeeking = tab.hover;
+            if (tab.hover) {
+                pin.actor.visible = true;
+                raisePinChrome(pin.actor);
+            } else {
+                this.syncVisibility();
+            }
+        });
+        tab.connect('clicked', () => this.togglePinDock(pin));
+        addPinChrome(tab);
+        raisePinChrome(tab);
+        pin.dockEdge = edge;
+        pin.dockTab = tab;
+        pin.dockPeeking = false;
+        if (this.focused === pin) this.unfocus(false);
+        this.toolbar.hide(pin);
+        this.syncVisibility();
+    }
+
+    setPinGroup(pin: PinItem, group: PinGroupId): void {
+        for (const g of [1, 2, 3]) pin.actor.remove_style_class_name(`snapin-pin-group-${g}`);
+        pin.group = group;
+        if (group > 0) pin.actor.add_style_class_name(`snapin-pin-group-${group}`);
+    }
+
+    toggleGroup(group: 1 | 2 | 3): void {
+        const members = this.pins.filter(p => p.group === group);
+        if (!members.length) return;
+        const anyVisible = members.some(p => p.desiredVisible);
+        for (const p of members) p.desiredVisible = !anyVisible;
+        this.syncVisibility();
+    }
+
+    async openCompareWipe(pin: PinItem): Promise<boolean> {
+        const others = this.pins.filter(p => p !== pin && p.desiredVisible && !p.clickThrough);
+        const peer = others[others.length - 1];
+        if (!peer) return false;
+        const frameA = decodeRgbaForMosaic(peer.bytes, peer.mime);
+        const frameB = decodeRgbaForMosaic(pin.bytes, pin.mime);
+        if (!frameA || !frameB) return false;
+        const composed = composeWipeRgba(frameA, frameB, 0.5, false);
+        try {
+            const png = await encodeRgbaPng(composed, new Gio.Cancellable());
+            if (!this.pinFromBytes(png, 'image/png')) return false;
+            const created = this.pins[this.pins.length - 1];
+            if (created) {
+                created.compare = {frameA, frameB, split: 0.5, showDiff: false};
+            }
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    private async updateComparePin(pin: PinItem, split: number, showDiff: boolean): Promise<void> {
+        if (!pin.compare || this.disposed) return;
+        pin.compare.split = clamp(split, 0.05, 0.95);
+        pin.compare.showDiff = showDiff;
+        const composed = composeWipeRgba(pin.compare.frameA, pin.compare.frameB, pin.compare.split, pin.compare.showDiff);
+        try {
+            const png = await encodeRgbaPng(composed, new Gio.Cancellable());
+            if (this.disposed || !this.pins.includes(pin)) return;
+            const decoded = decodeImage(png, 'image/png', () => ({ok: true}));
+            if (decoded.status !== 'ok') return;
+            pin.image.content = decoded.content;
+            pin.bytes = png;
+            pin.mime = 'image/png';
+            pin.size = png.get_size();
+        } catch {
+            // Ignore transient compare re-render errors.
+        }
+    }
+
+    exportBoardJson(): string | null {
+        if (this.pins.length === 0) return null;
+        const records: BoardPinRecord[] = [];
+        for (const pin of this.pins) {
+            const raw = pin.bytes.get_data();
+            if (!raw || raw.length === 0) continue;
+            const baseRaw = pin.layers?.baseBytes.get_data();
+            records.push({
+                pngBase64: bytesToBase64(raw),
+                ...(baseRaw && pin.layers
+                    ? {
+                          basePngBase64: bytesToBase64(baseRaw),
+                          vectorWidth: pin.layers.vectorWidth,
+                          vectorHeight: pin.layers.vectorHeight,
+                          annotations: pin.layers.annotations,
+                      }
+                    : {}),
+                geom: {...pin.geom},
+                imageWidth: pin.imageWidth,
+                imageHeight: pin.imageHeight,
+                group: pin.group,
+                locked: pin.locked,
+                grayscale: pin.grayscale,
+            });
+        }
+        return records.length ? serializeBoardBundle(records) : null;
+    }
+
+    importBoardJson(raw: string): number {
+        const parsed = parseBoardBundle(raw);
+        if (!parsed.ok) return 0;
+        let loaded = 0;
+        const tr = this.translate();
+        for (const rec of parsed.bundle.pins) {
+            const bytesArr = base64ToBytes(rec.pngBase64);
+            if (!bytesArr) continue;
+            const gbytes = GLib.Bytes.new(bytesArr);
+            const decoded = decodeImage(gbytes, 'image/png', (w, h) =>
+                checkPinBudget(this.totalPixels, this.pins.length, w, h, bytesArr.length),
+            );
+            if (decoded.status !== 'ok') continue;
+            let layers: PinLayerState | undefined;
+            if (rec.basePngBase64 && rec.annotations?.length) {
+                const baseArr = base64ToBytes(rec.basePngBase64);
+                if (baseArr) {
+                    layers = {
+                        baseBytes: GLib.Bytes.new(baseArr),
+                        baseWidth: decoded.width,
+                        baseHeight: decoded.height,
+                        vectorWidth: rec.vectorWidth || rec.geom.baseWidth,
+                        vectorHeight: rec.vectorHeight || rec.geom.baseHeight,
+                        annotations: rec.annotations,
+                    };
+                }
+            }
+            const pin = this.mountPin({
+                mime: 'image/png',
+                bytes: gbytes,
+                size: bytesArr.length,
+                imageWidth: decoded.width,
+                imageHeight: decoded.height,
+                content: decoded.content,
+                geom: {...rec.geom},
+                desiredVisible: true,
+                clickThrough: false,
+                layers,
+                tr,
+            });
+            if (rec.group) this.setPinGroup(pin, rec.group);
+            if (rec.locked) this.togglePinLock(pin);
+            if (rec.grayscale) this.togglePinGrayscale(pin);
+            loaded++;
+        }
+        return loaded;
+    }
+
+    private flattenPinLayers(pin: PinItem): void {
+        pin.layers = undefined;
+    }
+
     private editPin(pin: PinItem): void {
         const content = pin.image.content;
         if (!content || !this.preparePin(pin)) return;
         const original = pin.bytes;
+        const activeLayers = pin.layers && pin.layers.annotations.length > 0 ? pin.layers : undefined;
+        let editBytes = original;
+        let editMime: 'image/png' | 'image/jpeg' = pin.mime;
+        let editContent: Clutter.Content = content;
+        if (activeLayers) {
+            const baseDecoded = decodeImage(activeLayers.baseBytes, 'image/png', () => ({ok: true}));
+            if (
+                baseDecoded.status === 'ok' &&
+                baseDecoded.width === pin.imageWidth &&
+                baseDecoded.height === pin.imageHeight
+            ) {
+                editBytes = activeLayers.baseBytes;
+                editMime = 'image/png';
+                editContent = baseDecoded.content;
+            }
+        }
         this.edit({
-            bytes: original,
-            mime: pin.mime,
-            content,
+            bytes: editBytes,
+            mime: editMime,
+            content: editContent,
             width: pin.imageWidth,
             height: pin.imageHeight,
             box: pinBox(pin.geom),
-            apply: png => {
+            initialAnnotations: activeLayers?.annotations,
+            initialVectorSize: activeLayers
+                ? {width: activeLayers.vectorWidth, height: activeLayers.vectorHeight}
+                : undefined,
+            apply: (png, updatedLayers) => {
                 if (this.disposed || this.locked || !this.pins.includes(pin) || pin.bytes !== original)
                     return false;
                 // Validate the replacement before changing the actor or its clipboard source.
@@ -673,6 +927,7 @@ export class PinManager {
                 pin.bytes = png;
                 pin.mime = 'image/png';
                 pin.size = size;
+                pin.layers = updatedLayers ?? undefined;
                 return true;
             },
         });
@@ -690,6 +945,7 @@ export class PinManager {
             [tr('Copy'), () => copy(pin.bytes, pin.mime)],
             [tr('Save As'), () => this.savePin(pin)],
             [tr('Edit Pin'), () => this.editPin(pin)],
+            ...(pin.layers?.annotations.length ? [[tr('Flatten Layers'), () => this.flattenPinLayers(pin)] as [string, () => void]] : []),
             [tr('Extract Text'), () => this.extractPin(pin)],
             [tr('Scan QR / Barcode'), () => this.scanPinQr(pin)],
             [tr('Rotate 90°'), () => this.transformPin(pin, 'rotate90')],
@@ -704,6 +960,8 @@ export class PinManager {
             ],
             [tr('Fit to Screen'), () => this.fitPinToMonitor(pin)],
             [tr('Compare 50% Opacity'), () => this.togglePinCompareOpacity(pin)],
+            ...(this.visibleCount >= 2 ? [[tr('A/B Wipe Compare'), () => void this.openCompareWipe(pin)] as [string, () => void]] : []),
+            [pin.dockEdge ? tr('Undock Pin') : tr('Dock to Edge'), () => this.togglePinDock(pin)],
             [pin.grayscale ? tr('Color Preview') : tr('Grayscale Preview'), () => this.togglePinGrayscale(pin)],
             [pin.locked ? tr('Unlock Pin') : tr('Lock Pin'), () => this.togglePinLock(pin)],
             ...(this.visibleCount >= 2 ? [[tr('Arrange Side-by-Side'), () => this.arrangeVisiblePins()] as [string, () => void]] : []),
@@ -869,11 +1127,47 @@ export class PinManager {
             const alt = (state & Clutter.ModifierType.MOD1_MASK) !== 0;
 
             if (k === Clutter.KEY_Escape) {
+                if (this.cheatSheet) {
+                    this.closeCheatSheet();
+                    return Clutter.EVENT_STOP;
+                }
                 this.closePin(pin, true);
                 return Clutter.EVENT_STOP;
             }
+            if (k === Clutter.KEY_question) {
+                this.toggleCheatSheet(pin);
+                return Clutter.EVENT_STOP;
+            }
+            if (alt && !ctrl) {
+                if (k === Clutter.KEY_0) { this.setPinGroup(pin, 0); return Clutter.EVENT_STOP; }
+                if (k === Clutter.KEY_1) { this.setPinGroup(pin, 1); return Clutter.EVENT_STOP; }
+                if (k === Clutter.KEY_2) { this.setPinGroup(pin, 2); return Clutter.EVENT_STOP; }
+                if (k === Clutter.KEY_3) { this.setPinGroup(pin, 3); return Clutter.EVENT_STOP; }
+            }
+            if (pin.compare && !ctrl && !alt) {
+                if (k === Clutter.KEY_Left) {
+                    void this.updateComparePin(pin, pin.compare.split - 0.08, false);
+                    return Clutter.EVENT_STOP;
+                }
+                if (k === Clutter.KEY_Right) {
+                    void this.updateComparePin(pin, pin.compare.split + 0.08, false);
+                    return Clutter.EVENT_STOP;
+                }
+                if (k === Clutter.KEY_x || k === Clutter.KEY_X) {
+                    void this.updateComparePin(pin, pin.compare.split, !pin.compare.showDiff);
+                    return Clutter.EVENT_STOP;
+                }
+            }
             if (!ctrl && !alt && !(state & (Clutter.ModifierType.SHIFT_MASK | Clutter.ModifierType.SUPER_MASK))
             ) {
+                if (k === Clutter.KEY_m || k === Clutter.KEY_M) {
+                    this.togglePinDock(pin);
+                    return Clutter.EVENT_STOP;
+                }
+                if (k === Clutter.KEY_d || k === Clutter.KEY_D) {
+                    void this.openCompareWipe(pin);
+                    return Clutter.EVENT_STOP;
+                }
                 if (k === Clutter.KEY_o || k === Clutter.KEY_O) {
                     this.extractPin(pin);
                     return Clutter.EVENT_STOP;
@@ -908,6 +1202,10 @@ export class PinManager {
                 }
                 if (k === Clutter.KEY_g || k === Clutter.KEY_G) {
                     this.togglePinGrayscale(pin);
+                    return Clutter.EVENT_STOP;
+                }
+                if (k === Clutter.KEY_p || k === Clutter.KEY_P) {
+                    this.setClickThrough(pin, true);
                     return Clutter.EVENT_STOP;
                 }
             }
@@ -1021,12 +1319,14 @@ export class PinManager {
 
     private closePin(pin: PinItem, restoreWindow: boolean): void {
         this.closeContextMenu();
+        this.closeCheatSheet();
         if (this.drag?.pin === pin) this.endDrag();
         const wasFocused = this.focused === pin;
         const wasClickThrough = pin.clickThrough;
         if (wasFocused) this.clearFocusVisuals();
         const idx = this.pins.indexOf(pin);
         this.toolbar.hide(pin);
+        this.destroyDockTab(pin);
         if (idx >= 0) this.pins.splice(idx, 1);
         if (wasFocused) blurPinActor(pin.actor, restoreWindow);
         pin.actor.hide();
@@ -1078,9 +1378,14 @@ export class PinManager {
             locked: this.locked,
         });
         this.pins.forEach((pin, i) => {
-            if (!visibleList[i] || this.capturing || pin.clickThrough) this.toolbar.hide(pin);
-            pin.actor.visible = visibleList[i];
-            pin.actor.reactive = !this.capturing && !pin.clickThrough;
+            const baseVisible = visibleList[i];
+            if (pin.dockTab) {
+                pin.dockTab.visible = baseVisible && !this.capturing;
+            }
+            const showActor = baseVisible && (!pin.dockEdge || Boolean(pin.dockPeeking));
+            if (!showActor || this.capturing || pin.clickThrough) this.toolbar.hide(pin);
+            pin.actor.visible = showActor;
+            pin.actor.reactive = !this.capturing && !pin.clickThrough && !pin.dockEdge;
             pin.actor.can_focus = pin.actor.reactive;
             pin.actor.opacity = this.capturing ? 0 : Math.round(pin.geom.opacity * 255);
         });

@@ -7,7 +7,9 @@ import {
     type SpotlightAnnotation,
     annotationBounds,
     annotationHandles,
+    arrowControlPoint,
     arrowHead,
+    elbowArrowPoints,
     measureDistanceLabel,
     parseHexColor,
     stepCalloutRect,
@@ -226,16 +228,114 @@ export function drawAnnotation(
             }
             break;
         }
+        case 'loupe': {
+            const c = parseHexColor(ann.color);
+            cr.setSourceRGBA(0.08, 0.14, 0.24, 0.18);
+            cr.arc(ann.x, ann.y, ann.radius, 0, Math.PI * 2);
+            cr.fill();
+            cr.setSourceRGBA(1, 1, 1, 0.92);
+            cr.setLineWidth(Math.max(2, ann.strokeWidth + 2));
+            cr.arc(ann.x, ann.y, ann.radius, 0, Math.PI * 2);
+            cr.stroke();
+            cr.setSourceRGBA(c.r, c.g, c.b, 0.96);
+            cr.setLineWidth(Math.max(1.5, ann.strokeWidth));
+            cr.arc(ann.x, ann.y, ann.radius, 0, Math.PI * 2);
+            cr.stroke();
+            const layout = PangoCairo.create_layout(cr);
+            const desc = Pango.FontDescription.from_string('Sans Bold');
+            desc.set_absolute_size(12 * Pango.SCALE);
+            layout.set_font_description(desc);
+            layout.set_text(`${ann.zoom}×`, -1);
+            const [tw, th] = layout.get_pixel_size();
+            const bx = ann.x - tw / 2 - 5;
+            const by = ann.y + ann.radius - th - 6;
+            roundedRectPath(cr, bx, by, tw + 10, th + 4, 5);
+            cr.setSourceRGBA(0.06, 0.09, 0.14, 0.86);
+            cr.fill();
+            cr.setSourceRGBA(1, 1, 1, 1);
+            cr.moveTo(bx + 5, by + 2);
+            PangoCairo.show_layout(cr, layout);
+            break;
+        }
         case 'arrow': {
-            const headEnd = arrowHead(ann.x1, ann.y1, ann.x2, ann.y2, ann.strokeWidth);
-            if (!headEnd) break;
+            const routing = ann.routing ?? 'straight';
             const style = ann.style ?? 'solid';
-            const headStart =
-                style === 'double' ? arrowHead(ann.x2, ann.y2, ann.x1, ann.y1, ann.strokeWidth) : null;
             const c = parseHexColor(ann.color);
             cr.setSourceRGBA(c.r, c.g, c.b, c.a);
             cr.setLineWidth(ann.strokeWidth);
             cr.setLineCap(Cairo.LineCap.ROUND);
+            cr.setLineJoin(Cairo.LineJoin.ROUND);
+
+            if (routing === 'curved') {
+                const cp = arrowControlPoint(ann);
+                const headEnd = arrowHead(cp.x, cp.y, ann.x2, ann.y2, ann.strokeWidth);
+                if (!headEnd) break;
+                const headStart =
+                    style === 'double' ? arrowHead(cp.x, cp.y, ann.x1, ann.y1, ann.strokeWidth) : null;
+                const sx = headStart ? headStart.shaftEnd.x : ann.x1;
+                const sy = headStart ? headStart.shaftEnd.y : ann.y1;
+                const ex = headEnd.shaftEnd.x;
+                const ey = headEnd.shaftEnd.y;
+                // Convert quadratic Bezier (S, CP, E) to cubic Bezier
+                const c1x = sx + (2 / 3) * (cp.x - sx);
+                const c1y = sy + (2 / 3) * (cp.y - sy);
+                const c2x = ex + (2 / 3) * (cp.x - ex);
+                const c2y = ey + (2 / 3) * (cp.y - ey);
+                if (style === 'dashed') {
+                    cr.setDash([Math.max(4, ann.strokeWidth * 2.8), Math.max(3, ann.strokeWidth * 1.8)], 0);
+                }
+                cr.moveTo(sx, sy);
+                cr.curveTo(c1x, c1y, c2x, c2y, ex, ey);
+                cr.stroke();
+                if (style === 'dashed') cr.setDash([], 0);
+                cr.moveTo(headEnd.tip.x, headEnd.tip.y);
+                cr.lineTo(headEnd.left.x, headEnd.left.y);
+                cr.lineTo(headEnd.right.x, headEnd.right.y);
+                cr.closePath();
+                cr.fill();
+                if (headStart) {
+                    cr.moveTo(headStart.tip.x, headStart.tip.y);
+                    cr.lineTo(headStart.left.x, headStart.left.y);
+                    cr.lineTo(headStart.right.x, headStart.right.y);
+                    cr.closePath();
+                    cr.fill();
+                }
+                break;
+            }
+
+            if (routing === 'elbow') {
+                const [p0, corner, p2] = elbowArrowPoints(ann);
+                const headEnd = arrowHead(corner.x, corner.y, p2.x, p2.y, ann.strokeWidth);
+                if (!headEnd) break;
+                const headStart =
+                    style === 'double' ? arrowHead(corner.x, corner.y, p0.x, p0.y, ann.strokeWidth) : null;
+                if (style === 'dashed') {
+                    cr.setDash([Math.max(4, ann.strokeWidth * 2.8), Math.max(3, ann.strokeWidth * 1.8)], 0);
+                }
+                cr.moveTo(headStart ? headStart.shaftEnd.x : p0.x, headStart ? headStart.shaftEnd.y : p0.y);
+                cr.lineTo(corner.x, corner.y);
+                cr.lineTo(headEnd.shaftEnd.x, headEnd.shaftEnd.y);
+                cr.stroke();
+                if (style === 'dashed') cr.setDash([], 0);
+                cr.moveTo(headEnd.tip.x, headEnd.tip.y);
+                cr.lineTo(headEnd.left.x, headEnd.left.y);
+                cr.lineTo(headEnd.right.x, headEnd.right.y);
+                cr.closePath();
+                cr.fill();
+                if (headStart) {
+                    cr.moveTo(headStart.tip.x, headStart.tip.y);
+                    cr.lineTo(headStart.left.x, headStart.left.y);
+                    cr.lineTo(headStart.right.x, headStart.right.y);
+                    cr.closePath();
+                    cr.fill();
+                }
+                break;
+            }
+
+            const headEnd = arrowHead(ann.x1, ann.y1, ann.x2, ann.y2, ann.strokeWidth);
+            if (!headEnd) break;
+            const headStart =
+                style === 'double' ? arrowHead(ann.x2, ann.y2, ann.x1, ann.y1, ann.strokeWidth) : null;
             if (style === 'dashed') {
                 cr.setDash([Math.max(4, ann.strokeWidth * 2.8), Math.max(3, ann.strokeWidth * 1.8)], 0);
             }

@@ -12,7 +12,7 @@ import {
 import {crop,mapAxis,validFrame} from '../build/capture/geometry.js';
 import {adjust,anchor,handles,hit,hoverTarget,isClickJitter,resolveLastSelection,windowAt} from '../build/selection/model.js';
 import {ClipHistory,formatClipSize,gridColumns,moveGridSelection,thumbSize} from '../build/clipboard/model.js';
-import {INTERFACE_LANGUAGES,translator} from '../build/i18n/index.js';
+import {INTERFACE_LANGUAGES,parseMoCatalog,translator} from '../build/i18n/index.js';
 import {
     PIN_LIMITS,
     adjustPinOpacity,
@@ -107,21 +107,23 @@ test('move, resize through opposite edge, and all eight handles',()=>{
 });
 test('language modes and fallback',()=>{
     const system=()=> 'automatic';
-    assert.equal(translator('zh_CN',system)('Capture'),'截图');
-    assert.equal(translator('zh_CN',system)('Pin to Screen'),'贴图置顶');
-    assert.equal(translator('zh_CN',system)('No image on the clipboard'),'剪贴板中没有图片');
-    assert.equal(translator('zh_CN',system)('Save As'),'另存为');
-    assert.equal(translator('zh_CN',system)('Mosaic'),'马赛克');
-    assert.equal(translator('zh_CN',system)('Redact'),'遮挡');
-    assert.equal(translator('zh_CN',system)('Edit Pin'),'编辑贴图');
-    assert.equal(translator('zh_CN',system)('Apply'),'应用');
-    assert.equal(translator('zh_CN',system)('Could not edit this pin. The original is unchanged.'),'无法应用标注，原贴图已保留。');
-    assert.equal(translator('zh_CN',system)('Missing'),'Missing');
+    const loadMo=(code)=> parseMoCatalog(new Uint8Array(readFileSync(`build/locale/${code}/LC_MESSAGES/snapin.mo`)));
+    const zh=loadMo('zh_CN');
+    assert.equal(translator('zh_CN',system,zh)('Capture'),'截图');
+    assert.equal(translator('zh_CN',system,zh)('Pin to Screen'),'贴图置顶');
+    assert.equal(translator('zh_CN',system,zh)('No image on the clipboard'),'剪贴板中没有图片');
+    assert.equal(translator('zh_CN',system,zh)('Save As'),'另存为');
+    assert.equal(translator('zh_CN',system,zh)('Mosaic'),'马赛克');
+    assert.equal(translator('zh_CN',system,zh)('Redact'),'遮挡');
+    assert.equal(translator('zh_CN',system,zh)('Edit Pin'),'编辑贴图');
+    assert.equal(translator('zh_CN',system,zh)('Apply'),'应用');
+    assert.equal(translator('zh_CN',system,zh)('Could not edit this pin. The original is unchanged.'),'无法应用标注，原贴图已保留。');
+    assert.equal(translator('zh_CN',system,zh)('Missing'),'Missing');
     assert.equal(translator('en',system)('Capture'),'Capture');
     assert.equal(translator('system',system)('Capture'),'automatic');
     for (const {code} of INTERFACE_LANGUAGES) {
         if (code === 'system' || code === 'en') continue;
-        const tr = translator(code, system);
+        const tr = translator(code, system, loadMo(code));
         assert.notEqual(tr('Repeat Last Selection'), 'Repeat Last Selection', code);
         assert.notEqual(tr('Capture'), 'Capture', code);
     }
@@ -612,7 +614,8 @@ test('annotation handles resize boxes and arrow endpoints and color picker forma
 
     assert.equal(nextColorFormat('hex'), 'rgb');
     assert.equal(nextColorFormat('rgb'), 'hsl');
-    assert.equal(nextColorFormat('hsl'), 'hex');
+    assert.equal(nextColorFormat('hsl'), 'oklch');
+    assert.equal(nextColorFormat('oklch'), 'hex');
     assert.equal(formatColor('#FA982E', 'hex'), '#FA982E');
     assert.equal(formatColor('#FA982E', 'rgb'), 'rgb(250, 152, 46)');
     assert.equal(formatColor('#FA982E', 'hsl'), 'hsl(31, 95%, 58%)');

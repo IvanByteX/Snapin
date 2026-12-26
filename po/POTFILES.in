@@ -5,7 +5,9 @@ src/pin/manager.ts
 src/pin/toolbar.ts
 src/platform/panel.ts
 src/prefs.ts
+src/screencast/session.ts
 src/scroll/session.ts
+src/selection/cheatsheet.ts
 src/selection/ocr-panel.ts
 src/selection/qr-panel.ts
 src/selection/toolbar.ts

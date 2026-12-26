@@ -92,6 +92,11 @@
       <default>1.0</default>
       <summary>Default floating pin opacity</summary>
     </key>
+    <key name="click-through-opacity" type="d">
+      <range min="0.15" max="0.75"/>
+      <default>0.35</default>
+      <summary>Translucent opacity when a floating pin is in click-through mode</summary>
+    </key>
     <key name="pin-show-border" type="b">
       <default>true</default>
       <summary>Show floating pin border and shadow</summary>
@@ -149,6 +154,42 @@
     <key name="save-notify-open-folder" type="b">
       <default>true</default>
       <summary>Show notification with Open Folder action after saving</summary>
+    </key>
+    <key name="schema-version" type="i">
+      <range min="1" max="10"/>
+      <default>2</default>
+      <summary>Internal settings schema migration version</summary>
+    </key>
+    <key name="shortcut-record" type="s">
+      <default>''</default>
+      <summary>Optional shortcut to start region screen recording</summary>
+    </key>
+    <key name="ai-vision-enabled" type="b">
+      <default>false</default>
+      <summary>Enable optional AI vision mode for math formulas and complex tables</summary>
+    </key>
+    <key name="screencast-max-seconds" type="i">
+      <range min="10" max="60"/>
+      <default>30</default>
+      <summary>Maximum duration in seconds for short region recordings</summary>
+    </key>
+    <key name="screencast-fps" type="i">
+      <range min="10" max="30"/>
+      <default>15</default>
+      <summary>Target frame rate for short region recordings</summary>
+    </key>
+    <key name="screencast-format" type="s">
+      <choices>
+        <choice value="webm"/>
+        <choice value="gif"/>
+        <choice value="mp4"/>
+      </choices>
+      <default>'webm'</default>
+      <summary>Default save format for short region recordings</summary>
+    </key>
+    <key name="single-key-tools" type="b">
+      <default>true</default>
+      <summary>Enable single-key annotation tool shortcuts during selection editing</summary>
     </key>
   </schema>
 </schemalist>

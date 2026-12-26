@@ -796,3 +796,135 @@ msgstr "Document texte"
 
 msgid "Unlock Pin"
 msgstr "Déverrouiller l’épingle"
+
+msgid "A/B Wipe Compare"
+msgstr "Comparaison A/B par balayage"
+
+msgid "AI LaTeX"
+msgstr "LaTeX par IA"
+
+msgid "AI Vision Mode (LaTeX & Complex Tables)"
+msgstr "Mode vision IA (LaTeX et tableaux complexes)"
+
+msgid "Capture Shortcuts"
+msgstr "Raccourcis de capture"
+
+msgid "Click-Through Opacity"
+msgstr "Opacité en mode clic traversant"
+
+msgid "Converting clip…"
+msgstr "Conversion du clip…"
+
+msgid "Copied table TSV"
+msgstr "Tableau copié au format TSV"
+
+msgid "Could not import this pin board file."
+msgstr "Impossible d’importer ce fichier de tableau d’épingles."
+
+msgid "Curved"
+msgstr "Courbe"
+
+msgid "Dock to Edge"
+msgstr "Ancrer au bord"
+
+msgid "Elbow"
+msgstr "Coudée"
+
+msgid "Export Pin Board (.snapin)"
+msgstr "Exporter le tableau d’épingles (.snapin)"
+
+msgid "Finalizing clip…"
+msgstr "Finalisation du clip…"
+
+msgid "Flatten Layers"
+msgstr "Aplatir les calques"
+
+msgid "Import Pin Board"
+msgstr "Importer un tableau d’épingles"
+
+msgid "Layer order"
+msgstr "Ordre des calques"
+
+msgid "Local"
+msgstr "Local"
+
+msgid "Lock square, circle or 15° angle"
+msgstr "Forcer le carré, le cercle ou les pas de 15°"
+
+msgid "Loupe"
+msgstr "Loupe"
+
+msgid "Max Recording Duration (s)"
+msgstr "Durée maximale (s)"
+
+msgid "Nudge 1px / 10px / resize selection"
+msgstr "Déplacer de 1 px / 10 px / redimensionner la sélection"
+
+msgid "Off by default. When explicitly clicked in OCR, sends the privacy-redacted crop to your configured model (local Ollama recommended)."
+msgstr "Désactivé par défaut. Seul un clic explicite dans l’OCR envoie la sélection censurée au modèle configuré (Ollama local recommandé)."
+
+msgid "Pin Shortcuts"
+msgstr "Raccourcis des épingles"
+
+msgid "Record"
+msgstr "Enregistrer"
+
+msgid "Record Clip"
+msgstr "Enregistrer un clip"
+
+msgid "Recording Format"
+msgstr "Format d’enregistrement"
+
+msgid "Recording Frame Rate (FPS)"
+msgstr "Fréquence d’images (FPS)"
+
+msgid "Remote"
+msgstr "Distant"
+
+msgid "Save Recording"
+msgstr "Sauvegarder la vidéo"
+
+msgid "Screen recording could not be saved."
+msgstr "Impossible de sauvegarder la capture vidéo."
+
+msgid "Screen recording could not start on this system."
+msgstr "Impossible de lancer la capture vidéo sur ce système."
+
+msgid "Scroll right slowly, then finish"
+msgstr "Défiler lentement vers la droite, puis terminer"
+
+msgid "Short Screen Recording"
+msgstr "Courte capture vidéo"
+
+msgid "Single-Key Tool Shortcuts"
+msgstr "Raccourcis d’outils à une touche"
+
+msgid "Snapin Board"
+msgstr "Tableau Snapin"
+
+msgid "Stop & Save"
+msgstr "Arrêter et sauvegarder"
+
+msgid "Stop and Save"
+msgstr "Arrêter et sauvegarder"
+
+msgid "Straight"
+msgstr "Droite"
+
+msgid "Switch annotation tools with V, 1–9, M, U, S and press ? for the cheat sheet."
+msgstr "Changez d’outil avec V, 1–9, M, U, S et affichez l’aide avec ?."
+
+msgid "Table TSV"
+msgstr "Tableau TSV"
+
+msgid "Toggle vertical or horizontal scroll"
+msgstr "Basculer entre défilement vertical et horizontal"
+
+msgid "Translucent opacity when click-through is enabled so windows behind stay clickable while the pin remains readable."
+msgstr "En mode clic traversant, l’épingle translucide reste lisible et les fenêtres derrière restent cliquables."
+
+msgid "Undock Pin"
+msgstr "Détacher l’épingle"
+
+msgid "Uses GNOME native Screencast on demand with zero background daemon. GIF and MP4 require optional ffmpeg."
+msgstr "Utilise la capture vidéo native de GNOME à la demande, sans service résident. GIF et MP4 nécessitent l’installation de ffmpeg."

@@ -1,0 +1,220 @@
+Snapin 2.0.0 (30) | 2026-12-27 | GNOME Shell 50.1 headless Wayland | Node 24.19.0 | pnpm 12.31.0
+Filtered local run. Absolute paths, payloads and service noise omitted.
+set -euo pipefail | sequential | stdout and stderr redirected per stage
+typecheck PASS | 305 current msgids x 8 locales
+
+unit
+✔ seed 0x5a17: 10,000 malformed inputs per parser (451.118473ms)
+ℹ tests 73
+ℹ suites 0
+ℹ pass 73
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 604.879526
+
+test:fuzz
+✔ seed 0x5a17: 10,000 malformed inputs per parser (441.512099ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 474.249928
+
+package
+PACKAGED dist/v2.0.0/snapin@ivanbytex.github.io.shell-extension.zip (246.0 KiB)
+
+package:ego
+PACKAGED dist/v2.0.0/snapin@ivanbytex.github.io.ego.zip (244.0 KiB)
+
+audit:ego
+EGO_AUDIT_PASS (55 source files, 23 portable core modules)
+
+bench:ocr
+Samples: 60 (6 categories x 10)
+  zh              avg CER = 0.00%
+  en              avg CER = 1.56%
+  mixed           avg CER = 1.72%
+  code            avg CER = 1.72%
+  dark_small      avg CER = 0.26%
+  blank_redacted  avg CER = 0.00%
+Warmed 30-run P95 latency: 109.9 ms
+
+SNAPIN_V20=1 bash tests/session.sh
+Shell log CRITICAL count = 0
+SNAPIN_V20_INPUT_OK
+SNAPIN_V20_PRIVACY_OK
+SNAPIN_V20_BOARD_OK
+SNAPIN_V20_OK
+SNAPIN_PASS
+
+SNAPIN_V14=1 bash tests/session.sh
+Shell log CRITICAL count = 0
+SNAPIN_V14_FRAME_TOOLS_OK
+SNAPIN_V14_PIN_WORKBENCH_OK
+SNAPIN_V14_CLIPBOARD_OK
+SNAPIN_OCR_PREFERENCES_OK en scale 1
+SNAPIN_OCR_PREFERENCES_OK zh_CN scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ja scale 1.25
+SNAPIN_OCR_PREFERENCES_OK de scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ru scale 1.5
+SNAPIN_PREFS_OK 34
+SNAPIN_V04_PREFS_OK
+SNAPIN_V14_OK
+SNAPIN_PASS
+
+SNAPIN_V13=1 bash tests/session.sh
+Shell log CRITICAL count = 0
+SNAPIN_V13_ANNOTATIONS_OK
+SNAPIN_V13_QR_OK
+SNAPIN_V13_EXPORT_OK
+SNAPIN_OCR_PREFERENCES_OK en scale 1
+SNAPIN_OCR_PREFERENCES_OK zh_CN scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ja scale 1.25
+SNAPIN_OCR_PREFERENCES_OK de scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ru scale 1.5
+SNAPIN_PREFS_OK 34
+SNAPIN_V04_PREFS_OK
+SNAPIN_V13_OK
+SNAPIN_PASS
+
+SNAPIN_V12=1 bash tests/session.sh
+Shell log CRITICAL count = 0
+SNAPIN_OCR_PREFERENCES_OK en scale 1
+SNAPIN_OCR_PREFERENCES_OK zh_CN scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ja scale 1.25
+SNAPIN_OCR_PREFERENCES_OK de scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ru scale 1.5
+SNAPIN_PREFS_OK 34
+SNAPIN_V04_PREFS_OK
+SNAPIN_V12_OK
+SNAPIN_PASS
+
+bash tests/session.sh
+Shell log CRITICAL count = 0
+SNAPIN_WINDOW_CLICK_DRAG_OK
+SNAPIN_JPEG_PIN_OK
+SNAPIN_DBLCLICK_CLOSE_OK
+SNAPIN_PIN_TOOLS_OK
+SNAPIN_DRAG_10X_OK
+SNAPIN_ZOOM_OPACITY_FOCUS_OK
+SNAPIN_CAPTURE_EXCLUDE_OK
+SNAPIN_VISIBILITY_LOCK_OK
+SNAPIN_20_ROUNDS_OK
+SNAPIN_5X1080_BUDGET_OK
+SNAPIN_CLEANUP_OK
+SNAPIN_V02_REGRESSION_OK
+SNAPIN_TOOLBAR_STYLES_OK
+SNAPIN_V03_TOOLBAR_OK
+SNAPIN_V03_EDIT_UNDO_OK
+SNAPIN_INLINE_TEXT_OK
+SNAPIN_V03_SAVE_CANCEL_OK
+SNAPIN_DIRECT_F3_OK
+SNAPIN_SAVE_CONFIRMED_OK
+SNAPIN_V03_PARITY_OK
+SNAPIN_V04_TOOLS_PICKER_OK
+SNAPIN_V04_CLICKTHROUGH_MENU_OK
+SNAPIN_PANEL_OK
+SNAPIN_V04_SHORTCUTS_RESET_OK
+SNAPIN_PREEDIT_AND_INLINE_F3_OK
+SNAPIN_CANCEL_HELPERS_OK
+SNAPIN_V04_10X_LIFECYCLE_OK
+SNAPIN_OCR_PREFERENCES_OK en scale 1
+SNAPIN_OCR_PREFERENCES_OK zh_CN scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ja scale 1.25
+SNAPIN_OCR_PREFERENCES_OK de scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ru scale 1.5
+SNAPIN_PREFS_OK 34
+SNAPIN_V04_PREFS_OK
+SNAPIN_PASS
+
+SNAPIN_REVERSED=1 bash tests/session.sh
+Shell log CRITICAL count = 0
+SNAPIN_WINDOW_CLICK_DRAG_OK
+SNAPIN_REVERSED_OK
+SNAPIN_PASS
+
+SNAPIN_EDIT=1 bash tests/session.sh
+Shell log CRITICAL count = 0
+SNAPIN_PIN_EDIT_OK
+SNAPIN_PASS
+
+SNAPIN_REPEAT=1 bash tests/session.sh
+Shell log CRITICAL count = 0
+SNAPIN_OCR_PREFERENCES_OK en scale 1
+SNAPIN_OCR_PREFERENCES_OK zh_CN scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ja scale 1.25
+SNAPIN_OCR_PREFERENCES_OK de scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ru scale 1.5
+SNAPIN_PREFS_OK 34
+SNAPIN_V04_PREFS_OK
+SNAPIN_CLIPBOARD_OK
+SNAPIN_REPEAT_OK
+SNAPIN_PASS
+
+SNAPIN_SCROLL=1 bash tests/session.sh
+Shell log CRITICAL count = 0
+SNAPIN_SCROLL_OK
+SNAPIN_PASS
+
+SNAPIN_OCR=1 bash tests/session.sh
+Shell log CRITICAL count = 0
+SNAPIN_OCR_MISSING_OK
+SNAPIN_OCR_PREFERENCES_OK en scale 1
+SNAPIN_OCR_PREFERENCES_OK zh_CN scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ja scale 1.25
+SNAPIN_OCR_PREFERENCES_OK de scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ru scale 1.5
+SNAPIN_PREFS_OK 34
+SNAPIN_V04_PREFS_OK
+SNAPIN_PASS
+
+bash tests/release-verify.sh
+SHA256SUMS entries verified = 26
+PRIVACY_AUDIT_PASS
+INSTALL_PASS
+LIFECYCLE_ROLLBACK_SKIP (no prior archive in dist/)
+SNAPIN_BENCH_JSON {"frameBoundary":"after-paint (virtual displays)","captureReadiness":{"coldMs":29.84,"count":30,"minMs":16.11,"medianMs":16.73,"p95Ms":17.21,"maxMs":17.28},"copy1200x900":{"coldMs":42.88,"count":30,"minMs":24.96,"medianMs":26.43,"p95Ms":30.92,"maxMs":31.78},"pin1080p":{"coldMs":18.47,"count":30,"minMs":16.23,"medianMs":16.52,"p95Ms":16.83,"maxMs":76.39},"memory":{"startKiB":836336,"captureBatches":[{"cycle":25,"rssKiB":836408},{"cycle":50,"rssKiB":836632},{"cycle":75,"rssKiB":836960},{"cycle":100,"rssKiB":837964}],"pinBatches":[{"cycle":10,"rssKiB":852616},{"cycle":20,"rssKiB":901272},{"cycle":30,"rssKiB":852652},{"cycle":40,"rssKiB":933652},{"cycle":50,"rssKiB":901264}],"beforeGcKiB":818304,"endKiB":816268,"deltaKiB":-20068},"idleClean":true}
+  Version: 2.0.0 (30)
+  Enabled: Yes
+  State: ACTIVE
+LIVE_UNINSTALL_PASS
+
+bash scripts/migrate-local-uuid.sh | private HOME, XDG_DATA_HOME, session bus
+Legacy directory removed, new and unrelated markers preserved. Second run found no legacy directory.
+No display for legacy disable. Directory migration only.
+UUID_MIGRATION_PASS
+
+SNAPIN_TEST_OCR_RUNTIME=<local> SNAPIN_OCR=1 bash tests/session.sh
+Shell log CRITICAL count = 0
+SNAPIN_OCR_REDACTION_OK
+SNAPIN_OCR_COPY_OK
+SNAPIN_OCR_CANCEL_PIN_OK
+SNAPIN_OCR_LANGUAGE_OK
+SNAPIN_PIN_OCR_OK
+SNAPIN_OCR_PREFERENCES_OK en scale 1
+SNAPIN_OCR_PREFERENCES_OK zh_CN scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ja scale 1.25
+SNAPIN_OCR_PREFERENCES_OK de scale 1.5
+SNAPIN_OCR_PREFERENCES_OK ru scale 1.5
+SNAPIN_PREFS_OK 34
+SNAPIN_V04_PREFS_OK
+SNAPIN_PASS
+
+SNAPIN_TEST_OCR_RUNTIME=<local> SNAPIN_FCITX=1 SNAPIN_REVERSED=1 SNAPIN_OCR=1 bash tests/session.sh
+Shell log CRITICAL count = 1
+Known Fcitx handover exception allowed by session.sh: Unknown interface org.freedesktop.IBus or property Engines
+SNAPIN_FCITX_SPACE_NUMBER_OK
+SNAPIN_FCITX_ESCAPE_EDGE_OK
+SNAPIN_FCITX_ENTER_OK
+SNAPIN_OCR_FCITX_OK
+SNAPIN_PASS
+
+Both ZIP CRC checks passed. Common entries identical. Only GitHub includes core/index.js and schemas/gschemas.compiled.
+EGO 249854 bytes | GitHub 251865 bytes
+f3fdea5a487366625ef5dfe487f72b71c0d4b2bd4e8bad4013928edab302e1c4  snapin@ivanbytex.github.io.ego.zip
+4836a29d1c2564281cf3685200e37e7703f958df89f706ce0883397cf7633397  snapin@ivanbytex.github.io.shell-extension.zip

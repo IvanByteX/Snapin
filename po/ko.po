@@ -796,3 +796,135 @@ msgstr "텍스트 문서"
 
 msgid "Unlock Pin"
 msgstr "핀 잠금 해제"
+
+msgid "A/B Wipe Compare"
+msgstr "A/B 와이프 비교"
+
+msgid "AI LaTeX"
+msgstr "AI LaTeX 변환"
+
+msgid "AI Vision Mode (LaTeX & Complex Tables)"
+msgstr "AI 시각 모드(LaTeX 및 복잡한 표)"
+
+msgid "Capture Shortcuts"
+msgstr "캡처 단축키"
+
+msgid "Click-Through Opacity"
+msgstr "클릭 통과 시 불투명도"
+
+msgid "Converting clip…"
+msgstr "클립 변환 중…"
+
+msgid "Copied table TSV"
+msgstr "표를 TSV로 복사했습니다"
+
+msgid "Could not import this pin board file."
+msgstr "이 핀 보드 파일을 가져올 수 없습니다."
+
+msgid "Curved"
+msgstr "곡선"
+
+msgid "Dock to Edge"
+msgstr "가장자리에 고정"
+
+msgid "Elbow"
+msgstr "직각 꺾은선"
+
+msgid "Export Pin Board (.snapin)"
+msgstr "핀 보드 내보내기 (.snapin)"
+
+msgid "Finalizing clip…"
+msgstr "클립 마무리 중…"
+
+msgid "Flatten Layers"
+msgstr "레이어 병합"
+
+msgid "Import Pin Board"
+msgstr "핀 보드 가져오기"
+
+msgid "Layer order"
+msgstr "레이어 순서"
+
+msgid "Local"
+msgstr "로컬"
+
+msgid "Lock square, circle or 15° angle"
+msgstr "정사각형, 원 또는 15° 간격으로 고정"
+
+msgid "Loupe"
+msgstr "돋보기"
+
+msgid "Max Recording Duration (s)"
+msgstr "최대 녹화 시간(초)"
+
+msgid "Nudge 1px / 10px / resize selection"
+msgstr "1px 이동 / 10px 이동 / 선택 크기 조절"
+
+msgid "Off by default. When explicitly clicked in OCR, sends the privacy-redacted crop to your configured model (local Ollama recommended)."
+msgstr "기본적으로 꺼져 있습니다. OCR에서 직접 클릭할 때만 개인정보를 가린 선택 이미지를 설정한 모델로 보냅니다(로컬 Ollama 권장)."
+
+msgid "Pin Shortcuts"
+msgstr "핀 단축키"
+
+msgid "Record"
+msgstr "녹화"
+
+msgid "Record Clip"
+msgstr "클립 녹화"
+
+msgid "Recording Format"
+msgstr "녹화 형식"
+
+msgid "Recording Frame Rate (FPS)"
+msgstr "녹화 프레임 속도(FPS)"
+
+msgid "Remote"
+msgstr "원격"
+
+msgid "Save Recording"
+msgstr "녹화 저장"
+
+msgid "Screen recording could not be saved."
+msgstr "화면 녹화를 저장할 수 없습니다."
+
+msgid "Screen recording could not start on this system."
+msgstr "이 시스템에서 화면 녹화를 시작할 수 없습니다."
+
+msgid "Scroll right slowly, then finish"
+msgstr "오른쪽으로 천천히 스크롤한 후 완료"
+
+msgid "Short Screen Recording"
+msgstr "짧은 화면 녹화"
+
+msgid "Single-Key Tool Shortcuts"
+msgstr "도구 단일 키 단축키"
+
+msgid "Snapin Board"
+msgstr "Snapin 보드"
+
+msgid "Stop & Save"
+msgstr "중지 및 저장"
+
+msgid "Stop and Save"
+msgstr "중지 및 저장"
+
+msgid "Straight"
+msgstr "직선"
+
+msgid "Switch annotation tools with V, 1–9, M, U, S and press ? for the cheat sheet."
+msgstr "V, 1–9, M, U, S로 주석 도구를 전환하고 ?로 도움말을 표시합니다."
+
+msgid "Table TSV"
+msgstr "TSV 표"
+
+msgid "Toggle vertical or horizontal scroll"
+msgstr "세로 또는 가로 스크롤 전환"
+
+msgid "Translucent opacity when click-through is enabled so windows behind stay clickable while the pin remains readable."
+msgstr "클릭 통과 시 핀을 읽을 수 있게 반투명으로 표시하고 뒤쪽 창을 클릭할 수 있습니다."
+
+msgid "Undock Pin"
+msgstr "가장자리 고정 해제"
+
+msgid "Uses GNOME native Screencast on demand with zero background daemon. GIF and MP4 require optional ffmpeg."
+msgstr "필요할 때만 GNOME 화면 녹화를 사용하며 백그라운드에 상주하지 않습니다. GIF와 MP4에는 ffmpeg가 필요합니다."

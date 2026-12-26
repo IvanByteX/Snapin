@@ -5,6 +5,7 @@ import {clamp} from '../capture/geometry.js';
 import {
     computeBoxBlurRgba,
     computeMosaicTiles,
+    parseHexColor,
     parseWorkerPayload,
     type SpotlightAnnotation,
 } from '../annotation/model.js';
@@ -137,6 +138,35 @@ for (const ann of spec.annotations) {
                 cr.restore();
             }
         }
+    } else if (ann.type === 'loupe') {
+        // Paint genuine zoomed pixels from the base image inside a circular callout lens.
+        const cx = ann.x * spec.scaleX;
+        const cy = ann.y * spec.scaleY;
+        const rad = ann.radius * ((spec.scaleX + spec.scaleY) / 2);
+        const zoom = Math.max(1.5, Math.min(5, ann.zoom || 2));
+        surface.flush();
+        cr.save();
+        cr.arc(cx, cy, rad, 0, Math.PI * 2);
+        cr.clip();
+        cr.translate(cx, cy);
+        cr.scale(zoom, zoom);
+        cr.translate(-cx, -cy);
+        Gdk3.cairo_set_source_pixbuf(cr, base, 0, 0);
+        cr.paint();
+        cr.restore();
+
+        const c = parseHexColor(ann.color);
+        const sw = Math.max(1.5, ann.strokeWidth * ((spec.scaleX + spec.scaleY) / 2));
+        cr.save();
+        cr.setSourceRGBA(1, 1, 1, 0.94);
+        cr.setLineWidth(sw + 2.5);
+        cr.arc(cx, cy, rad, 0, Math.PI * 2);
+        cr.stroke();
+        cr.setSourceRGBA(c.r, c.g, c.b, 0.98);
+        cr.setLineWidth(sw);
+        cr.arc(cx, cy, rad, 0, Math.PI * 2);
+        cr.stroke();
+        cr.restore();
     } else {
         drawAnnotation(cr, ann, spec.scaleX, spec.scaleY, undefined, canvasSize, {
             x: spec.scaleX,

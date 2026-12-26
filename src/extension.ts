@@ -1,5 +1,6 @@
 import {ocrLanguage} from './ocr/model.js';
-import {configuredAiProfiles, profileDisplayName} from './ocr/ai.js';
+import {isLocalAiEndpoint, configuredAiProfiles, profileDisplayName} from './ocr/ai.js';
+import {bytesToBase64} from './pin/board.js';
 import {readAiConfig, readAiSettings, runAiCleanup, saveAiProfiles} from './platform/ai.js';
 import {recognize} from './platform/ocr.js';
 import {scanCodes} from './platform/qr.js';
@@ -8,7 +9,12 @@ import {openQrPanel} from './selection/qr-panel.js';
 import {formatExportFilename, normalizeExportFormat} from './export/model.js';
 import {framedDimensions, type FramePresetId} from './export/frame.js';
 import {stitchImagesRgba, type StitchDirection} from './clipboard/stitch.js';
-import {parseRecentStyles, serializeRecentStyles} from './annotation/model.js';
+import {
+    parseRecentStyles,
+    partitionAnnotationsForCommit,
+    scaleAnnotations,
+    serializeRecentStyles,
+} from './annotation/model.js';
 import {iconButton, surfaceTheme} from './platform/controls.js';
 import {createPanel} from './platform/panel.js';
 import Shell from 'gi://Shell';
@@ -41,6 +47,7 @@ import {
     release,
     removePinChrome,
     resumeOverlay,
+    runOpenDialog,
     runRenderWorker,
     runSaveDialog,
     runTextDialog,
@@ -51,22 +58,28 @@ import {
     windowFrames,
 } from './platform/gnome50.js';
 import {translator} from './i18n/index.js';
+import {loadLocaleCatalog} from './platform/locale.js';
+import {migrateSettings} from './settings/migrate.js';
+import {isScreencastBusAvailable, probeShellCapabilities} from './platform/shell-bridge.js';
+import {ScreencastSession, type ScreencastFinish} from './screencast/session.js';
+import {
+    clampScreencastDuration,
+    clampScreencastFps,
+    normalizeScreencastFormat,
+} from './screencast/model.js';
 import {crop, selectionMonitor, type Frame, type Rect} from './capture/geometry.js';
 import {ClipHistory, formatClipTime, type ClipMeta} from './clipboard/model.js';
 import {openClipboardPanel, type ClipboardPanelHandle} from './clipboard/panel.js';
 import {resolveLastSelection, type SavedSelection} from './selection/model.js';
 import {select, type SelectionResult, type SelectionSession} from './selection/view.js';
 import {findMonitor, pinEditorRect} from './pin/model.js';
-import {PinManager, type PinEdit, type PinSnapshot} from './pin/manager.js';
+import {PinManager, type PinEdit, type PinLayerState} from './pin/manager.js';
 import {ScrollSession} from './scroll/session.js';
 import {
     type ShortcutSettingKey,
     formatAcceleratorLabel,
     isValidAccelerator,
 } from './settings/model.js';
-
-// Retained only across lock-screen disable/enable cycles; cleared on manual disable.
-let lockStash: PinSnapshot[] = [];
 
 interface BoundShortcut {
     accel: string;
@@ -76,6 +89,7 @@ interface BoundShortcut {
 interface ClipEntry extends ClipMeta {
     bytes: GLib.Bytes;
     thumbnail: St.ImageContent | null;
+    layers?: PinLayerState;
 }
 
 export default class Snapin extends Extension {
@@ -89,25 +103,35 @@ export default class Snapin extends Extension {
     private session?: SelectionSession;
     private clipboardPanel?: ClipboardPanelHandle;
     private scroll?: ScrollSession;
-    private countdown?: {timerId: number; pill: St.BoxLayout; remaining: number};
+    private screencast?: ScreencastSession;
+    private screencastAvailable = false;
+    private busCancel?: Gio.Cancellable;
     private lastSelection: SavedSelection | null = null;
     private clips = new ClipHistory<ClipEntry>();
     private nextClipId = 1;
     private settings?: Gio.Settings;
+    private localeCache = new Map<string, Record<string, string>>();
     private bindings = new Map<ShortcutSettingKey, BoundShortcut>();
     private rollingBack = new Set<ShortcutSettingKey>();
     private indicator?: ReturnType<typeof createPanel>;
 
     private translate() {
         const lang = (this.settings ?? this.getSettings()).get_string('language');
-        return translator(lang, s => this.gettext(s));
+        const table = loadLocaleCatalog(this.path, lang, this.localeCache);
+        return translator(lang, s => this.gettext(s), table);
     }
 
-    private buildAiContext(): OcrAiContext {
+    private buildAiContext(captureVisionPng?: (job: Gio.Cancellable) => Promise<GLib.Bytes | null>): OcrAiContext {
         const settings = this.settings;
         const tr = this.translate();
         const aiState = readAiSettings(settings);
         const configured = configuredAiProfiles(aiState.profiles);
+        const activeProfile = aiState.profiles[aiState.activeIndex];
+        const hostBadge = activeProfile?.baseUrl
+            ? isLocalAiEndpoint(activeProfile.baseUrl)
+                ? tr('Local')
+                : tr('Remote')
+            : '';
         return {
             run: (mode, text, job, options) =>
                 runAiCleanup(
@@ -116,8 +140,21 @@ export default class Snapin extends Extension {
                     mode,
                     text,
                     job,
-                    {customPrompt: options?.customPrompt, onProgress: options?.onProgress},
+                    {
+                        customPrompt: options?.customPrompt,
+                        imageBase64: options?.imageBase64,
+                        onProgress: options?.onProgress,
+                    },
                 ),
+            visionEnabled: aiState.visionEnabled && Boolean(captureVisionPng),
+            visionHostBadge: hostBadge,
+            captureVisionBase64: captureVisionPng
+                ? async job => {
+                      const bytes = await captureVisionPng(job);
+                      const raw = bytes?.get_data();
+                      return raw && raw.length > 0 ? bytesToBase64(raw) : null;
+                  }
+                : undefined,
             profiles: configured.map(({index, profile}) => ({
                 index,
                 label: profileDisplayName(profile, index, tr('Profile %1')),
@@ -173,8 +210,12 @@ export default class Snapin extends Extension {
 
     enable() {
         const settings = (this.settings = this.getSettings());
-        const restored = lockStash;
-        lockStash = [];
+        migrateSettings(settings);
+        probeShellCapabilities();
+        this.busCancel = new Gio.Cancellable();
+        void isScreencastBusAvailable(this.busCancel).then(ok => {
+            if (!this.busCancel?.is_cancelled()) this.screencastAvailable = ok;
+        });
         const clips = this.clips;
         const pins = this.pins = new PinManager(
             () => this.translate(),
@@ -187,7 +228,6 @@ export default class Snapin extends Extension {
             },
             settings,
             () => this.indicator?.refresh(),
-            restored,
         );
         this.indicator = createPanel(
             this.dir,
@@ -221,7 +261,8 @@ export default class Snapin extends Extension {
             },
             key => this.bindings.get(key)?.accel ?? '',
             () => void this.start(),
-            seconds => this.startDelayed(seconds),
+            () => void this.exportPinBoard(),
+            () => void this.importPinBoard(),
             () => this.openPreferences(),
         );
 
@@ -231,6 +272,7 @@ export default class Snapin extends Extension {
             'shortcut-toggle-pins': () => this.pins?.toggleAll(),
             'shortcut-restore-clickthrough': () => void this.pins?.restoreAllClickThrough(),
             'shortcut-clipboard': () => this.toggleClipboardPanel(),
+            'shortcut-record': () => void this.start(),
         };
 
         const cleanups: (() => void)[] = [];
@@ -256,8 +298,8 @@ export default class Snapin extends Extension {
             this.stop();
         });
         const overview = Main.overview.connect('showing', () => {
-            this.cancelCountdown();
             this.scroll?.abort();
+            this.screencast?.abort();
         });
         cleanups.push(
             () => Main.layoutManager.disconnect(monitors),
@@ -270,15 +312,18 @@ export default class Snapin extends Extension {
     disable() {
         this.lastSelection = null;
         this.clips.clear();
+        this.busCancel?.cancel();
+        this.busCancel = undefined;
+        this.screencastAvailable = false;
         this.stop();
-        const preserveForLock = isSessionLocked();
-        lockStash = this.pins ? this.pins.dispose(preserveForLock) : [];
+        this.pins?.dispose();
         this.pins = undefined;
         this.indicator?.destroy();
         this.indicator = undefined;
         for (const entry of this.bindings.values()) entry.unbind();
         this.bindings.clear();
         this.rollingBack.clear();
+        this.localeCache.clear();
         for (const f of this.cleanup.splice(0)) f();
         this.settings = undefined;
     }
@@ -290,12 +335,18 @@ export default class Snapin extends Extension {
         rollbackOnFailure: boolean,
     ): boolean {
         const prev = this.bindings.get(key);
-        if (prev && prev.accel === accel) return true;
+        const trimmed = accel.trim();
+        if (!trimmed && key === 'shortcut-record') {
+            prev?.unbind();
+            this.bindings.delete(key);
+            return true;
+        }
+        if (prev && prev.accel === trimmed) return true;
 
         const tr = this.translate();
-        const unbind = isValidAccelerator(accel) ? bind(accel, handler) : null;
+        const unbind = isValidAccelerator(trimmed) ? bind(trimmed, handler) : null;
         if (!unbind) {
-            const label = formatAcceleratorLabel(accel || key);
+            const label = formatAcceleratorLabel(trimmed || key);
             Main.notifyError('Snapin', tr('Shortcut already in use (%1)').replace('%1', label));
             if (rollbackOnFailure && prev && this.settings) {
                 this.rollingBack.add(key);
@@ -308,12 +359,12 @@ export default class Snapin extends Extension {
             return false;
         }
         prev?.unbind();
-        this.bindings.set(key, {accel, unbind});
+        this.bindings.set(key, {accel: trimmed, unbind});
         return true;
     }
 
-    private recordClip(bytes: GLib.Bytes, width: number, height: number) {
-        const size = bytes.get_size();
+    private recordClip(bytes: GLib.Bytes, width: number, height: number, layers?: PinLayerState) {
+        const size = bytes.get_size() + (layers?.baseBytes.get_size() ?? 0);
         const entry: ClipEntry = {
             id: this.nextClipId++,
             width,
@@ -322,6 +373,7 @@ export default class Snapin extends Extension {
             timestampMs: Date.now(),
             bytes,
             thumbnail: null,
+            layers,
         };
         if (this.clips.add(entry)) {
             entry.thumbnail = decodeThumbnail(bytes);
@@ -329,65 +381,7 @@ export default class Snapin extends Extension {
         }
     }
 
-    private cancelCountdown() {
-        if (!this.countdown) return;
-        const active = this.countdown;
-        this.countdown = undefined;
-        if (active.timerId) GLib.Source.remove(active.timerId);
-        removePinChrome(active.pill);
-        active.pill.destroy();
-    }
-
-    startDelayed(seconds: number) {
-        const secs = Math.max(1, Math.min(10, Math.round(seconds)));
-        this.cancelCountdown();
-        if (this.scroll) this.scroll.abort();
-        if (this.state !== 'idle' || Number(Main.actionMode) !== Shell.ActionMode.NORMAL) return;
-        const tr = this.translate();
-        const pill = new St.BoxLayout({
-            name: 'snapin-countdown',
-            style_class: 'snapin-toolbar snapin-countdown ' + surfaceTheme(),
-            reactive: true,
-        });
-        const label = new St.Label({
-            style_class: 'snapin-scroll-status',
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        const cancelBtn = iconButton('close', tr('Cancel'), tr('Cancel'));
-        cancelBtn.connect('clicked', () => this.cancelCountdown());
-        pill.add_child(label);
-        pill.add_child(cancelBtn);
-        addPinChrome(pill);
-        raisePinChrome(pill);
-
-        const mon = this.pointerMonitor();
-        const update = (rem: number) => {
-            label.text = tr('Capturing in %1 s').replace('%1', String(rem));
-            const [, pw] = pill.get_preferred_width(-1);
-            pill.set_position(Math.round(mon.x + (mon.width - pw) / 2), mon.y + 44);
-        };
-        const state = {timerId: 0, pill, remaining: secs};
-        this.countdown = state;
-        update(secs);
-        state.timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
-            if (this.countdown !== state) return GLib.SOURCE_REMOVE;
-            state.remaining--;
-            if (state.remaining > 0) {
-                update(state.remaining);
-                return GLib.SOURCE_CONTINUE;
-            }
-            state.timerId = 0;
-            this.cancelCountdown();
-            void (async () => {
-                await nextFrame();
-                void this.start();
-            })();
-            return GLib.SOURCE_REMOVE;
-        });
-    }
-
     private stop() {
-        this.cancelCountdown();
         this.generation++;
         this.state = 'idle';
         this.cancel?.cancel();
@@ -397,6 +391,9 @@ export default class Snapin extends Extension {
         const activeScroll = this.scroll;
         this.scroll = undefined;
         activeScroll?.dispose();
+        const activeRec = this.screencast;
+        this.screencast = undefined;
+        activeRec?.dispose(true);
         const {grab, overlay} = this;
         this.grab = undefined;
         this.overlay = undefined;
@@ -437,6 +434,123 @@ export default class Snapin extends Extension {
             baseBytes,
             cancel,
         );
+    }
+
+    private async exportPinBoard(): Promise<boolean> {
+        const json = this.pins?.exportBoardJson();
+        if (!json) return false;
+        const tr = this.translate();
+        const settings = this.settings ?? this.getSettings();
+        const configuredDir = settings.get_string('save-directory').trim();
+        const initialFolder =
+            configuredDir ||
+            GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ||
+            undefined;
+        const dt = GLib.DateTime.new_now_local();
+        const stamp = dt?.format('%Y%m%d-%H%M%S') ?? 'board';
+        const job = new Gio.Cancellable();
+        try {
+            const outcome = await runSaveDialog(
+                this.path,
+                {
+                    title: tr('Export Pin Board (.snapin)'),
+                    defaultName: `Snapin-Board-${stamp}.snapin`,
+                    filterName: tr('Snapin Board'),
+                    rawMode: true,
+                    rawMime: 'application/json',
+                    rawPatterns: ['*.snapin'],
+                    initialFolder,
+                },
+                GLib.Bytes.new(new TextEncoder().encode(json)),
+                job,
+            );
+            if (outcome.status === 'ok') {
+                this.handleSaveOutcome(outcome.path);
+                return true;
+            }
+            return false;
+        } catch {
+            Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
+            return false;
+        }
+    }
+
+    private async importPinBoard(): Promise<number> {
+        const tr = this.translate();
+        const settings = this.settings ?? this.getSettings();
+        const configuredDir = settings.get_string('save-directory').trim();
+        const initialFolder =
+            configuredDir ||
+            GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ||
+            undefined;
+        const job = new Gio.Cancellable();
+        try {
+            const outcome = await runOpenDialog(
+                this.path,
+                {
+                    title: tr('Import Pin Board'),
+                    filterName: tr('Snapin Board'),
+                    rawMime: 'application/json',
+                    rawPatterns: ['*.snapin'],
+                    initialFolder,
+                },
+                job,
+            );
+            if (outcome.status !== 'ok') return 0;
+            const file = Gio.File.new_for_path(outcome.path);
+            const [ok, rawBytes] = file.load_contents(null);
+            if (!ok || !rawBytes) return 0;
+            const count = this.pins?.importBoardJson(new TextDecoder().decode(rawBytes)) ?? 0;
+            if (count === 0) {
+                Main.notifyError('Snapin', tr('Could not import this pin board file.'));
+            }
+            return count;
+        } catch {
+            Main.notifyError('Snapin', tr('Could not import this pin board file.'));
+            return 0;
+        }
+    }
+
+    private async saveRecordedClip(result: ScreencastFinish): Promise<void> {
+        const tr = this.translate();
+        const settings = this.settings ?? this.getSettings();
+        const configuredDir = settings.get_string('save-directory').trim();
+        const initialFolder =
+            configuredDir ||
+            GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_VIDEOS) ||
+            GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ||
+            undefined;
+        const dt = GLib.DateTime.new_now_local();
+        const stamp = dt?.format('%Y%m%d-%H%M%S') ?? 'clip';
+        const mime =
+            result.format === 'gif'
+                ? 'image/gif'
+                : result.format === 'mp4'
+                  ? 'video/mp4'
+                  : 'video/webm';
+        const job = new Gio.Cancellable();
+        try {
+            const outcome = await runSaveDialog(
+                this.path,
+                {
+                    title: tr('Save Recording'),
+                    defaultName: `Snapin-Clip-${stamp}.${result.format}`,
+                    filterName: result.format.toUpperCase(),
+                    rawMode: true,
+                    rawMime: mime,
+                    rawPatterns: [`*.${result.format}`],
+                    sourceFilePath: result.filePath,
+                    initialFolder,
+                },
+                GLib.Bytes.new(new Uint8Array(0)),
+                job,
+            );
+            if (outcome.status === 'ok') this.handleSaveOutcome(outcome.path);
+        } catch {
+            Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
+        } finally {
+            result.cleanup();
+        }
     }
 
     private async saveOcrTextToFile(text: string): Promise<boolean> {
@@ -523,20 +637,28 @@ export default class Snapin extends Extension {
         }
     }
 
-    private openImageEditor(bytes: GLib.Bytes, mime: 'image/png' | 'image/jpeg' = 'image/png'): void {
-        const decoded = decodeImage(bytes, mime, () => ({ok: true}));
+    private openImageEditor(
+        bytes: GLib.Bytes,
+        mime: 'image/png' | 'image/jpeg' = 'image/png',
+        layers?: PinLayerState,
+    ): void {
+        const useBase = layers && layers.annotations.length > 0 ? layers.baseBytes : bytes;
+        const useMime = layers && layers.annotations.length > 0 ? 'image/png' : mime;
+        const decoded = decodeImage(useBase, useMime, () => ({ok: true}));
         if (decoded.status !== 'ok') {
             Main.notifyError('Snapin', this.translate()('Could not edit this pin. The original is unchanged.'));
             return;
         }
         const mon = this.pointerMonitor();
         void this.start({
-            bytes,
-            mime,
+            bytes: useBase,
+            mime: useMime,
             content: decoded.content,
             width: decoded.width,
             height: decoded.height,
             box: {x: mon.x + Math.round(mon.width / 2), y: mon.y + Math.round(mon.height / 2), width: 1, height: 1},
+            initialAnnotations: layers?.annotations,
+            initialVectorSize: layers ? {width: layers.vectorWidth, height: layers.vectorHeight} : undefined,
         });
     }
 
@@ -574,11 +696,11 @@ export default class Snapin extends Extension {
                 },
                 pin: id => {
                     const entry = this.clips.get(id);
-                    if (entry) this.pins?.pinFromBytes(entry.bytes, 'image/png');
+                    if (entry) this.pins?.pinFromBytes(entry.bytes, 'image/png', entry.layers);
                 },
                 edit: id => {
                     const entry = this.clips.get(id);
-                    if (entry) this.openImageEditor(entry.bytes, 'image/png');
+                    if (entry) this.openImageEditor(entry.bytes, 'image/png', entry.layers);
                 },
                 ocr: id => {
                     const entry = this.clips.get(id);
@@ -702,8 +824,8 @@ export default class Snapin extends Extension {
     }
 
     private async start(pin?: PinEdit) {
-        this.cancelCountdown();
         if (this.scroll) this.scroll.abort();
+        if (this.screencast) this.screencast.abort();
         if (this.state !== 'idle') return;
         const settings = this.settings ?? this.getSettings();
         const tr = this.translate();
@@ -807,6 +929,10 @@ export default class Snapin extends Extension {
                     this.state = 'exporting';
                     this.cancel = new Gio.Cancellable();
                     if (pin) {
+                        if (pin.apply && !this.session?.history.canUndo) {
+                            this.stop();
+                            return;
+                        }
                         const applyFrame: FramePresetId = pin.apply ? 'none' : framePreset;
                         const outBytes =
                             annotations.length || pin.mime !== 'image/png' || applyFrame !== 'none'
@@ -827,24 +953,53 @@ export default class Snapin extends Extension {
                                 : pin.bytes;
                         if (id !== this.generation) return;
                         const outDims = framedDimensions(pin.width, pin.height, applyFrame, Math.max(pin.width / rect.width, pin.height / rect.height));
+                        const {privacy, vectors} = partitionAnnotationsForCommit(annotations);
+                        let nextLayers: PinLayerState | null = null;
+                        if (applyFrame === 'none' && action !== 'save' && vectors.length > 0) {
+                            // Burn any new privacy masks irreversibly into the base raster first.
+                            const sanitizedBase =
+                                privacy.length > 0 || pin.mime !== 'image/png'
+                                    ? await runRenderWorker(
+                                          this.path,
+                                          {
+                                              inputMime: pin.mime,
+                                              annotations: privacy,
+                                              framePreset: 'none',
+                                              selectionWidth: rect.width,
+                                              selectionHeight: rect.height,
+                                              scaleX: pin.width / rect.width,
+                                              scaleY: pin.height / rect.height,
+                                          },
+                                          pin.bytes,
+                                          this.cancel,
+                                      )
+                                    : pin.bytes;
+                            if (id !== this.generation) return;
+                            nextLayers = {
+                                baseBytes: sanitizedBase,
+                                baseWidth: pin.width,
+                                baseHeight: pin.height,
+                                vectorWidth: rect.width,
+                                vectorHeight: rect.height,
+                                annotations: vectors,
+                            };
+                        }
                         if (pin.apply) {
-                            if (annotations.length) {
-                                if (!pin.apply(outBytes)) throw Error('Pin replacement rejected');
-                                this.recordClip(outBytes, pin.width, pin.height);
-                            }
+                            if (!pin.apply(outBytes, nextLayers)) throw Error('Pin replacement rejected');
+                            this.recordClip(outBytes, pin.width, pin.height, nextLayers ?? undefined);
                             this.stop();
                             return;
                         }
                         if (action === 'copy') {
                             copy(outBytes, 'image/png');
-                            this.recordClip(outBytes, outDims.width, outDims.height);
+                            this.recordClip(outBytes, outDims.width, outDims.height, nextLayers ?? undefined);
                             this.stop();
                             return;
                         }
                         if (action === 'pin') {
                             this.stop();
-                            if (this.pins?.pinFromBytes(outBytes, 'image/png'))
-                                this.recordClip(outBytes, outDims.width, outDims.height);
+                            if (this.pins?.pinFromBytes(outBytes, 'image/png', nextLayers ?? undefined))
+                                this.recordClip(outBytes, outDims.width, outDims.height, nextLayers ?? undefined);
                             return;
                         }
                         if (action === 'save') {
@@ -874,6 +1029,35 @@ export default class Snapin extends Extension {
                             return;
                         }
                         this.stop();
+                        return;
+                    }
+                    if (action === 'record' && !pin) {
+                        const targetRect = {...rect};
+                        this.stop();
+                        this.screencast = new ScreencastSession(
+                            this.path,
+                            targetRect,
+                            tr,
+                            {
+                                maxSeconds: clampScreencastDuration(settings.get_int('screencast-max-seconds')),
+                                fps: clampScreencastFps(settings.get_int('screencast-fps')),
+                                format: normalizeScreencastFormat(settings.get_string('screencast-format')),
+                            },
+                            {
+                                onFinish: result => {
+                                    this.screencast = undefined;
+                                    remember(targetRect);
+                                    void this.saveRecordedClip(result);
+                                },
+                                onCancel: () => {
+                                    this.screencast = undefined;
+                                },
+                                onError: msg => {
+                                    this.screencast = undefined;
+                                    Main.notifyError('Snapin', msg);
+                                },
+                            },
+                        );
                         return;
                     }
                     if (action === 'scroll' && !pin) {
@@ -909,17 +1093,40 @@ export default class Snapin extends Extension {
                         Math.max(region.pixels.width / rect.width, region.pixels.height / rect.height),
                     );
 
-                    if (action === 'copy') {
-                        copy(bytes);
-                        this.recordClip(bytes, outDims.width, outDims.height);
-                        remember(rect);
+                    if (action === 'pin' || action === 'copy') {
+                        const {privacy, vectors} = partitionAnnotationsForCommit(annotations);
+                        let pinLayers: PinLayerState | undefined;
+                        if (framePreset === 'none' && vectors.length > 0) {
+                            const sanitizedBase = await this.encodeSelection(
+                                snapshot,
+                                frame,
+                                rect,
+                                privacy,
+                                this.cancel,
+                                'none',
+                            );
+                            if (id !== this.generation) return;
+                            if (sanitizedBase) {
+                                pinLayers = {
+                                    baseBytes: sanitizedBase,
+                                    baseWidth: region.pixels.width,
+                                    baseHeight: region.pixels.height,
+                                    vectorWidth: rect.width,
+                                    vectorHeight: rect.height,
+                                    annotations: vectors,
+                                };
+                            }
+                        }
+                        if (action === 'copy') {
+                            copy(bytes);
+                            this.recordClip(bytes, outDims.width, outDims.height, pinLayers);
+                            remember(rect);
+                            this.stop();
+                            return;
+                        }
                         this.stop();
-                        return;
-                    }
-                    if (action === 'pin') {
-                        this.stop();
-                        if (this.pins?.pinFromBytes(bytes, 'image/png')) {
-                            this.recordClip(bytes, outDims.width, outDims.height);
+                        if (this.pins?.pinFromBytes(bytes, 'image/png', pinLayers)) {
+                            this.recordClip(bytes, outDims.width, outDims.height, pinLayers);
                             remember(rect);
                         }
                         return;
@@ -979,10 +1186,20 @@ export default class Snapin extends Extension {
                 {
                     ocrLanguage: ocrLanguage(settings.get_string('ocr-language')),
                     showMagnifier: settings.get_boolean('show-magnifier'),
+                    singleKeyTools: settings.get_boolean('single-key-tools'),
+                    canRecord: !pin && this.screencastAvailable,
                     strokeWidth: settings.get_int('default-stroke-width'),
                     fontSize: settings.get_int('default-font-size'),
                     mosaicBlock: settings.get_int('default-mosaic-block'),
                     recentStyles: parseRecentStyles(settings.get_string('recent-styles')),
+                    initialAnnotations:
+                        pin?.initialAnnotations && pinRect
+                            ? scaleAnnotations(
+                                  pin.initialAnnotations,
+                                  pin.initialVectorSize?.width ? pinRect.width / pin.initialVectorSize.width : 1,
+                                  pin.initialVectorSize?.height ? pinRect.height / pin.initialVectorSize.height : 1,
+                              )
+                            : undefined,
                     snapshotContent: snapshot?.content,
                     pinRect,
                     editMode: pin ? (pin.apply ? 'pin' : 'image') : 'capture',
@@ -1054,7 +1271,31 @@ export default class Snapin extends Extension {
                             job,
                         );
                     },
-                    ai: this.buildAiContext(),
+                    ai: this.buildAiContext(async job => {
+                        if (id !== this.generation) return null;
+                        const activeRect = this.session?.rect;
+                        const activeAnns = this.session?.history.items ?? [];
+                        if (!activeRect || activeRect.width <= 0 || activeRect.height <= 0) return null;
+                        if (pin) {
+                            return activeAnns.length || pin.mime !== 'image/png'
+                                ? await runRenderWorker(
+                                      this.path,
+                                      {
+                                          inputMime: pin.mime,
+                                          annotations: activeAnns,
+                                          selectionWidth: activeRect.width,
+                                          selectionHeight: activeRect.height,
+                                          scaleX: pin.width / activeRect.width,
+                                          scaleY: pin.height / activeRect.height,
+                                      },
+                                      pin.bytes,
+                                      job,
+                                  )
+                                : pin.bytes;
+                        }
+                        if (!snapshot) return null;
+                        return await this.encodeSelection(snapshot, frame, activeRect, activeAnns, job);
+                    }),
                     onRecentStylesChange: styles => {
                         settings.set_string('recent-styles', serializeRecentStyles(styles));
                     },

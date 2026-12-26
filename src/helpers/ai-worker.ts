@@ -70,6 +70,7 @@ async function runStreaming(spec: AiWorkerSpec): Promise<void> {
     const body = JSON.stringify(
         buildChatPayload(spec.model, spec.mode, spec.text, {
             customPrompt: spec.customPrompt,
+            imageBase64: spec.imageBase64,
             stream: true,
         }),
     );
@@ -165,7 +166,10 @@ async function runSingle(spec: AiWorkerSpec): Promise<void> {
         msg.request_headers.append('Authorization', `Bearer ${apiKey}`);
     }
     const body = JSON.stringify(
-        buildChatPayload(spec.model, spec.mode, spec.text, {customPrompt: spec.customPrompt}),
+        buildChatPayload(spec.model, spec.mode, spec.text, {
+            customPrompt: spec.customPrompt,
+            imageBase64: spec.imageBase64,
+        }),
     );
     msg.set_request_body_from_bytes('application/json', GLib.Bytes.new(new TextEncoder().encode(body)));
     const session = new Soup.Session();

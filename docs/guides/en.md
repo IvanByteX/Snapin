@@ -10,7 +10,29 @@ After a successful export in the current session, pressing F1 offers a **Repeat 
 
 To capture a long scrollable view, select the scrollable area and choose **… → Scroll Capture**. Snapin releases the modal grab and leaves an exterior click-through guide frame plus a floating HUD so you can scroll the underlying Wayland app naturally. Polling adapts automatically as you scroll; use **+** to capture a frame manually or **Undo** to revert the last frame, then finish directly to **Copy**, **Pin**, **Save As**, or **Annotate Image** (or **Cancel** without altering the clipboard). Sticky headers and footers are detected automatically; limits are 40 frames, 16,384 px height and 24 megapixels.
 
-To capture context menus or hover tooltips, choose **Capture in 3 s** or **Capture in 5 s** from the top-bar menu. A non-blocking countdown pill appears while you open the menu or tooltip, then disappears automatically before the screen freezes.
+The 3 and 5 second countdowns were removed in 2.0. For horizontal capture, switch the HUD from ↕ to ↔ before the second frame, scroll right slowly and finish.
+
+## 2.0 shortcuts and privacy
+
+Press `?` during selection or on a focused pin for help and `Esc` to dismiss it. Disable single-key tools in Capture preferences if needed. Finish text input before using tool keys.
+
+| Context | Keys | Action |
+| --- | --- | --- |
+| Selection | `V`, `1`–`9` | Select, then rectangle, ellipse, arrow, pen, highlighter, step, text, loupe and ruler respectively |
+| Selection | `M`, `U`, `S` | Alternate mosaic and blur, redact, spotlight |
+| Arrow | `3` | Choose straight, curved or elbow routing in the toolbar. Drag the curve control point |
+| Picker | `Shift+C`, `Tab` | Set a reference color for WCAG contrast, cycle formats through OKLCH |
+| Focused pin | `P` | Enable click-through, also available in the hover strip |
+| Focused pin | `M`, `Alt+1/2/3`, `Alt+0` | Dock at an edge, assign a group, remove from group |
+| Two pins | `D`, then `←` / `→`, `X` | Create a wipe pin, focus it to move the divider or toggle the difference heatmap |
+
+Click-through lowers opacity to 35% by default, keeping an already dimmer pin unchanged. Set 15–75% in Pins preferences. Use `Ctrl+Shift+F3` or the top-bar restore action to recover input and the prior opacity. Hover over a dock tab to preview and click to expand.
+
+With no backdrop frame, `E` reopens saved vector layers on a pin or screenshot card. Applying redaction, mosaic or blur burns the result into the base. Use solid redaction for secrets. Earlier captures remain separate. **Flatten Layers** discards the pin’s editable layers. Export or import a `.snapin` board from the top bar. It can contain editable text and base images, so review it before sharing.
+
+**Table TSV** copies aligned OCR columns. **AI LaTeX** requires enabling AI and vision separately. Check the Local/Remote label and endpoint before clicking. The action sends a rendered PNG of the selection, including any visible information. No automatic detection of secrets is performed.
+
+When GNOME Screencast is available, select an area and choose **… → Record Clip**. There is no default global recording key. Choose a duration limit of 10–60 seconds and 10–30 FPS in preferences. Stop and Save opens a file chooser. Cancel discards the temporary buffer. WebM is native, GIF and MP4 require ffmpeg.
 
 ## Offline text extraction
 
@@ -38,7 +60,7 @@ OCR sees the flattened selection including annotations. Use solid redaction for 
 
 The toolbar follows the desktop color scheme. Hover for labels. Click **…** for additional tools, redo, delete, save and cancel. Press Esc or click outside to collapse the menu. Use Tab, arrow keys and Enter or Space to navigate and activate buttons.
 
-Choose a drawing or text tool to see its color, stroke/font controls, and your **3 most recent color + stroke-width combos** (shared across capture and pin editing). The Arrow tool offers **Solid**, **Dashed**, and **Double** styles, and the Text tool adds a **Text Background Pill** toggle. Expand **…** for **Spotlight**, **Ruler** (pixel distance readout), **Blur** (smooth multi-pass box blur), selection **Aspect Ratio** presets (**Free / `16:9` / `4:3` / `1:1` / `9:16`**), and **Backdrop Frame (`B`)** (Ocean / Sunset / Graphite / Mint / Paper offline Cairo rounded shadow frames shared across Copy, Pin, and Save As). Hold **Shift** while dragging to constrain selection ratios, draw perfect squares/circles, or snap arrows/rulers to 15° angles. Double-click any numbered **Step** badge to attach or edit a callout note. In Select mode, drag corner/endpoint handles, press `Ctrl+D` to duplicate, `[` / `]` to reorder z-layers, and use arrow keys (`Shift` for 10 px, `Alt` to resize selection dimensions). In Color Picker mode, press **Tab** to cycle `HEX`, `RGB`, and `HSL`. Press Ctrl+Z to undo.
+Choose a drawing or text tool to see its color, stroke/font controls, and your **3 most recent color + stroke-width combos** (shared across capture and pin editing). The Arrow tool offers **Solid**, **Dashed**, and **Double** styles, and the Text tool adds a **Text Background Pill** toggle. Expand **…** for **Spotlight**, **Ruler** (pixel distance readout), **Blur** (smooth multi-pass box blur), selection **Aspect Ratio** presets (**Free / `16:9` / `4:3` / `1:1` / `9:16`**), and **Backdrop Frame (`B`)** (Ocean / Sunset / Graphite / Mint / Paper offline Cairo rounded shadow frames shared across Copy, Pin, and Save As). Hold **Shift** while dragging to constrain selection ratios, draw perfect squares/circles, or snap arrows/rulers to 15° angles. Double-click any numbered **Step** badge to attach or edit a callout note. In Select mode, drag corner/endpoint handles, press `Ctrl+D` to duplicate, `[` / `]` to reorder z-layers, and use arrow keys (`Shift` for 10 px, `Alt` to resize selection dimensions). In Color Picker mode, press **Tab** to cycle `HEX`, `RGB`, `HSL` and `OKLCH`. Press Ctrl+Z to undo.
 
 ## Flexible export and saving
 
@@ -85,7 +107,7 @@ Run `pnpm desktop` to show a test chart on each screen. Press F1, select the ora
 | Capture / Edit | `Q` | Scan QR / Barcode offline (plain-text review & explicit copy) |
 | Capture / Edit | `F3` / `Ctrl+T` | Pin selection directly to screen |
 | Capture / Edit | `Ctrl+Z` / `Ctrl+Y` (`Ctrl+Shift+Z`) | Undo / Redo |
-| Capture / Edit | `C` / `Tab` | Sample pixel color (`Tab` in picker cycles `HEX` / `RGB` / `HSL`) |
+| Capture / Edit | `C` / `Tab` | Sample pixel color (`Tab` in picker cycles `HEX` / `RGB` / `HSL` / `OKLCH`) |
 | Capture / Edit | `Delete` / `Backspace` | Delete selected annotation |
 | Capture / Edit | `B` | Cycle Beautify Backdrop Frame (None / Ocean / Sunset / Graphite / Mint / Paper) |
 | Capture / Edit | `Ctrl+D` / `[` `]` | Duplicate selected annotation / Send backward or bring forward |
@@ -110,7 +132,7 @@ Run `pnpm desktop` to show a test chart on each screen. Press F1, select the ora
 Open preferences via GNOME Extensions or:
 
 ```bash
-gnome-extensions prefs snapin@ivanbyte.local
+gnome-extensions prefs snapin@ivanbytex.github.io
 ```
 
 Pages: **General** (Follow System, English, 简体中文, 繁體中文, 日本語, 한국어, Deutsch, Français, Español, Русский & Snapin-only reset), **Shortcuts**, **Capture**, **Pins**, **About**.
@@ -126,11 +148,11 @@ journalctl --user -b -g 'Snapin' --no-pager
 - **Shortcut conflict**: Snapin notifies you and keeps both the existing system shortcut and your previous Snapin binding. Change the shortcut in Preferences.
 - **Click-through pin cannot be clicked**: Press `Ctrl+Shift+F3` or choose **Restore Click-Through Pins** from the Snapin top-bar menu.
 - **Remote desktop / screen sharing**: Visible floating pins are composited on screen and may be visible during screen sharing; press `Shift+F3` to hide them beforehand.
-- **Disable or roll back** (keep your own previous ZIPs in `dist/v*/`):
+- **Rollback**. For an earlier build with the same UUID, put its verified ZIP in the current directory. Returning to 1.x requires its original UUID and archive.
 
 ```bash
-gnome-extensions disable snapin@ivanbyte.local
-gnome-extensions install --force ./dist/v1.0.3/snapin@ivanbyte.local.shell-extension.zip
+gnome-extensions disable snapin@ivanbytex.github.io
+gnome-extensions install --force ./snapin@ivanbytex.github.io.shell-extension.zip
 # Sign out and sign back in on Wayland, then re-enable:
-gnome-extensions enable snapin@ivanbyte.local
+gnome-extensions enable snapin@ivanbytex.github.io
 ```

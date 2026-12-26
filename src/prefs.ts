@@ -29,10 +29,12 @@ import {
     normalizeExportFormat,
     type ExportFormat,
 } from './export/model.js';
+import {SCREENCAST_FORMATS, normalizeScreencastFormat} from './screencast/model.js';
 import {probeOcr} from './platform/ocr.js';
 import Gtk from 'gi://Gtk?version=4.0';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 import {INTERFACE_LANGUAGES, translator} from './i18n/index.js';
+import {loadLocaleCatalog} from './platform/locale.js';
 import {
     type ShortcutSettingKey,
     formatAcceleratorLabel,
@@ -45,7 +47,8 @@ const LANGUAGE_VALUES = INTERFACE_LANGUAGES.map(item => item.code);
 export default class SnapinPreferences extends ExtensionPreferences {
     async fillPreferencesWindow(window: Adw.PreferencesWindow): Promise<void> {
         const settings = this.getSettings();
-        const tr = translator(settings.get_string('language'), s => this.gettext(s));
+        const lang = settings.get_string('language');
+        const tr = translator(lang, s => this.gettext(s), loadLocaleCatalog(this.path, lang));
         window.set_default_size(640, 560);
         window.set_search_enabled(true);
         const settingsSignals: number[] = [];
@@ -492,6 +495,14 @@ export default class SnapinPreferences extends ExtensionPreferences {
         aiGroup.add(aiUrlRow);
         aiGroup.add(aiModelRow);
         aiGroup.add(aiKeyRow);
+        const aiVisionRow = new Adw.SwitchRow({
+            name: 'snapin-ai-vision-enabled',
+            use_markup: false,
+            title: tr('AI Vision Mode (LaTeX & Complex Tables)'),
+            subtitle: tr('Off by default. When explicitly clicked in OCR, sends the privacy-redacted crop to your configured model (local Ollama recommended).'),
+        });
+        settings.bind('ai-vision-enabled', aiVisionRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        aiGroup.add(aiVisionRow);
         aiGroup.add(aiTestRow);
         aiGroup.add(customPresetsExpander);
         capturePage.add(aiGroup);
@@ -567,6 +578,47 @@ export default class SnapinPreferences extends ExtensionPreferences {
         exportGroup.add(openFolderRow);
         capturePage.add(exportGroup);
 
+        const recordGroup = new Adw.PreferencesGroup({
+            title: tr('Short Screen Recording'),
+            description: tr('Uses GNOME native Screencast on demand with zero background daemon. GIF and MP4 require optional ffmpeg.'),
+        });
+        const recFormatRow = new Adw.ComboRow({
+            name: 'snapin-screencast-format',
+            title: tr('Recording Format'),
+            model: Gtk.StringList.new(['WebM', 'GIF', 'MP4']),
+        });
+        const syncRecFormat = () => {
+            const cur = normalizeScreencastFormat(settings.get_string('screencast-format'));
+            const idx = SCREENCAST_FORMATS.indexOf(cur);
+            recFormatRow.selected = idx >= 0 ? idx : 0;
+        };
+        syncRecFormat();
+        recFormatRow.connect('notify::selected', () => {
+            const next = SCREENCAST_FORMATS[recFormatRow.selected] ?? 'webm';
+            if (settings.get_string('screencast-format') !== next) {
+                settings.set_string('screencast-format', next);
+            }
+        });
+        onSetting('changed::screencast-format', syncRecFormat);
+        recordGroup.add(recFormatRow);
+
+        const recMaxRow = new Adw.SpinRow({
+            name: 'snapin-screencast-max',
+            title: tr('Max Recording Duration (s)'),
+            adjustment: new Gtk.Adjustment({lower: 10, upper: 60, step_increment: 5}),
+        });
+        settings.bind('screencast-max-seconds', recMaxRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        recordGroup.add(recMaxRow);
+
+        const recFpsRow = new Adw.SpinRow({
+            name: 'snapin-screencast-fps',
+            title: tr('Recording Frame Rate (FPS)'),
+            adjustment: new Gtk.Adjustment({lower: 10, upper: 30, step_increment: 5}),
+        });
+        settings.bind('screencast-fps', recFpsRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        recordGroup.add(recFpsRow);
+        capturePage.add(recordGroup);
+
         const captureGroup = new Adw.PreferencesGroup({
             title: tr('Capture and Annotations'),
         });
@@ -577,6 +629,14 @@ export default class SnapinPreferences extends ExtensionPreferences {
         });
         settings.bind('show-magnifier', magRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         captureGroup.add(magRow);
+
+        const singleKeyRow = new Adw.SwitchRow({
+            name: 'snapin-single-key-tools',
+            title: tr('Single-Key Tool Shortcuts'),
+            subtitle: tr('Switch annotation tools with V, 1–9, M, U, S and press ? for the cheat sheet.'),
+        });
+        settings.bind('single-key-tools', singleKeyRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        captureGroup.add(singleKeyRow);
 
         const strokeRow = new Adw.SpinRow({
             title: tr('Default Stroke Width'),
@@ -604,6 +664,7 @@ export default class SnapinPreferences extends ExtensionPreferences {
 
         // --- Page 4: Pins ---
         const pinsPage = new Adw.PreferencesPage({
+            name: 'pins',
             title: tr('Pins'),
             icon_name: 'view-pin-symbolic',
         });
@@ -619,6 +680,16 @@ export default class SnapinPreferences extends ExtensionPreferences {
         });
         settings.bind('default-pin-opacity', opacityRow, 'value', Gio.SettingsBindFlags.DEFAULT);
         pinsGroup.add(opacityRow);
+
+        const clickThroughOpacityRow = new Adw.SpinRow({
+            name: 'snapin-clickthrough-opacity',
+            title: tr('Click-Through Opacity'),
+            subtitle: tr('Translucent opacity when click-through is enabled so windows behind stay clickable while the pin remains readable.'),
+            digits: 2,
+            adjustment: new Gtk.Adjustment({lower: 0.15, upper: 0.75, step_increment: 0.05}),
+        });
+        settings.bind('click-through-opacity', clickThroughOpacityRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        pinsGroup.add(clickThroughOpacityRow);
 
         const borderRow = new Adw.SwitchRow({
             title: tr('Show Pin Border and Shadow'),

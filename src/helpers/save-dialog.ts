@@ -16,6 +16,11 @@ interface SaveDialogSpec {
     filterName: string;
     format?: ExportFormat;
     textMode?: boolean;
+    rawMode?: boolean;
+    rawMime?: string;
+    rawPatterns?: string[];
+    sourceFilePath?: string;
+    openMode?: boolean;
     filterNames?: {png: string; jpeg: string; webp: string};
     initialFolder?: string;
 }
@@ -129,8 +134,17 @@ const mkFilter = (name: string, mime: string, patterns: string[]) => {
     return f;
 };
 const filters = Gio.ListStore.new(Gtk.FileFilter.$gtype);
-if (spec.textMode) {
-    const txtFilter = mkFilter(spec.filterName, 'text/plain', ['*.txt', '*.md']);
+if (spec.rawMode || spec.openMode) {
+    const rawFilter = mkFilter(
+        spec.filterName,
+        spec.rawMime ?? 'application/octet-stream',
+        spec.rawPatterns && spec.rawPatterns.length ? spec.rawPatterns : ['*'],
+    );
+    filters.append(rawFilter);
+    dialog.set_filters(filters);
+    dialog.set_default_filter(rawFilter);
+} else if (spec.textMode) {
+    const txtFilter = mkFilter(spec.filterName, 'text/plain', ['*.txt', '*.md', '*.csv']);
     filters.append(txtFilter);
     dialog.set_filters(filters);
     dialog.set_default_filter(txtFilter);
@@ -154,53 +168,94 @@ if (spec.initialFolder) {
     if (dir.query_exists(null)) dialog.set_initial_folder(dir);
 }
 
-dialog.save(win, null, (_, res) => {
-    let file: Gio.File | null = null;
-    try {
-        file = dialog.save_finish(res);
-    } catch {
-        // User canceled the Save-As dialog: exit 10 without writing anything to disk.
-        exitCode = 10;
-        win.close();
-        loop.quit();
-        return;
-    }
-    if (!file) {
-        exitCode = 10;
-        win.close();
-        loop.quit();
-        return;
-    }
-    const targetFile = file;
-    const chosenPath = targetFile.get_path() ?? spec.defaultName;
-    const bytes = spec.textMode
-        ? GLib.Bytes.new(pngBytes)
-        : transcodePng(pngBytes, resolveExportFormatFromPath(chosenPath, defaultFormat));
-    if (!bytes) {
-        exitCode = 11;
-        win.close();
-        loop.quit();
-        return;
-    }
-    targetFile.replace_contents_bytes_async(
-        bytes,
-        null,
-        false,
-        Gio.FileCreateFlags.REPLACE_DESTINATION,
-        null,
-        (__, writeRes) => {
-            try {
-                targetFile.replace_contents_finish(writeRes);
-                savedPath = targetFile.get_path() ?? '';
-                exitCode = 0;
-            } catch {
-                exitCode = 1;
+if (spec.openMode) {
+    dialog.open(win, null, (_, res) => {
+        try {
+            const file = dialog.open_finish(res);
+            if (file) {
+                savedPath = file.get_path() ?? '';
+                exitCode = savedPath ? 0 : 10;
+            } else {
+                exitCode = 10;
             }
+        } catch {
+            exitCode = 10;
+        }
+        win.close();
+        loop.quit();
+    });
+} else {
+    dialog.save(win, null, (_, res) => {
+        let file: Gio.File | null = null;
+        try {
+            file = dialog.save_finish(res);
+        } catch {
+            // User canceled the Save-As dialog: exit 10 without writing anything to disk.
+            exitCode = 10;
             win.close();
             loop.quit();
-        },
-    );
-});
+            return;
+        }
+        if (!file) {
+            exitCode = 10;
+            win.close();
+            loop.quit();
+            return;
+        }
+        const targetFile = file;
+        const chosenPath = targetFile.get_path() ?? spec.defaultName;
+        if (spec.sourceFilePath) {
+            const srcFile = Gio.File.new_for_path(spec.sourceFilePath);
+            srcFile.copy_async(
+                targetFile,
+                Gio.FileCopyFlags.OVERWRITE,
+                GLib.PRIORITY_DEFAULT,
+                null,
+                null,
+                (__, copyRes) => {
+                    try {
+                        srcFile.copy_finish(copyRes);
+                        savedPath = targetFile.get_path() ?? '';
+                        exitCode = 0;
+                    } catch {
+                        exitCode = 1;
+                    }
+                    win.close();
+                    loop.quit();
+                },
+            );
+            return;
+        }
+        const bytes =
+            spec.textMode || spec.rawMode
+                ? GLib.Bytes.new(pngBytes)
+                : transcodePng(pngBytes, resolveExportFormatFromPath(chosenPath, defaultFormat));
+        if (!bytes) {
+            exitCode = 11;
+            win.close();
+            loop.quit();
+            return;
+        }
+        targetFile.replace_contents_bytes_async(
+            bytes,
+            null,
+            false,
+            Gio.FileCreateFlags.REPLACE_DESTINATION,
+            null,
+            (__, writeRes) => {
+                try {
+                    targetFile.replace_contents_finish(writeRes);
+                    savedPath = targetFile.get_path() ?? '';
+                    exitCode = 0;
+                } catch {
+                    exitCode = 1;
+                }
+                win.close();
+                loop.quit();
+            },
+        );
+    });
+}
 
 loop.run();
 if (exitCode === 0 && savedPath) await writeStdoutText(savedPath);

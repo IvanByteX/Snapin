@@ -8,7 +8,13 @@ msgstr ""
 msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · Q QR · S Save · Del Delete · Esc Close"
 msgstr ""
 
+msgid "A/B Wipe Compare"
+msgstr ""
+
 msgid "AI Code / Table"
+msgstr ""
+
+msgid "AI LaTeX"
 msgstr ""
 
 msgid "AI Markdown"
@@ -21,6 +27,9 @@ msgid "AI Tidy"
 msgstr ""
 
 msgid "AI Translate"
+msgstr ""
+
+msgid "AI Vision Mode (LaTeX & Complex Tables)"
 msgstr ""
 
 msgid "AI authentication failed. Check your API key."
@@ -116,16 +125,13 @@ msgstr ""
 msgid "Capture"
 msgstr ""
 
+msgid "Capture Shortcuts"
+msgstr ""
+
 msgid "Capture and Annotations"
 msgstr ""
 
 msgid "Capture failed. Try again or use Print."
-msgstr ""
-
-msgid "Capture in %1 s"
-msgstr ""
-
-msgid "Capturing in %1 s"
 msgstr ""
 
 msgid "Change"
@@ -156,6 +162,9 @@ msgid "Click to select screen   ·   Drag to select area   ·   Esc to cancel"
 msgstr ""
 
 msgid "Click to select window   ·   Drag to select area   ·   Esc to cancel"
+msgstr ""
+
+msgid "Click-Through Opacity"
 msgstr ""
 
 msgid "Click-through pins can always be restored from the top panel or shortcut."
@@ -194,6 +203,12 @@ msgstr ""
 msgid "Connection"
 msgstr ""
 
+msgid "Converting clip…"
+msgstr ""
+
+msgid "Copied table TSV"
+msgstr ""
+
 msgid "Copy"
 msgstr ""
 
@@ -215,6 +230,9 @@ msgstr ""
 msgid "Could not edit this pin. The original is unchanged."
 msgstr ""
 
+msgid "Could not import this pin board file."
+msgstr ""
+
 msgid "Could not match scroll. Scroll more slowly."
 msgstr ""
 
@@ -225,6 +243,9 @@ msgid "Could not scan this image."
 msgstr ""
 
 msgid "Ctrl+Enter to confirm · Enter for new line"
+msgstr ""
+
+msgid "Curved"
 msgstr ""
 
 msgid "Custom Prompt Presets"
@@ -263,6 +284,9 @@ msgstr ""
 msgid "Display a zoomed loupe and pixel color readout near the pointer"
 msgstr ""
 
+msgid "Dock to Edge"
+msgstr ""
+
 msgid "Double Arrow"
 msgstr ""
 
@@ -276,6 +300,9 @@ msgid "Edit Pin"
 msgstr ""
 
 msgid "Edit Pin   ·   Enter to apply   ·   Esc to cancel"
+msgstr ""
+
+msgid "Elbow"
 msgstr ""
 
 msgid "Ellipse"
@@ -299,6 +326,9 @@ msgstr ""
 msgid "Example: local Ollama or OpenAI-compatible /v1 endpoint"
 msgstr ""
 
+msgid "Export Pin Board (.snapin)"
+msgstr ""
+
 msgid "Export and Saving"
 msgstr ""
 
@@ -317,7 +347,13 @@ msgstr ""
 msgid "Files are only written when you confirm Save As."
 msgstr ""
 
+msgid "Finalizing clip…"
+msgstr ""
+
 msgid "Fit to Screen"
+msgstr ""
+
+msgid "Flatten Layers"
 msgstr ""
 
 msgid "Flip Horizontal"
@@ -389,6 +425,9 @@ msgstr ""
 msgid "Image is too large to pin."
 msgstr ""
 
+msgid "Import Pin Board"
+msgstr ""
+
 msgid "Install Tesseract OCR and the Chinese and English language packs to extract text."
 msgstr ""
 
@@ -431,19 +470,34 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
+msgid "Layer order"
+msgstr ""
+
 msgid "Line width"
+msgstr ""
+
+msgid "Local"
 msgstr ""
 
 msgid "Lock Pin"
 msgstr ""
 
+msgid "Lock square, circle or 15° angle"
+msgstr ""
+
 msgid "Logical %1 × %2   ·   PNG %3 × %4 px"
+msgstr ""
+
+msgid "Loupe"
 msgstr ""
 
 msgid "Maintenance"
 msgstr ""
 
 msgid "Markdown"
+msgstr ""
+
+msgid "Max Recording Duration (s)"
 msgstr ""
 
 msgid "Mint"
@@ -479,7 +533,13 @@ msgstr ""
 msgid "None"
 msgstr ""
 
+msgid "Nudge 1px / 10px / resize selection"
+msgstr ""
+
 msgid "Ocean"
+msgstr ""
+
+msgid "Off by default. When explicitly clicked in OCR, sends the privacy-redacted crop to your configured model (local Ollama recommended)."
 msgstr ""
 
 msgid "Offline Text Recognition"
@@ -513,6 +573,9 @@ msgid "Pen"
 msgstr ""
 
 msgid "Pin"
+msgstr ""
+
+msgid "Pin Shortcuts"
 msgstr ""
 
 msgid "Pin memory limit reached. Close an existing pin and try again."
@@ -572,6 +635,18 @@ msgstr ""
 msgid "Recognizing locally…"
 msgstr ""
 
+msgid "Record"
+msgstr ""
+
+msgid "Record Clip"
+msgstr ""
+
+msgid "Recording Format"
+msgstr ""
+
+msgid "Recording Frame Rate (FPS)"
+msgstr ""
+
 msgid "Rectangle"
 msgstr ""
 
@@ -579,6 +654,9 @@ msgid "Redact"
 msgstr ""
 
 msgid "Redo"
+msgstr ""
+
+msgid "Remote"
 msgstr ""
 
 msgid "Repeat Last Selection"
@@ -623,6 +701,9 @@ msgstr ""
 msgid "Save As"
 msgstr ""
 
+msgid "Save Recording"
+msgstr ""
+
 msgid "Save TXT"
 msgstr ""
 
@@ -641,6 +722,12 @@ msgstr ""
 msgid "Scanning locally…"
 msgstr ""
 
+msgid "Screen recording could not be saved."
+msgstr ""
+
+msgid "Screen recording could not start on this system."
+msgstr ""
+
 msgid "Screenshot Clipboard"
 msgstr ""
 
@@ -654,6 +741,9 @@ msgid "Scroll Capture · %1 frames · %2 px"
 msgstr ""
 
 msgid "Scroll down slowly, then finish"
+msgstr ""
+
+msgid "Scroll right slowly, then finish"
 msgstr ""
 
 msgid "Select"
@@ -672,6 +762,9 @@ msgid "Selection or result too large. Try a smaller area."
 msgstr ""
 
 msgid "Send Backward"
+msgstr ""
+
+msgid "Short Screen Recording"
 msgstr ""
 
 msgid "Shortcut already in use (%1)"
@@ -704,6 +797,12 @@ msgstr ""
 msgid "Single Line"
 msgstr ""
 
+msgid "Single-Key Tool Shortcuts"
+msgstr ""
+
+msgid "Snapin Board"
+msgstr ""
+
 msgid "Solid Arrow"
 msgstr ""
 
@@ -722,10 +821,25 @@ msgstr ""
 msgid "Steps"
 msgstr ""
 
+msgid "Stop & Save"
+msgstr ""
+
+msgid "Stop and Save"
+msgstr ""
+
+msgid "Straight"
+msgstr ""
+
 msgid "Sunset"
 msgstr ""
 
+msgid "Switch annotation tools with V, 1–9, M, U, S and press ? for the cheat sheet."
+msgstr ""
+
 msgid "System Screenshot"
+msgstr ""
+
+msgid "Table TSV"
 msgstr ""
 
 msgid "Target Platform"
@@ -752,6 +866,9 @@ msgstr ""
 msgid "Text is too long for AI cleanup."
 msgstr ""
 
+msgid "Toggle vertical or horizontal scroll"
+msgstr ""
+
 msgid "Toggle visibility of all floating pins"
 msgstr ""
 
@@ -759,6 +876,9 @@ msgid "Traditional Chinese"
 msgstr ""
 
 msgid "Traditional Chinese + English"
+msgstr ""
+
+msgid "Translucent opacity when click-through is enabled so windows behind stay clickable while the pin remains readable."
 msgstr ""
 
 msgid "Undid last frame · %1 frames · %2 px"
@@ -773,10 +893,16 @@ msgstr ""
 msgid "Undo Frame"
 msgstr ""
 
+msgid "Undock Pin"
+msgstr ""
+
 msgid "Unlock Pin"
 msgstr ""
 
 msgid "Use %1"
+msgstr ""
+
+msgid "Uses GNOME native Screencast on demand with zero background daemon. GIF and MP4 require optional ffmpeg."
 msgstr ""
 
 msgid "Version"

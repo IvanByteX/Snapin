@@ -796,3 +796,135 @@ msgstr "Textdokument"
 
 msgid "Unlock Pin"
 msgstr "Pin entsperren"
+
+msgid "A/B Wipe Compare"
+msgstr "A/B-Wischvergleich"
+
+msgid "AI LaTeX"
+msgstr "LaTeX per KI"
+
+msgid "AI Vision Mode (LaTeX & Complex Tables)"
+msgstr "KI-Bildanalyse (LaTeX und komplexe Tabellen)"
+
+msgid "Capture Shortcuts"
+msgstr "Tastenkürzel für Screenshots"
+
+msgid "Click-Through Opacity"
+msgstr "Deckkraft bei Klickdurchleitung"
+
+msgid "Converting clip…"
+msgstr "Clip wird konvertiert…"
+
+msgid "Copied table TSV"
+msgstr "Tabelle als TSV kopiert"
+
+msgid "Could not import this pin board file."
+msgstr "Diese Pinnwanddatei konnte nicht importiert werden."
+
+msgid "Curved"
+msgstr "Gebogen"
+
+msgid "Dock to Edge"
+msgstr "Am Rand andocken"
+
+msgid "Elbow"
+msgstr "Rechtwinklig"
+
+msgid "Export Pin Board (.snapin)"
+msgstr "Pinnwand exportieren (.snapin)"
+
+msgid "Finalizing clip…"
+msgstr "Clip wird fertiggestellt…"
+
+msgid "Flatten Layers"
+msgstr "Ebenen zusammenführen"
+
+msgid "Import Pin Board"
+msgstr "Pinnwand importieren"
+
+msgid "Layer order"
+msgstr "Ebenenreihenfolge"
+
+msgid "Local"
+msgstr "Lokal"
+
+msgid "Lock square, circle or 15° angle"
+msgstr "Quadrat, Kreis oder 15°-Schritte erzwingen"
+
+msgid "Loupe"
+msgstr "Lupe"
+
+msgid "Max Recording Duration (s)"
+msgstr "Maximale Aufnahmedauer (s)"
+
+msgid "Nudge 1px / 10px / resize selection"
+msgstr "Um 1 px / 10 px verschieben / Auswahlgröße ändern"
+
+msgid "Off by default. When explicitly clicked in OCR, sends the privacy-redacted crop to your configured model (local Ollama recommended)."
+msgstr "Standardmäßig aus. Nur ein ausdrücklicher Klick in der OCR sendet den geschwärzten Ausschnitt an das konfigurierte Modell (lokales Ollama empfohlen)."
+
+msgid "Pin Shortcuts"
+msgstr "Pinnwandkürzel"
+
+msgid "Record"
+msgstr "Aufnehmen"
+
+msgid "Record Clip"
+msgstr "Clip aufnehmen"
+
+msgid "Recording Format"
+msgstr "Aufnahmeformat"
+
+msgid "Recording Frame Rate (FPS)"
+msgstr "Bildrate (FPS)"
+
+msgid "Remote"
+msgstr "Entfernt"
+
+msgid "Save Recording"
+msgstr "Aufnahme speichern"
+
+msgid "Screen recording could not be saved."
+msgstr "Bildschirmaufnahme konnte nicht gespeichert werden."
+
+msgid "Screen recording could not start on this system."
+msgstr "Bildschirmaufnahme konnte auf diesem System nicht gestartet werden."
+
+msgid "Scroll right slowly, then finish"
+msgstr "Langsam nach rechts scrollen, dann abschließen"
+
+msgid "Short Screen Recording"
+msgstr "Kurze Bildschirmaufnahme"
+
+msgid "Single-Key Tool Shortcuts"
+msgstr "Einzeltasten für Werkzeuge"
+
+msgid "Snapin Board"
+msgstr "Snapin-Pinnwand"
+
+msgid "Stop & Save"
+msgstr "Stoppen & speichern"
+
+msgid "Stop and Save"
+msgstr "Stoppen und speichern"
+
+msgid "Straight"
+msgstr "Gerade"
+
+msgid "Switch annotation tools with V, 1–9, M, U, S and press ? for the cheat sheet."
+msgstr "Mit V, 1–9, M, U, S das Werkzeug wechseln und mit ? die Übersicht öffnen."
+
+msgid "Table TSV"
+msgstr "Tabelle als TSV"
+
+msgid "Toggle vertical or horizontal scroll"
+msgstr "Vertikales oder horizontales Scrollen umschalten"
+
+msgid "Translucent opacity when click-through is enabled so windows behind stay clickable while the pin remains readable."
+msgstr "Bei Klickdurchleitung bleibt das halbtransparente Bild lesbar und Fenster dahinter sind anklickbar."
+
+msgid "Undock Pin"
+msgstr "Bild abdocken"
+
+msgid "Uses GNOME native Screencast on demand with zero background daemon. GIF and MP4 require optional ffmpeg."
+msgstr "Nutzt bei Bedarf die GNOME-Bildschirmaufnahme ohne Hintergrunddienst. GIF und MP4 benötigen zusätzlich ffmpeg."

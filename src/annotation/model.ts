@@ -1,6 +1,15 @@
 import {clamp, selectionMonitor, type Rect} from '../capture/geometry.js';
+import {
+    type ColorFormat,
+    formatColor,
+    formatHexColor,
+    nextColorFormat,
+    wcagContrastRatio,
+} from '../capture/color.js';
 import type {FramePresetId} from '../export/frame.js';
 import type {Point} from '../selection/model.js';
+
+export {type ColorFormat, formatColor, formatHexColor, nextColorFormat, wcagContrastRatio};
 
 export type ToolKind =
     | 'select'
@@ -8,6 +17,7 @@ export type ToolKind =
     | 'ellipse'
     | 'arrow'
     | 'measure'
+    | 'loupe'
     | 'pen'
     | 'highlighter'
     | 'spotlight'
@@ -20,6 +30,8 @@ export type ToolKind =
 
 export type ArrowStyle = 'solid' | 'dashed' | 'double';
 export const ARROW_STYLES: readonly ArrowStyle[] = ['solid', 'dashed', 'double'] as const;
+export type ArrowRouting = 'straight' | 'curved' | 'elbow';
+export const ARROW_ROUTINGS: readonly ArrowRouting[] = ['straight', 'curved', 'elbow'] as const;
 
 export interface StylePreset {
     color: string;
@@ -74,6 +86,20 @@ export interface ArrowAnnotation {
     color: string;
     strokeWidth: number;
     style?: ArrowStyle;
+    routing?: ArrowRouting;
+    cx?: number;
+    cy?: number;
+}
+
+export interface LoupeAnnotation {
+    id: number;
+    type: 'loupe';
+    x: number;
+    y: number;
+    radius: number;
+    zoom: number;
+    color: string;
+    strokeWidth: number;
 }
 
 export interface MeasureAnnotation {
@@ -170,6 +196,7 @@ export type Annotation =
     | EllipseAnnotation
     | ArrowAnnotation
     | MeasureAnnotation
+    | LoupeAnnotation
     | PenAnnotation
     | HighlighterAnnotation
     | SpotlightAnnotation
@@ -208,46 +235,29 @@ export function cloneAnnotation(ann: Annotation): Annotation {
     return {...ann};
 }
 
-export type ColorFormat = 'hex' | 'rgb' | 'hsl';
-
-export function nextColorFormat(format: ColorFormat): ColorFormat {
-    if (format === 'hex') return 'rgb';
-    if (format === 'rgb') return 'hsl';
-    return 'hex';
-}
-
-export function formatHexColor(r: number, g: number, b: number): string {
-    const hex = (v: number) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0').toUpperCase();
-    return `#${hex(r)}${hex(g)}${hex(b)}`;
-}
-
-export function formatColor(hex: string, format: ColorFormat): string {
-    const clean = hex.replace('#', '');
-    if (clean.length !== 6) return hex.toUpperCase();
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) return hex.toUpperCase();
-    if (format === 'hex') return formatHexColor(r, g, b);
-    if (format === 'rgb') return `rgb(${r}, ${g}, ${b})`;
-    const rn = r / 255;
-    const gn = g / 255;
-    const bn = b / 255;
-    const max = Math.max(rn, gn, bn);
-    const min = Math.min(rn, gn, bn);
-    const d = max - min;
-    const l = (max + min) / 2;
-    let h = 0;
-    let s = 0;
-    if (d !== 0) {
-        s = d / (1 - Math.abs(2 * l - 1));
-        if (max === rn) h = ((gn - bn) / d) % 6;
-        else if (max === gn) h = (bn - rn) / d + 2;
-        else h = (rn - gn) / d + 4;
-        h *= 60;
-        if (h < 0) h += 360;
+export function arrowControlPoint(ann: Pick<ArrowAnnotation, 'x1' | 'y1' | 'x2' | 'y2' | 'routing' | 'cx' | 'cy'>): Point {
+    if (typeof ann.cx === 'number' && typeof ann.cy === 'number' && Number.isFinite(ann.cx) && Number.isFinite(ann.cy)) {
+        return {x: ann.cx, y: ann.cy};
     }
-    return `hsl(${Math.round(h)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
+    const mx = (ann.x1 + ann.x2) / 2;
+    const my = (ann.y1 + ann.y2) / 2;
+    if (ann.routing === 'curved') {
+        const dx = ann.x2 - ann.x1;
+        const dy = ann.y2 - ann.y1;
+        const len = Math.hypot(dx, dy);
+        if (len > 4) {
+            const bulge = clamp(len * 0.24, 18, 90);
+            return {x: mx - (dy / len) * bulge, y: my + (dx / len) * bulge};
+        }
+    }
+    return {x: mx, y: my};
+}
+
+export function elbowArrowPoints(ann: Pick<ArrowAnnotation, 'x1' | 'y1' | 'x2' | 'y2'>): [Point, Point, Point] {
+    const dx = Math.abs(ann.x2 - ann.x1);
+    const dy = Math.abs(ann.y2 - ann.y1);
+    const corner: Point = dx >= dy ? {x: ann.x2, y: ann.y1} : {x: ann.x1, y: ann.y2};
+    return [{x: ann.x1, y: ann.y1}, corner, {x: ann.x2, y: ann.y2}];
 }
 
 export function nextStepNumber(list: Annotation[]): number {
@@ -459,6 +469,13 @@ export function annotationBounds(ann: Annotation): Rect {
         case 'redact':
         case 'spotlight':
             return {x: ann.x, y: ann.y, width: ann.width, height: ann.height};
+        case 'loupe':
+            return {
+                x: ann.x - ann.radius,
+                y: ann.y - ann.radius,
+                width: ann.radius * 2,
+                height: ann.radius * 2,
+            };
         case 'step': {
             const left = ann.x - ann.radius;
             const top = ann.y - ann.radius;
@@ -472,7 +489,23 @@ export function annotationBounds(ann: Annotation): Rect {
             const y1 = Math.max(bottom, pill.y + pill.height);
             return {x: x0, y: y0, width: x1 - x0, height: y1 - y0};
         }
-        case 'arrow':
+        case 'arrow': {
+            const xs = [ann.x1, ann.x2];
+            const ys = [ann.y1, ann.y2];
+            if (ann.routing === 'curved') {
+                const cp = arrowControlPoint(ann);
+                xs.push(cp.x);
+                ys.push(cp.y);
+            }
+            const x = Math.min(...xs);
+            const y = Math.min(...ys);
+            return {
+                x,
+                y,
+                width: Math.max(1, Math.max(...xs) - x),
+                height: Math.max(1, Math.max(...ys) - y),
+            };
+        }
         case 'measure': {
             const x = Math.min(ann.x1, ann.x2);
             const y = Math.min(ann.y1, ann.y2);
@@ -542,6 +575,8 @@ export function hitTestAnnotation(ann: Annotation, p: Point, tolerance = 8): boo
             const nyIn = (p.y - cy) / iry;
             return nxIn * nxIn + nyIn * nyIn >= 1;
         }
+        case 'loupe':
+            return Math.hypot(p.x - ann.x, p.y - ann.y) <= ann.radius + Math.max(tolerance, ann.strokeWidth + 4);
         case 'step': {
             if (Math.hypot(p.x - ann.x, p.y - ann.y) <= ann.radius + 4) return true;
             const pill = stepCalloutRect(ann);
@@ -563,7 +598,32 @@ export function hitTestAnnotation(ann: Annotation, p: Point, tolerance = 8): boo
                 p.y >= ann.y - 2 &&
                 p.y <= ann.y + ann.height + 2
             );
-        case 'arrow':
+        case 'arrow': {
+            const tol = Math.max(tolerance, ann.strokeWidth + 6);
+            if (ann.routing === 'elbow') {
+                const [p0, corner, p2] = elbowArrowPoints(ann);
+                return (
+                    pointToSegmentDistance(p, p0, corner) <= tol ||
+                    pointToSegmentDistance(p, corner, p2) <= tol
+                );
+            }
+            if (ann.routing === 'curved') {
+                const cp = arrowControlPoint(ann);
+                let prev: Point = {x: ann.x1, y: ann.y1};
+                for (let i = 1; i <= 12; i++) {
+                    const t = i / 12;
+                    const mt = 1 - t;
+                    const cur: Point = {
+                        x: mt * mt * ann.x1 + 2 * mt * t * cp.x + t * t * ann.x2,
+                        y: mt * mt * ann.y1 + 2 * mt * t * cp.y + t * t * ann.y2,
+                    };
+                    if (pointToSegmentDistance(p, prev, cur) <= tol) return true;
+                    prev = cur;
+                }
+                return false;
+            }
+            return pointToSegmentDistance(p, {x: ann.x1, y: ann.y1}, {x: ann.x2, y: ann.y2}) <= tol;
+        }
         case 'measure':
             return (
                 pointToSegmentDistance(p, {x: ann.x1, y: ann.y1}, {x: ann.x2, y: ann.y2}) <=
@@ -614,8 +674,18 @@ export function moveAnnotation(ann: Annotation, dx: number, dy: number, bounds?:
         case 'spotlight':
         case 'text':
         case 'step':
+        case 'loupe':
             return {...ann, x: ann.x + clampedDx, y: ann.y + clampedDy};
         case 'arrow':
+            return {
+                ...ann,
+                x1: ann.x1 + clampedDx,
+                y1: ann.y1 + clampedDy,
+                x2: ann.x2 + clampedDx,
+                y2: ann.y2 + clampedDy,
+                ...(typeof ann.cx === 'number' ? {cx: ann.cx + clampedDx} : {}),
+                ...(typeof ann.cy === 'number' ? {cy: ann.cy + clampedDy} : {}),
+            };
         case 'measure':
             return {
                 ...ann,
@@ -677,7 +747,7 @@ export function reorderAnnotation(
     return next;
 }
 
-export type AnnotationHandleId = 'nw' | 'ne' | 'sw' | 'se' | 'start' | 'end';
+export type AnnotationHandleId = 'nw' | 'ne' | 'sw' | 'se' | 'start' | 'end' | 'mid' | 'edge';
 
 export interface AnnotationHandle {
     id: AnnotationHandleId;
@@ -686,11 +756,25 @@ export interface AnnotationHandle {
 }
 
 export function annotationHandles(ann: Annotation): AnnotationHandle[] {
-    if (ann.type === 'arrow' || ann.type === 'measure') {
+    if (ann.type === 'arrow') {
+        const list: AnnotationHandle[] = [
+            {id: 'start', x: ann.x1, y: ann.y1},
+            {id: 'end', x: ann.x2, y: ann.y2},
+        ];
+        if (ann.routing !== 'elbow') {
+            const cp = arrowControlPoint(ann);
+            list.push({id: 'mid', x: cp.x, y: cp.y});
+        }
+        return list;
+    }
+    if (ann.type === 'measure') {
         return [
             {id: 'start', x: ann.x1, y: ann.y1},
             {id: 'end', x: ann.x2, y: ann.y2},
         ];
+    }
+    if (ann.type === 'loupe') {
+        return [{id: 'edge', x: ann.x + ann.radius, y: ann.y}];
     }
     if (
         ann.type === 'rect' ||
@@ -725,10 +809,21 @@ export function resizeAnnotationHandle(
 ): Annotation {
     const tx = clamp(target.x, 0, bounds.width);
     const ty = clamp(target.y, 0, bounds.height);
-    if (ann.type === 'arrow' || ann.type === 'measure') {
+    if (ann.type === 'arrow') {
+        if (handle === 'start') return {...ann, x1: tx, y1: ty};
+        if (handle === 'end') return {...ann, x2: tx, y2: ty};
+        if (handle === 'mid') return {...ann, routing: 'curved', cx: tx, cy: ty};
+        return ann;
+    }
+    if (ann.type === 'measure') {
         if (handle === 'start') return {...ann, x1: tx, y1: ty};
         if (handle === 'end') return {...ann, x2: tx, y2: ty};
         return ann;
+    }
+    if (ann.type === 'loupe' && handle === 'edge') {
+        const maxR = Math.max(24, Math.min(bounds.width, bounds.height) / 2);
+        const radius = clamp(Math.round(Math.hypot(tx - ann.x, ty - ann.y)), 24, maxR);
+        return {...ann, radius};
     }
     if (
         ann.type === 'rect' ||
@@ -766,6 +861,10 @@ export class AnnotationHistory {
     private past: Annotation[][] = [];
     private present: Annotation[] = [];
     private future: Annotation[][] = [];
+
+    constructor(initial: readonly Annotation[] = []) {
+        if (initial.length > 0) this.present = initial.map(cloneAnnotation);
+    }
 
     get items(): Annotation[] {
         return this.present;
@@ -1002,4 +1101,128 @@ export function parseWorkerPayload(buf: Uint8Array): {spec: RenderJobSpec; pngBy
     const spec = JSON.parse(jsonStr) as RenderJobSpec;
     const pngBytes = buf.subarray(4 + jsonLen);
     return {spec, pngBytes};
+}
+
+// Privacy mask annotations are irreversibly burned into base raster pixels on commit.
+export function isPrivacyAnnotation(
+    ann: Annotation,
+): ann is MosaicAnnotation | BlurAnnotation | RedactAnnotation {
+    return ann.type === 'redact' || ann.type === 'mosaic' || ann.type === 'blur';
+}
+
+export function partitionAnnotationsForCommit(annotations: readonly Annotation[]): {
+    privacy: Annotation[];
+    vectors: Annotation[];
+} {
+    const privacy: Annotation[] = [];
+    const vectors: Annotation[] = [];
+    for (const ann of annotations) {
+        if (isPrivacyAnnotation(ann)) privacy.push(cloneAnnotation(ann));
+        else vectors.push(cloneAnnotation(ann));
+    }
+    return {privacy, vectors};
+}
+
+export function scaleAnnotations(
+    annotations: readonly Annotation[],
+    scaleX: number,
+    scaleY: number,
+): Annotation[] {
+    if (!Number.isFinite(scaleX) || !Number.isFinite(scaleY) || scaleX <= 0 || scaleY <= 0) {
+        return annotations.map(cloneAnnotation);
+    }
+    if (Math.abs(scaleX - 1) < 1e-6 && Math.abs(scaleY - 1) < 1e-6) {
+        return annotations.map(cloneAnnotation);
+    }
+    const uniform = (scaleX + scaleY) / 2;
+    return annotations.map(ann => {
+        switch (ann.type) {
+            case 'rect':
+            case 'ellipse':
+                return {
+                    ...ann,
+                    x: ann.x * scaleX,
+                    y: ann.y * scaleY,
+                    width: ann.width * scaleX,
+                    height: ann.height * scaleY,
+                    strokeWidth: Math.max(1, Math.round(ann.strokeWidth * uniform)),
+                };
+            case 'mosaic':
+                return {
+                    ...ann,
+                    x: ann.x * scaleX,
+                    y: ann.y * scaleY,
+                    width: ann.width * scaleX,
+                    height: ann.height * scaleY,
+                    blockSize: Math.max(4, Math.round(ann.blockSize * uniform)),
+                };
+            case 'blur':
+                return {
+                    ...ann,
+                    x: ann.x * scaleX,
+                    y: ann.y * scaleY,
+                    width: ann.width * scaleX,
+                    height: ann.height * scaleY,
+                    radius: Math.max(2, Math.round(ann.radius * uniform)),
+                };
+            case 'redact':
+            case 'spotlight':
+                return {
+                    ...ann,
+                    x: ann.x * scaleX,
+                    y: ann.y * scaleY,
+                    width: ann.width * scaleX,
+                    height: ann.height * scaleY,
+                };
+            case 'arrow':
+                return {
+                    ...ann,
+                    x1: ann.x1 * scaleX,
+                    y1: ann.y1 * scaleY,
+                    x2: ann.x2 * scaleX,
+                    y2: ann.y2 * scaleY,
+                    ...(typeof ann.cx === 'number' ? {cx: ann.cx * scaleX} : {}),
+                    ...(typeof ann.cy === 'number' ? {cy: ann.cy * scaleY} : {}),
+                    strokeWidth: Math.max(1, Math.round(ann.strokeWidth * uniform)),
+                };
+            case 'measure':
+                return {
+                    ...ann,
+                    x1: ann.x1 * scaleX,
+                    y1: ann.y1 * scaleY,
+                    x2: ann.x2 * scaleX,
+                    y2: ann.y2 * scaleY,
+                    strokeWidth: Math.max(1, Math.round(ann.strokeWidth * uniform)),
+                };
+            case 'loupe':
+                return {
+                    ...ann,
+                    x: ann.x * scaleX,
+                    y: ann.y * scaleY,
+                    radius: Math.max(20, Math.round(ann.radius * uniform)),
+                    strokeWidth: Math.max(1, Math.round(ann.strokeWidth * uniform)),
+                };
+            case 'pen':
+            case 'highlighter':
+                return {
+                    ...ann,
+                    points: ann.points.map(p => ({x: p.x * scaleX, y: p.y * scaleY})),
+                    strokeWidth: Math.max(1, Math.round(ann.strokeWidth * uniform)),
+                };
+            case 'step':
+                return {
+                    ...ann,
+                    x: ann.x * scaleX,
+                    y: ann.y * scaleY,
+                    radius: Math.max(8, Math.round(ann.radius * uniform)),
+                };
+            case 'text':
+                return {
+                    ...ann,
+                    x: ann.x * scaleX,
+                    y: ann.y * scaleY,
+                    fontSize: Math.max(10, Math.round(ann.fontSize * uniform)),
+                };
+        }
+    });
 }

@@ -1,8 +1,24 @@
 # Snapin 开发计划
 
-[交接与当前进度](STATUS.md) · [1.4 路线与任务清单](roadmap/v1.4/README.md) · [1.3 历史路线](roadmap/v1.3/README.md) · [1.2 历史路线](roadmap/v1.2/README.md) · [1.1 历史设计](roadmap/v1.1/README.md) · [测试报告](testing/report.md)
+[交接与当前进度](STATUS.md) · [2.0 终局开发计划与 EGO 发行规范](roadmap/v2.0/README.md) · [1.4 路线与任务清单](roadmap/v1.4/README.md) · [1.3 历史路线](roadmap/v1.3/README.md) · [1.2 历史路线](roadmap/v1.2/README.md) · [1.1 历史设计](roadmap/v1.1/README.md) · [测试报告](testing/report.md)
 
 以下是跨版本保留的任务编号与当前状态。每次接手先核对分支、磁盘和运行版本，优先修复实机暴露的回归问题。
+
+## 2.0.0 LTS（30）本地交付
+
+[维护宪章](MAINTENANCE.md) · [验证记录](testing/v2.0.0/verification.log) · [原始规划](roadmap/v2.0/README.md)
+
+| 编号 | 状态 | 本次范围 |
+| --- | --- | --- |
+| V20-01 | 隔离通过 | 贴图与截图卡片保留矢量，遮挡、模糊、马赛克固化，支持合并 |
+| V20-02 | 本地通过 | 正式 UUID、迁移、MO、双包与审计。EGO 送审待授权 |
+| V20-03 | 隔离通过 | 放大镜、箭头路径、OKLCH、WCAG、单键工具与速查 |
+| V20-04 | 隔离通过 | P 半透明穿透、M 停靠、D/X 对比、Alt 分组、画板记录往返。文件选择器待实机 |
+| V20-05 | 分层验证 | 离线 OCR 实测，表格解析和视觉负载单测。未连外部模型 |
+| V20-06 | 模型与设置通过 | 录屏时限、GIF 参数、路径保护。真实录制和清理待验证 |
+| V20-07 | 隔离通过 | 固定区域、抗闪烁、横纵拼接和撤销 |
+| V20-08 | 审计通过 | [22 模块宿主契约](roadmap/v2.0/desktop-adapter-spec.md)和统一入口 |
+| V20-09 | 交接门禁通过 | 7 × 10,000 次 fuzz、60 个 OCR 样本、10 个主会话及补测。原规划 100 OCR / 50 QR、200 轮浸泡和多发行版矩阵未验收 |
 
 ## 1.4 交付状态（已完成 `1.4.0`，扩展版本 29）
 

@@ -12,6 +12,9 @@ export const PIN_LIMITS = {
     minSize: 32,
     minOpacity: 0.2,
     maxOpacity: 1,
+    minClickThroughOpacity: 0.15,
+    maxClickThroughOpacity: 0.75,
+    defaultClickThroughOpacity: 0.35,
     zoomStep: 1.1,
     opacityStep: 0.1,
     margin: 16,
@@ -429,4 +432,86 @@ export function arrangePinsGrid(boxes: readonly PinBox[], monitor: Rect, gap = 1
         rowHeight = Math.max(rowHeight, b.height);
     }
     return positions;
+}
+
+// Compute translucent display opacity when a pin enters click-through mode so the
+// user can see and interact with windows behind it while the pin stays legible.
+export function clickThroughDisplayOpacity(
+    currentOpacity: number,
+    targetOpacity: number = PIN_LIMITS.defaultClickThroughOpacity,
+): number {
+    const safeTarget = clamp(
+        Number.isFinite(targetOpacity) ? targetOpacity : PIN_LIMITS.defaultClickThroughOpacity,
+        PIN_LIMITS.minClickThroughOpacity,
+        PIN_LIMITS.maxClickThroughOpacity,
+    );
+    const safeCurrent = clamp(
+        Number.isFinite(currentOpacity) ? currentOpacity : PIN_LIMITS.maxOpacity,
+        PIN_LIMITS.minOpacity,
+        PIN_LIMITS.maxOpacity,
+    );
+    return Math.round(Math.min(safeCurrent, safeTarget) * 100) / 100;
+}
+
+export type DockEdge = 'left' | 'right' | 'top';
+
+// Detects whether a pin box sits on a true outer perimeter edge of the desktop
+// (never triggering on an internal shared seam between adjacent monitors).
+export function detectOuterDockEdge(
+    box: PinBox,
+    monitors: readonly Rect[],
+    threshold = 14,
+): DockEdge | null {
+    if (!monitors.length) return null;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    const mon = findMonitor(
+        monitors.map(m => ({...m, scale: 1})),
+        {x: cx, y: cy},
+    );
+    const hasLeftNeighbor = monitors.some(
+        m => m !== mon && Math.abs(m.x + m.width - mon.x) <= 2 && cy >= m.y && cy <= m.y + m.height,
+    );
+    const hasRightNeighbor = monitors.some(
+        m => m !== mon && Math.abs(m.x - (mon.x + mon.width)) <= 2 && cy >= m.y && cy <= m.y + m.height,
+    );
+    const hasTopNeighbor = monitors.some(
+        m => m !== mon && Math.abs(m.y + m.height - mon.y) <= 2 && cx >= m.x && cx <= m.x + m.width,
+    );
+
+    if (!hasLeftNeighbor && box.x <= mon.x + threshold) return 'left';
+    if (!hasRightNeighbor && box.x + box.width >= mon.x + mon.width - threshold) return 'right';
+    if (!hasTopNeighbor && box.y <= mon.y + threshold) return 'top';
+    return null;
+}
+
+export function dockedStripRect(
+    box: PinBox,
+    edge: DockEdge,
+    monitor: Rect,
+    stripThickness = 10,
+    stripLength = 80,
+): Rect {
+    if (edge === 'left') {
+        const y = clamp(
+            Math.round(box.y + (box.height - stripLength) / 2),
+            monitor.y + 44,
+            Math.max(monitor.y + 44, monitor.y + monitor.height - stripLength - 16),
+        );
+        return {x: monitor.x, y, width: stripThickness, height: stripLength};
+    }
+    if (edge === 'right') {
+        const y = clamp(
+            Math.round(box.y + (box.height - stripLength) / 2),
+            monitor.y + 44,
+            Math.max(monitor.y + 44, monitor.y + monitor.height - stripLength - 16),
+        );
+        return {x: monitor.x + monitor.width - stripThickness, y, width: stripThickness, height: stripLength};
+    }
+    const x = clamp(
+        Math.round(box.x + (box.width - stripLength) / 2),
+        monitor.x + 16,
+        Math.max(monitor.x + 16, monitor.x + monitor.width - stripLength - 16),
+    );
+    return {x, y: monitor.y, width: stripLength, height: stripThickness};
 }

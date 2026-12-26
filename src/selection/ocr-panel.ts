@@ -17,6 +17,7 @@ import {
     type OcrResult,
 } from '../ocr/model.js';
 import {countOcrTextStats, formatMarkdown, formatParagraphs, formatSingleLine} from '../ocr/format.js';
+import {parseAlignedTextTable} from '../ocr/table.js';
 import type {AiBuiltinMode, AiCustomPreset, AiMode, AiResult} from '../ocr/ai.js';
 
 export interface OcrAiContext {
@@ -26,10 +27,14 @@ export interface OcrAiContext {
         job: Gio.Cancellable,
         options?: {
             customPrompt?: string;
+            imageBase64?: string;
             profileIndex?: number;
             onProgress?: (preview: string, totalChars: number, thinking: boolean) => void;
         },
     ) => Promise<AiResult>;
+    visionEnabled?: boolean;
+    visionHostBadge?: string;
+    captureVisionBase64?: (job: Gio.Cancellable) => Promise<string | null>;
     profiles?: Array<{index: number; label: string}>;
     activeProfileIndex?: number;
     onSelectProfile?: (index: number) => void;
@@ -235,7 +240,8 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     const runAi = (mode: AiBuiltinMode | 'custom', label: string, customPrompt?: string) => {
         if (!actions.ai || job || aiJob || pending || hasPreedit(input)) return;
         const current = entry.get_text();
-        if (!current.trim()) return;
+        const isVision = mode === 'vision_latex' || mode === 'vision_table';
+        if (!isVision && !current.trim()) return;
         const currentJob = (aiJob = new Gio.Cancellable());
         preAiText = current;
         entry.reactive = input.reactive = false;
@@ -244,9 +250,16 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         updateTools();
         updateCopy();
         layout();
-        void actions.ai
-            .run(mode, current, currentJob, {
+        void (async () => {
+            let imageBase64: string | undefined;
+            if (isVision) {
+                const encoded = await actions.ai?.captureVisionBase64?.(currentJob);
+                if (!encoded) return {status: 'failed'} satisfies AiResult;
+                imageBase64 = encoded;
+            }
+            return await actions.ai!.run(mode, current, currentJob, {
                 customPrompt,
+                imageBase64,
                 profileIndex: activeProfileIndex,
                 onProgress: (preview, totalChars, thinking) => {
                     if (disposed || aiJob !== currentJob) return;
@@ -258,7 +271,8 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
                         ? tr('AI thinking… (%1 chars)').replace('%1', String(totalChars))
                         : tr('Organizing with AI… (%1 chars)').replace('%1', String(totalChars));
                 },
-            })
+            });
+        })()
             .catch((): AiResult => ({status: 'failed'}))
             .then(result => {
                 if (disposed || aiJob !== currentJob) return;
@@ -290,6 +304,14 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     const cleanBtn = button(tr('Clean Paragraphs'), () => applyFormat(formatParagraphs));
     const singleLineBtn = button(tr('Single Line'), () => applyFormat(formatSingleLine));
     const mdBtn = button(tr('Markdown'), () => applyFormat(formatMarkdown));
+    const tableTsvBtn = button(tr('Table TSV'), () => {
+        const parsed = parseAlignedTextTable(entry.get_text());
+        if (parsed.isTable) {
+            actions.copy(parsed.tsv);
+            info.text = tr('Copied table TSV');
+            layout();
+        }
+    });
     const undoBtn = button(tr('Undo Format'), undoFormat);
     const aiTidyBtn = button(tr('AI Tidy'), () => runAi('tidy', tr('AI Tidy')));
     const aiMdBtn = button(tr('AI Markdown'), () => runAi('markdown', tr('AI Markdown')));
@@ -297,9 +319,18 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     const aiExtractBtn = button(tr('AI Code / Table'), () => runAi('extract', tr('AI Code / Table')));
     const aiButtons: St.Button[] = [aiTidyBtn, aiMdBtn, aiTranslateBtn, aiExtractBtn];
 
-    for (const b of [cleanBtn, singleLineBtn, mdBtn, undoBtn]) {
+    for (const b of [cleanBtn, singleLineBtn, mdBtn, tableTsvBtn, undoBtn]) {
         b.add_style_class_name('snapin-ocr-tool');
         localRow.add_child(b);
+    }
+    if (actions.ai?.visionEnabled && actions.ai.captureVisionBase64) {
+        const hostTag = actions.ai.visionHostBadge ? ` [${actions.ai.visionHostBadge}]` : '';
+        const aiLatexBtn = button(
+            tr('AI LaTeX') + hostTag,
+            () => runAi('vision_latex', tr('AI LaTeX')),
+        );
+        aiLatexBtn.name = 'snapin-ocr-ai-vision-latex';
+        aiButtons.push(aiLatexBtn);
     }
     for (const b of aiButtons) {
         b.add_style_class_name('snapin-ocr-tool');

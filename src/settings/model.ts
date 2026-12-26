@@ -12,6 +12,7 @@ export const SNAPIN_SETTING_KEYS = [
     'default-mosaic-block',
     'save-directory',
     'default-pin-opacity',
+    'click-through-opacity',
     'pin-show-border',
     'ai-enabled',
     'ai-base-url',
@@ -25,6 +26,13 @@ export const SNAPIN_SETTING_KEYS = [
     'filename-template',
     'save-copy-path',
     'save-notify-open-folder',
+    'schema-version',
+    'shortcut-record',
+    'ai-vision-enabled',
+    'screencast-max-seconds',
+    'screencast-fps',
+    'screencast-format',
+    'single-key-tools',
 ] as const;
 
 export type ShortcutSettingKey =
@@ -32,7 +40,8 @@ export type ShortcutSettingKey =
     | 'shortcut-pin'
     | 'shortcut-toggle-pins'
     | 'shortcut-restore-clickthrough'
-    | 'shortcut-clipboard';
+    | 'shortcut-clipboard'
+    | 'shortcut-record';
 
 export const DEFAULT_SHORTCUTS: Record<ShortcutSettingKey, string> = {
     'shortcut-capture': 'F1',
@@ -40,6 +49,7 @@ export const DEFAULT_SHORTCUTS: Record<ShortcutSettingKey, string> = {
     'shortcut-toggle-pins': '<Shift>F3',
     'shortcut-restore-clickthrough': '<Control><Shift>F3',
     'shortcut-clipboard': '<Alt>F3',
+    'shortcut-record': '',
 };
 
 const MODIFIER_RE = /^(?:<(?:Control|Shift|Alt|Super|Primary|Mod1|Mod4)>)*([A-Za-z0-9_]+)$/;

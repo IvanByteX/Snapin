@@ -14,7 +14,7 @@ import {
     raisePinChrome,
     removePinChrome,
 } from '../platform/gnome50.js';
-import {ScrollStitcher, nextSampleIntervalMs} from './model.js';
+import {HorizontalScrollStitcher, ScrollStitcher, nextSampleIntervalMs, type ScrollAxis} from './model.js';
 
 export type ScrollFinishAction = 'copy' | 'pin' | 'edit' | 'save';
 
@@ -26,9 +26,12 @@ export interface ScrollSessionCallbacks {
 
 export class ScrollSession {
     readonly stitcher = new ScrollStitcher();
+    private readonly hStitcher = new HorizontalScrollStitcher();
+    private axis: ScrollAxis = 'vertical';
     private border: St.Widget;
     private hud: St.BoxLayout;
     private status: St.Label;
+    private axisBtn: St.Button;
     private addBtn: St.Button;
     private undoBtn: St.Button;
     private editBtn: St.Button;
@@ -73,6 +76,16 @@ export class ScrollSession {
             style_class: 'snapin-scroll-status',
             text: tr('Scroll down slowly, then finish'),
         });
+        this.axisBtn = new St.Button({
+            name: 'snapin-scroll-axis',
+            label: '↕',
+            style_class: 'snapin-tool-btn snapin-size',
+            accessible_name: tr('Toggle vertical or horizontal scroll'),
+            reactive: true,
+            track_hover: true,
+            can_focus: false,
+        });
+        this.axisBtn.connect('clicked', () => this.toggleAxis());
         this.addBtn = iconButton('plus', tr('Add Frame'));
         this.addBtn.name = 'snapin-scroll-add';
         this.addBtn.connect('clicked', () => void this.sampleOnce(true));
@@ -95,6 +108,7 @@ export class ScrollSession {
 
         this.hud.add_child(this.status);
         this.hud.add_child(new St.Widget({style_class: 'snapin-toolbar-sep'}));
+        this.hud.add_child(this.axisBtn);
         this.hud.add_child(this.addBtn);
         this.hud.add_child(this.undoBtn);
         this.hud.add_child(new St.Widget({style_class: 'snapin-toolbar-sep'}));
@@ -111,13 +125,38 @@ export class ScrollSession {
         void this.sampleOnce();
     }
 
+    private activeFrameCount(): number {
+        return this.axis === 'horizontal' ? this.hStitcher.frameCount : this.stitcher.frameCount;
+    }
+
+    toggleAxis(): void {
+        if (this.disposed || this.finishing || this.activeFrameCount() > 1) return;
+        this.axis = this.axis === 'vertical' ? 'horizontal' : 'vertical';
+        this.axisBtn.label = this.axis === 'horizontal' ? '↔' : '↕';
+        this.stitcher.reset();
+        this.hStitcher.reset();
+        this.limitReached = false;
+        this.unchangedStreak = 0;
+        this.setStatus(
+            this.axis === 'horizontal'
+                ? this.tr('Scroll right slowly, then finish')
+                : this.tr('Scroll down slowly, then finish'),
+            false,
+        );
+        void this.sampleOnce(true);
+    }
+
     private syncButtons() {
-        const canUndo = !this.finishing && this.stitcher.canUndo;
+        const canUndo =
+            !this.finishing && (this.axis === 'horizontal' ? this.hStitcher.canUndo : this.stitcher.canUndo);
         this.undoBtn.reactive = canUndo;
         this.undoBtn.opacity = canUndo ? 255 : 110;
         const canAdd = !this.finishing && !this.limitReached;
         this.addBtn.reactive = canAdd;
         this.addBtn.opacity = canAdd ? 255 : 110;
+        const canAxis = !this.finishing && this.activeFrameCount() <= 1;
+        this.axisBtn.reactive = canAxis;
+        this.axisBtn.opacity = canAxis ? 255 : 110;
     }
 
     private positionHud() {
@@ -153,7 +192,13 @@ export class ScrollSession {
 
     undoLast(): boolean {
         if (this.disposed || this.finishing) return false;
-        const res = this.stitcher.undoLast();
+        const res =
+            this.axis === 'horizontal'
+                ? (() => {
+                      const h = this.hStitcher.undoLast();
+                      return {undone: h.undone, frameCount: h.frameCount, totalHeight: h.totalWidth};
+                  })()
+                : this.stitcher.undoLast();
         if (!res.undone) return false;
         this.limitReached = false;
         this.unchangedStreak = 0;
@@ -178,7 +223,8 @@ export class ScrollSession {
         try {
             const frame = await captureRegionRgba(this.rect, this.cancel);
             if (this.disposed || this.finishing || !frame) return;
-            const step = this.stitcher.addFrame(frame);
+            const step =
+                this.axis === 'horizontal' ? this.hStitcher.addFrame(frame) : this.stitcher.addFrame(frame);
             if (step.status === 'unchanged') this.unchangedStreak++;
             else this.unchangedStreak = 0;
             this.nextDelayMs = nextSampleIntervalMs(step.status, this.unchangedStreak);
@@ -216,11 +262,15 @@ export class ScrollSession {
             btn.reactive = false;
         }
         try {
-            if (this.stitcher.frameCount === 0) {
+            if (this.activeFrameCount() === 0) {
                 const first = await captureRegionRgba(this.rect, this.cancel);
-                if (first) this.stitcher.addFrame(first);
+                if (first) {
+                    if (this.axis === 'horizontal') this.hStitcher.addFrame(first);
+                    else this.stitcher.addFrame(first);
+                }
             }
-            const stitched = this.stitcher.finalize();
+            const stitched =
+                this.axis === 'horizontal' ? this.hStitcher.finalize() : this.stitcher.finalize();
             if (this.disposed || !stitched) {
                 this.dispose();
                 this.callbacks.onError();

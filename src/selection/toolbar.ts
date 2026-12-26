@@ -3,11 +3,13 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 import {clamp, selectionMonitor, type Rect} from '../capture/geometry.js';
 import {
+    ARROW_ROUTINGS,
     ARROW_STYLES,
     MAX_RECENT_STYLES,
     PALETTE,
     placeToolbar,
     type Annotation,
+    type ArrowRouting,
     type ArrowStyle,
     type StylePreset,
     type ToolKind,
@@ -26,6 +28,7 @@ interface State {
     strokeWidth: number;
     highlightWidth: number;
     arrowStyle: ArrowStyle;
+    arrowRouting: ArrowRouting;
     textPill: boolean;
     aspectPreset: AspectPreset;
     framePreset: FramePresetId;
@@ -42,7 +45,10 @@ interface Actions {
     color: (hex: string) => void;
     size: (kind: ToolKind, size: number) => void;
     arrowStyle: (style: ArrowStyle) => void;
+    arrowRouting: (routing: ArrowRouting) => void;
     toggleTextPill: () => void;
+    toggleHelp?: () => void;
+    record?: () => void;
     setAspect: (preset: AspectPreset) => void;
     cycleFrame: () => void;
     applyPreset: (preset: StylePreset) => void;
@@ -186,6 +192,7 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
     addTool(first, 'spotlight', tr('Spotlight'));
     addTool(first, 'step', tr('Steps'));
     addTool(second, 'measure', tr('Ruler'));
+    addTool(second, 'loupe', tr('Loupe'));
     addTool(second, 'blur', tr('Blur'));
     addTool(second, 'redact', tr('Redact'));
     addTool(second, 'mosaic', tr('Mosaic'));
@@ -240,8 +247,15 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
     const remove = add(last, iconButton('delete', tr('Delete') + '  Del'), actions.remove);
     if (actions.editMode !== 'pin') {
         divider(last);
-        if (actions.editMode === 'capture')
+        if (actions.editMode === 'capture') {
             add(last, iconButton('scroll', tr('Scroll Capture'), tr('Scroll Capture')), actions.scroll).x_expand = true;
+            if (actions.record) {
+                add(last, iconButton('record', tr('Record Clip'), tr('Record')), actions.record).x_expand = true;
+            }
+        }
+        if (actions.toggleHelp) {
+            add(last, iconButton('help', tr('Keyboard Shortcuts') + '  ?'), actions.toggleHelp);
+        }
         add(last, iconButton('save', tr('Save As') + '  Ctrl+S', tr('Save As')), actions.save).x_expand = true;
         add(last, iconButton('close', tr('Cancel') + '  Esc', tr('Cancel')), actions.cancel).x_expand = true;
     }
@@ -301,6 +315,26 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
             button: add(arrowStylesBox, b, () => actions.arrowStyle(styleName)),
         };
     });
+    const arrowRoutingLabels: Record<ArrowRouting, string> = {
+        straight: tr('Straight'),
+        curved: tr('Curved'),
+        elbow: tr('Elbow'),
+    };
+    const arrowRoutingButtons = ARROW_ROUTINGS.map((routingName) => {
+        const b = new St.Button({
+            name: 'snapin-arrow-routing-' + routingName,
+            label: arrowRoutingLabels[routingName],
+            style_class: 'snapin-tool-btn snapin-size',
+            accessible_name: arrowRoutingLabels[routingName],
+            reactive: true,
+            track_hover: true,
+            can_focus: false,
+        });
+        return {
+            routingName,
+            button: add(arrowStylesBox, b, () => actions.arrowRouting(routingName)),
+        };
+    });
 
     const recentBox = new St.BoxLayout({style_class: 'snapin-toolbar-row', visible: false});
     styles.add_child(recentBox);
@@ -339,7 +373,7 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
         }
         const text = kind === 'text';
         const highlight = kind === 'highlighter';
-        const stroked = ['arrow', 'measure', 'rect', 'ellipse', 'pen'].includes(kind);
+        const stroked = ['arrow', 'measure', 'loupe', 'rect', 'ellipse', 'pen'].includes(kind);
         widths.visible = text || highlight || stroked;
         const value =
             a && 'fontSize' in a
@@ -388,6 +422,11 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
                 a?.type === 'arrow' ? (a.style ?? 'solid') : state.arrowStyle;
             for (const item of arrowStyleButtons) {
                 active(item.button, item.styleName === curArrowStyle);
+            }
+            const curRouting: ArrowRouting =
+                a?.type === 'arrow' ? (a.routing ?? 'straight') : state.arrowRouting;
+            for (const item of arrowRoutingButtons) {
+                active(item.button, item.routingName === curRouting);
             }
         }
 

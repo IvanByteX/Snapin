@@ -808,3 +808,135 @@ msgstr "文本文档"
 
 msgid "Unlock Pin"
 msgstr "解锁贴图"
+
+msgid "A/B Wipe Compare"
+msgstr "A/B 卷帘对比"
+
+msgid "AI LaTeX"
+msgstr "AI 转 LaTeX"
+
+msgid "AI Vision Mode (LaTeX & Complex Tables)"
+msgstr "AI 视觉模式（LaTeX 与复杂表格）"
+
+msgid "Capture Shortcuts"
+msgstr "截图快捷键"
+
+msgid "Click-Through Opacity"
+msgstr "鼠标穿透时的不透明度"
+
+msgid "Converting clip…"
+msgstr "正在转换短片…"
+
+msgid "Copied table TSV"
+msgstr "已复制 TSV 表格"
+
+msgid "Could not import this pin board file."
+msgstr "无法导入此贴图画板文件。"
+
+msgid "Curved"
+msgstr "曲线"
+
+msgid "Dock to Edge"
+msgstr "停靠到边缘"
+
+msgid "Elbow"
+msgstr "直角折线"
+
+msgid "Export Pin Board (.snapin)"
+msgstr "导出贴图画板 (.snapin)"
+
+msgid "Finalizing clip…"
+msgstr "正在完成短片…"
+
+msgid "Flatten Layers"
+msgstr "合并图层"
+
+msgid "Import Pin Board"
+msgstr "导入贴图画板"
+
+msgid "Layer order"
+msgstr "图层顺序"
+
+msgid "Local"
+msgstr "本地"
+
+msgid "Lock square, circle or 15° angle"
+msgstr "锁定正方形、正圆或 15° 角度步进"
+
+msgid "Loupe"
+msgstr "放大镜"
+
+msgid "Max Recording Duration (s)"
+msgstr "最长录制时间（秒）"
+
+msgid "Nudge 1px / 10px / resize selection"
+msgstr "微移 1 像素 / 10 像素 / 调整选区大小"
+
+msgid "Off by default. When explicitly clicked in OCR, sends the privacy-redacted crop to your configured model (local Ollama recommended)."
+msgstr "默认关闭。仅在 OCR 中主动点击时，才将已遮盖隐私的选区图像发送到配置的模型（推荐本地 Ollama）。"
+
+msgid "Pin Shortcuts"
+msgstr "贴图快捷键"
+
+msgid "Record"
+msgstr "录制"
+
+msgid "Record Clip"
+msgstr "录制短片"
+
+msgid "Recording Format"
+msgstr "录制格式"
+
+msgid "Recording Frame Rate (FPS)"
+msgstr "录制帧率 (FPS)"
+
+msgid "Remote"
+msgstr "远程"
+
+msgid "Save Recording"
+msgstr "保存录屏"
+
+msgid "Screen recording could not be saved."
+msgstr "无法保存录屏。"
+
+msgid "Screen recording could not start on this system."
+msgstr "此系统无法启动录屏。"
+
+msgid "Scroll right slowly, then finish"
+msgstr "缓慢向右滚动，然后完成"
+
+msgid "Short Screen Recording"
+msgstr "短录屏"
+
+msgid "Single-Key Tool Shortcuts"
+msgstr "单键工具快捷键"
+
+msgid "Snapin Board"
+msgstr "Snapin 画板"
+
+msgid "Stop & Save"
+msgstr "停止并保存"
+
+msgid "Stop and Save"
+msgstr "停止并保存"
+
+msgid "Straight"
+msgstr "直线"
+
+msgid "Switch annotation tools with V, 1–9, M, U, S and press ? for the cheat sheet."
+msgstr "按 V、1–9、M、U、S 切换标注工具，按 ? 查看速查表。"
+
+msgid "Table TSV"
+msgstr "TSV 表格"
+
+msgid "Toggle vertical or horizontal scroll"
+msgstr "切换纵向或横向滚动"
+
+msgid "Translucent opacity when click-through is enabled so windows behind stay clickable while the pin remains readable."
+msgstr "启用鼠标穿透时让贴图半透明，既能看清贴图，也能点击后方窗口。"
+
+msgid "Undock Pin"
+msgstr "取消停靠"
+
+msgid "Uses GNOME native Screencast on demand with zero background daemon. GIF and MP4 require optional ffmpeg."
+msgstr "按需使用 GNOME 原生录屏，无常驻后台进程。GIF 和 MP4 需要另装 ffmpeg。"

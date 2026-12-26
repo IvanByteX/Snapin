@@ -30,6 +30,7 @@ import {
 import {
     type Annotation,
     type AnnotationHandleId,
+    type ArrowRouting,
     type ArrowStyle,
     type ColorFormat,
     type LayerDirection,
@@ -60,13 +61,15 @@ import {
     reorderAnnotation,
     resizeAnnotationHandle,
     snapAnglePoint,
+    wcagContrastRatio,
 } from '../annotation/model.js';
+import {openCheatSheet, type CheatSheetHandle} from './cheatsheet.js';
 import {nextFramePreset, type FramePresetId} from '../export/frame.js';
 import {renderAnnotations} from '../annotation/render.js';
 import {isDoubleClick, type ClickSample} from '../pin/model.js';
 import type {Translator} from '../i18n/index.js';
 
-export type ExportAction = 'copy' | 'save' | 'pin' | 'scroll';
+export type ExportAction = 'copy' | 'save' | 'pin' | 'scroll' | 'record';
 
 export interface SelectionResult {
     rect: Rect;
@@ -78,10 +81,13 @@ export interface SelectionResult {
 export interface SelectionOptions {
     ocrLanguage: OcrLanguage;
     showMagnifier: boolean;
+    singleKeyTools?: boolean;
+    canRecord?: boolean;
     strokeWidth: number;
     fontSize: number;
     mosaicBlock: number;
     recentStyles?: StylePreset[];
+    initialAnnotations?: Annotation[];
     snapshotContent?: Clutter.Content;
     pinRect?: Rect;
     editMode?: 'capture' | 'pin' | 'image';
@@ -114,6 +120,7 @@ export interface SelectionSession {
     readonly lastPickedHex: string | null;
     readonly colorFormat: ColorFormat;
     readonly arrowStyle: ArrowStyle;
+    readonly arrowRouting: ArrowRouting;
     readonly textPill: boolean;
     readonly aspectPreset: AspectPreset;
     readonly framePreset: FramePresetId;
@@ -123,6 +130,8 @@ export interface SelectionSession {
     setTool(tool: ToolKind): void;
     setColor(color: string): void;
     setArrowStyle(style: ArrowStyle): void;
+    setArrowRouting(routing: ArrowRouting): void;
+    toggleHelp(): void;
     toggleTextPill(): void;
     setAspectPreset(preset: AspectPreset): void;
     setFramePreset(preset: FramePresetId): void;
@@ -202,11 +211,12 @@ export function select(
 
     type TextAnnotation = Extract<Annotation, {type: 'text'}>;
     let editor: {entry: St.Entry; origin: Point; existing?: TextAnnotation; stepTarget?: StepAnnotation} | undefined;
-    const history = new AnnotationHistory();
-    let nextAnnId = 1;
+    const history = new AnnotationHistory(options.initialAnnotations ?? []);
+    let nextAnnId = history.items.reduce((max, a) => Math.max(max, a.id), 0) + 1;
     let tool: ToolKind = 'select';
     let color: string = DEFAULT_COLOR;
     let arrowStyle: ArrowStyle = 'solid';
+    let arrowRouting: ArrowRouting = 'straight';
     let textPill = false;
     let aspectPreset: AspectPreset = 'free';
     let framePreset: FramePresetId = 'none';
@@ -217,7 +227,9 @@ export function select(
     let resizingAnn: {id: number; handle: AnnotationHandleId; orig: Annotation; current: Annotation; moved: boolean} | null = null;
     let lastAnnClick: {id: number; sample: ClickSample} | undefined;
     let lastPickedHex: string | null = null;
+    let contrastAnchorHex: string | null = null;
     let colorFormat: ColorFormat = 'hex';
+    let cheatSheet: CheatSheetHandle | undefined;
     const mosaicCache = new Map<number, {key: string; tiles: MosaicTile[]}>();
     const mosaicInFlight = new Map<number, string>();
     let lastMosaicSampleUs = 0;
@@ -226,6 +238,8 @@ export function select(
     let destroyed = false;
     root.connect('destroy', () => {
         destroyed = true;
+        cheatSheet?.destroy();
+        cheatSheet = undefined;
         mosaicCache.clear();
         mosaicInFlight.clear();
     });
@@ -377,8 +391,12 @@ export function select(
         );
         const formatted = lastPickedHex ? formatColor(lastPickedHex, colorFormat) : null;
         if (tool === 'picker') {
+            const wcag =
+                lastPickedHex && contrastAnchorHex
+                    ? `  ·  ${wcagContrastRatio(lastPickedHex, contrastAnchorHex).label}`
+                    : '';
             magInfo.text = formatted
-                ? `${colorFormat.toUpperCase()}  ${formatted}  ·  Tab`
+                ? `${colorFormat.toUpperCase()}  ${formatted}${wcag}  ·  Tab`
                 : `${colorFormat.toUpperCase()}  ${pointer.x}, ${pointer.y}  ·  Tab`;
         } else {
             magInfo.text = formatted ? `${pointer.x}, ${pointer.y}  ${formatted}` : `${pointer.x}, ${pointer.y}`;
@@ -405,7 +423,10 @@ export function select(
         color: setColor,
         size: setSize,
         arrowStyle: setArrowStyle,
+        arrowRouting: setArrowRouting,
         toggleTextPill,
+        toggleHelp,
+        record: options.canRecord ? () => triggerExport('record') : undefined,
         setAspect: setAspectPreset,
         cycleFrame: () => { cycleFramePreset(); },
         applyPreset(preset) {
@@ -599,6 +620,32 @@ export function select(
         repaint();
     }
 
+    function setArrowRouting(nextRouting: ArrowRouting) {
+        arrowRouting = nextRouting;
+        const selected = history.items.find(a => a.id === selectedId);
+        if (selected?.type === 'arrow' && (selected.routing ?? 'straight') !== nextRouting) {
+            const updated =
+                nextRouting === 'curved'
+                    ? {...selected, routing: nextRouting}
+                    : {...selected, routing: nextRouting, cx: undefined, cy: undefined};
+            history.commit(history.items.map(a => (a.id === selectedId ? updated : a)));
+        }
+        repaint();
+    }
+
+    function toggleHelp() {
+        if (cheatSheet) {
+            cheatSheet.destroy();
+            cheatSheet = undefined;
+            return;
+        }
+        const m = r.width > 0 && r.height > 0 ? selectionMonitor(r, monitors) : monitors[0];
+        cheatSheet = openCheatSheet(root, m, 'selection', tr, () => {
+            cheatSheet?.destroy();
+            cheatSheet = undefined;
+        });
+    }
+
     function toggleTextPill() {
         const selected = history.items.find(a => a.id === selectedId);
         if (selected?.type === 'text') {
@@ -659,7 +706,7 @@ export function select(
 
     function repaint(throttleMosaic = false) {
         if (!draft && !movingAnn && !resizingAnn) controls.refresh({
-            rect: r, tool, color, strokeWidth, highlightWidth, fontSize, arrowStyle, textPill,
+            rect: r, tool, color, strokeWidth, highlightWidth, fontSize, arrowStyle, arrowRouting, textPill,
             aspectPreset, framePreset, recentStyles,
             editing: Boolean(editor),
             selected: history.items.find(a => a.id === selectedId),
@@ -1062,7 +1109,17 @@ export function select(
         closeContextMenu();
 
         if (tool === 'picker') {
-            void sampleColorAt(pointer.x, pointer.y);
+            if (e.get_state() & Clutter.ModifierType.SHIFT_MASK) {
+                void pickColor(pointer.x, pointer.y).then(hex => {
+                    if (!destroyed && hex) {
+                        contrastAnchorHex = hex;
+                        lastPickedHex = hex;
+                        updateMagnifier();
+                    }
+                });
+            } else {
+                void sampleColorAt(pointer.x, pointer.y);
+            }
             return;
         }
 
@@ -1101,7 +1158,20 @@ export function select(
             } else if (tool === 'ellipse') {
                 draft = {id, type: 'ellipse', x: local.x, y: local.y, width: 0, height: 0, color, strokeWidth};
             } else if (tool === 'arrow') {
-                draft = {id, type: 'arrow', x1: local.x, y1: local.y, x2: local.x, y2: local.y, color, strokeWidth, style: arrowStyle};
+                draft = {
+                    id,
+                    type: 'arrow',
+                    x1: local.x,
+                    y1: local.y,
+                    x2: local.x,
+                    y2: local.y,
+                    color,
+                    strokeWidth,
+                    style: arrowStyle,
+                    routing: arrowRouting,
+                };
+            } else if (tool === 'loupe') {
+                draft = {id, type: 'loupe', x: local.x, y: local.y, radius: 36, zoom: 2, color, strokeWidth};
             } else if (tool === 'measure') {
                 draft = {id, type: 'measure', x1: local.x, y1: local.y, x2: local.x, y2: local.y, color, strokeWidth};
             } else if (tool === 'pen') {
@@ -1217,6 +1287,9 @@ export function select(
                     : local;
                 draft.x2 = pt.x;
                 draft.y2 = pt.y;
+            } else if (draft.type === 'loupe') {
+                const maxR = Math.max(24, Math.min(r.width, r.height) / 2);
+                draft.radius = clamp(Math.round(Math.hypot(local.x - draft.x, local.y - draft.y)), 24, maxR);
             } else if (draft.type === 'pen' || draft.type === 'highlighter') {
                 const last = draft.points[draft.points.length - 1];
                 if (!last || Math.hypot(local.x - last.x, local.y - last.y) >= 2)
@@ -1228,7 +1301,7 @@ export function select(
 
         if (resizingAnn) {
             const h = resizingAnn.handle;
-            setCursor(root, h === 'start' || h === 'end' ? 'crosshair' : h);
+            setCursor(root, h === 'start' || h === 'end' || h === 'mid' || h === 'edge' ? 'crosshair' : h);
             resizingAnn.current = resizeAnnotationHandle(resizingAnn.orig, h, local, {width: r.width, height: r.height});
             resizingAnn.moved = true;
             repaint(resizingAnn.current.type === 'mosaic' || resizingAnn.current.type === 'blur');
@@ -1252,7 +1325,7 @@ export function select(
             const selectedAnn = history.items.find(a => a.id === selectedId);
             const handle = selectedAnn ? hitAnnotationHandle(selectedAnn, local) : null;
             if (handle) {
-                setCursor(root, handle === 'start' || handle === 'end' ? 'crosshair' : handle);
+                setCursor(root, handle === 'start' || handle === 'end' || handle === 'mid' || handle === 'edge' ? 'crosshair' : handle);
                 updateMagnifier();
                 return;
             }
@@ -1295,7 +1368,7 @@ export function select(
                       ? Math.hypot(finished.x2 - finished.x1, finished.y2 - finished.y1) >= 3
                       : finished.type === 'text'
                         ? finished.text.length > 0
-                        : finished.type === 'step'
+                        : finished.type === 'step' || finished.type === 'loupe'
                           ? true
                           : finished.width >= 2 && finished.height >= 2;
             if (valid) {
@@ -1357,6 +1430,11 @@ export function select(
         if (!contextMenu && !drag && !draft && !movingAnn && !resizingAnn &&
             controls.navigate(k, Boolean(e.get_state() & Clutter.ModifierType.SHIFT_MASK))) return;
         if (k === Clutter.KEY_Escape) {
+            if (cheatSheet) {
+                cheatSheet.destroy();
+                cheatSheet = undefined;
+                return;
+            }
             if (controls.dismiss()) return;
             if (contextMenu) {
                 closeContextMenu();
@@ -1365,6 +1443,11 @@ export function select(
             stop();
             return;
         }
+        if (k === Clutter.KEY_question && !drag && !draft && !movingAnn && !resizingAnn) {
+            toggleHelp();
+            return;
+        }
+        if (cheatSheet) return;
         if (drag || draft || movingAnn || resizingAnn) return;
 
         const state = e.get_state();
@@ -1400,9 +1483,44 @@ export function select(
             reorderSelected('forward');
             return;
         }
-        if (!lockedImage && !ctrl && !shift && (k === Clutter.KEY_c || k === Clutter.KEY_C)) {
-            void sampleColorAt(pointer.x, pointer.y);
+        if (!lockedImage && !ctrl && !alt && (k === Clutter.KEY_c || k === Clutter.KEY_C)) {
+            if (shift) {
+                void pickColor(pointer.x, pointer.y).then(hex => {
+                    if (!destroyed && hex) {
+                        contrastAnchorHex = hex;
+                        lastPickedHex = hex;
+                        updateMagnifier();
+                    }
+                });
+            } else {
+                void sampleColorAt(pointer.x, pointer.y);
+            }
             return;
+        }
+        if (options.singleKeyTools !== false && r.width > 0 && r.height > 0 && !ctrl && !alt && !shift) {
+            const singleKeyTools: Record<number, ToolKind> = {
+                [Clutter.KEY_v]: 'select',
+                [Clutter.KEY_1]: 'rect',
+                [Clutter.KEY_2]: 'ellipse',
+                [Clutter.KEY_3]: 'arrow',
+                [Clutter.KEY_4]: 'pen',
+                [Clutter.KEY_5]: 'highlighter',
+                [Clutter.KEY_6]: 'step',
+                [Clutter.KEY_7]: 'text',
+                [Clutter.KEY_8]: 'loupe',
+                [Clutter.KEY_9]: 'measure',
+                [Clutter.KEY_u]: 'redact',
+                [Clutter.KEY_s]: 'spotlight',
+            };
+            if (k === Clutter.KEY_m) {
+                setTool(tool === 'mosaic' ? 'blur' : 'mosaic');
+                return;
+            }
+            const mappedTool = singleKeyTools[k];
+            if (mappedTool) {
+                setTool(mappedTool);
+                return;
+            }
         }
         if (ctrl && (k === Clutter.KEY_z || k === Clutter.KEY_Z)) {
             if (shift) doRedo();
@@ -1474,6 +1592,9 @@ export function select(
         get arrowStyle() {
             return arrowStyle;
         },
+        get arrowRouting() {
+            return arrowRouting;
+        },
         get textPill() {
             return textPill;
         },
@@ -1500,6 +1621,8 @@ export function select(
         setTool,
         setColor,
         setArrowStyle,
+        setArrowRouting,
+        toggleHelp,
         toggleTextPill,
         setAspectPreset,
         setFramePreset,

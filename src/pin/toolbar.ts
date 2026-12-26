@@ -24,6 +24,7 @@ export class PinToolbar<T extends Target> {
         private readonly allowed: (pin: T) => boolean,
         private readonly zoom: (pin: T, step: number) => void,
         private readonly rotate: (pin: T) => void,
+        private readonly clickThrough: (pin: T) => void,
         private readonly edit: (pin: T) => void,
         private readonly extract: (pin: T) => void,
         private readonly save: (pin: T) => void,
@@ -101,6 +102,7 @@ export class PinToolbar<T extends Target> {
         add(this.percent, () => this.zoom(pin, 0));
         add(iconButton('plus', tr('Zoom in')), () => this.zoom(pin, 1));
         bar.add_child(new St.Widget({style_class: 'snapin-toolbar-sep'}));
+        add(iconButton('passthrough', tr('Click Through') + '  P'), () => this.clickThrough(pin));
         add(iconButton('rotate', tr('Rotate 90°') + '  R'), () => this.rotate(pin));
         add(iconButton('pen', tr('Edit Pin') + '  E'), () => this.edit(pin));
         add(iconButton('ocr', tr('Extract Text') + '  O'), () => this.extract(pin));

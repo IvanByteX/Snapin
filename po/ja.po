@@ -796,3 +796,135 @@ msgstr "テキスト文書"
 
 msgid "Unlock Pin"
 msgstr "ピンのロック解除"
+
+msgid "A/B Wipe Compare"
+msgstr "A/B ワイプ比較"
+
+msgid "AI LaTeX"
+msgstr "AI で LaTeX に変換"
+
+msgid "AI Vision Mode (LaTeX & Complex Tables)"
+msgstr "AI 画像認識モード（LaTeX と複雑な表）"
+
+msgid "Capture Shortcuts"
+msgstr "撮影のショートカット"
+
+msgid "Click-Through Opacity"
+msgstr "クリック透過時の不透明度"
+
+msgid "Converting clip…"
+msgstr "クリップを変換中…"
+
+msgid "Copied table TSV"
+msgstr "表を TSV でコピーしました"
+
+msgid "Could not import this pin board file."
+msgstr "このピンボードファイルを読み込めませんでした。"
+
+msgid "Curved"
+msgstr "曲線"
+
+msgid "Dock to Edge"
+msgstr "端に固定"
+
+msgid "Elbow"
+msgstr "直角折れ線"
+
+msgid "Export Pin Board (.snapin)"
+msgstr "ピンボードを書き出す (.snapin)"
+
+msgid "Finalizing clip…"
+msgstr "クリップを仕上げています…"
+
+msgid "Flatten Layers"
+msgstr "レイヤーを統合"
+
+msgid "Import Pin Board"
+msgstr "ピンボードを読み込む"
+
+msgid "Layer order"
+msgstr "レイヤーの順序"
+
+msgid "Local"
+msgstr "ローカル"
+
+msgid "Lock square, circle or 15° angle"
+msgstr "正方形・正円・15° 刻みに固定"
+
+msgid "Loupe"
+msgstr "拡大鏡"
+
+msgid "Max Recording Duration (s)"
+msgstr "最長録画時間（秒）"
+
+msgid "Nudge 1px / 10px / resize selection"
+msgstr "1 px 移動 / 10 px 移動 / 選択範囲のサイズ変更"
+
+msgid "Off by default. When explicitly clicked in OCR, sends the privacy-redacted crop to your configured model (local Ollama recommended)."
+msgstr "既定ではオフです。OCR で明示的にクリックしたときだけ、個人情報を隠した選択画像を設定済みのモデルに送信します（ローカルの Ollama を推奨）。"
+
+msgid "Pin Shortcuts"
+msgstr "ピンのショートカット"
+
+msgid "Record"
+msgstr "録画"
+
+msgid "Record Clip"
+msgstr "クリップを録画"
+
+msgid "Recording Format"
+msgstr "録画形式"
+
+msgid "Recording Frame Rate (FPS)"
+msgstr "録画フレームレート (FPS)"
+
+msgid "Remote"
+msgstr "リモート"
+
+msgid "Save Recording"
+msgstr "録画を保存"
+
+msgid "Screen recording could not be saved."
+msgstr "画面録画を保存できませんでした。"
+
+msgid "Screen recording could not start on this system."
+msgstr "このシステムでは画面録画を開始できませんでした。"
+
+msgid "Scroll right slowly, then finish"
+msgstr "ゆっくり右にスクロールしてから完了"
+
+msgid "Short Screen Recording"
+msgstr "短時間の画面録画"
+
+msgid "Single-Key Tool Shortcuts"
+msgstr "ツールの単キー操作"
+
+msgid "Snapin Board"
+msgstr "Snapin ボード"
+
+msgid "Stop & Save"
+msgstr "停止して保存"
+
+msgid "Stop and Save"
+msgstr "停止して保存"
+
+msgid "Straight"
+msgstr "直線"
+
+msgid "Switch annotation tools with V, 1–9, M, U, S and press ? for the cheat sheet."
+msgstr "V、1–9、M、U、S で注釈ツールを切り替え、? で早見表を表示します。"
+
+msgid "Table TSV"
+msgstr "表（TSV）"
+
+msgid "Toggle vertical or horizontal scroll"
+msgstr "縦・横スクロールを切り替え"
+
+msgid "Translucent opacity when click-through is enabled so windows behind stay clickable while the pin remains readable."
+msgstr "クリック透過時はピンを読める程度に半透明にし、背後のウィンドウをクリックできます。"
+
+msgid "Undock Pin"
+msgstr "端から外す"
+
+msgid "Uses GNOME native Screencast on demand with zero background daemon. GIF and MP4 require optional ffmpeg."
+msgstr "GNOME 標準の画面録画を必要時のみ使用し、常駐しません。GIF と MP4 には別途 ffmpeg が必要です。"

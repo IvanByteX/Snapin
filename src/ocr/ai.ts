@@ -1,4 +1,4 @@
-export type AiBuiltinMode = 'tidy' | 'markdown' | 'translate' | 'extract';
+export type AiBuiltinMode = 'tidy' | 'markdown' | 'translate' | 'extract' | 'vision_latex' | 'vision_table';
 export type AiMode = AiBuiltinMode | 'custom' | 'test';
 
 export interface AiProfile {
@@ -16,6 +16,7 @@ export interface AiCustomPreset {
 
 export interface AiConfig {
     enabled: boolean;
+    visionEnabled?: boolean;
     baseUrl: string;
     model: string;
     apiKey: string;
@@ -29,6 +30,7 @@ export interface AiWorkerSpec {
     mode: AiMode;
     customPrompt?: string;
     text: string;
+    imageBase64?: string;
     timeoutMs: number;
     stream?: boolean;
 }
@@ -47,10 +49,20 @@ export type AiStreamEvent =
 export const AI_MAX_PROFILES = 3;
 export const AI_MAX_CUSTOM_PRESETS = 4;
 export const AI_MAX_INPUT_CHARS = 32_000;
+export const AI_MAX_VISION_BYTES = 4 * 1024 * 1024;
 export const AI_TIMEOUT_MS = 45_000;
 export const AI_TEST_TIMEOUT_MS = 15_000;
 
 const VALID_URL = /^https?:\/\/[^/\s]+(?:\/[^\s]*)?$/i;
+
+export function isLocalAiEndpoint(baseUrl: string): boolean {
+    const trimmed = baseUrl.trim().toLowerCase();
+    return /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(?::\d+)?(?:\/|$)/.test(trimmed);
+}
+
+export function isVisionMode(mode: AiMode): boolean {
+    return mode === 'vision_latex' || mode === 'vision_table';
+}
 
 export function buildChatEndpoint(baseUrl: string): string | null {
     const trimmed = baseUrl.trim().replace(/\/+$/, '');
@@ -211,6 +223,16 @@ const EXTRACT_PROMPT =
     'Omit unrelated UI chrome or surrounding prose. Preserve all numbers, symbols, and identifiers accurately. ' +
     'Return only the extracted code or tables.';
 
+const VISION_LATEX_PROMPT =
+    'Extract the mathematical formula(s) from this screenshot image into clean, accurate LaTeX. ' +
+    'Use $$...$$ for display equations or $...$ for inline formulas. ' +
+    'Do not add commentary or explanations. Return only the LaTeX.';
+
+const VISION_TABLE_PROMPT =
+    'Extract the table(s) from this screenshot image into a clean GitHub-flavored Markdown table. ' +
+    'Preserve all cell values, numbers, units, and alignment accurately. ' +
+    'Do not add commentary. Return only the Markdown table.';
+
 export function systemPromptForMode(mode: AiMode, customPrompt?: string): string {
     if (mode === 'custom' && customPrompt?.trim()) {
         return (
@@ -218,6 +240,8 @@ export function systemPromptForMode(mode: AiMode, customPrompt?: string): string
             '\nReturn only the transformed text without extra commentary.'
         );
     }
+    if (mode === 'vision_latex') return VISION_LATEX_PROMPT;
+    if (mode === 'vision_table') return VISION_TABLE_PROMPT;
     if (mode === 'markdown') return MARKDOWN_PROMPT;
     if (mode === 'translate') return TRANSLATE_PROMPT;
     if (mode === 'extract') return EXTRACT_PROMPT;
@@ -228,7 +252,7 @@ export function buildChatPayload(
     model: string,
     mode: AiMode,
     text: string,
-    options?: {customPrompt?: string; stream?: boolean},
+    options?: {customPrompt?: string; imageBase64?: string; stream?: boolean},
 ): Record<string, unknown> {
     if (mode === 'test') {
         return {
@@ -240,6 +264,27 @@ export function buildChatPayload(
                 {role: 'user', content: 'ping'},
             ],
         };
+    }
+    if (isVisionMode(mode) && options?.imageBase64) {
+        const visionPayload: Record<string, unknown> = {
+            model: model.trim(),
+            temperature: 0.1,
+            messages: [
+                {role: 'system', content: systemPromptForMode(mode, options.customPrompt)},
+                {
+                    role: 'user',
+                    content: [
+                        {type: 'text', text: text.trim() || 'Extract accurately from this image.'},
+                        {
+                            type: 'image_url',
+                            image_url: {url: `data:image/png;base64,${options.imageBase64}`},
+                        },
+                    ],
+                },
+            ],
+        };
+        if (options.stream) visionPayload.stream = true;
+        return visionPayload;
     }
     const payload: Record<string, unknown> = {
         model: model.trim(),

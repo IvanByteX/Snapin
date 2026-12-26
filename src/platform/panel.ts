@@ -33,7 +33,8 @@ export function createPanel(
     clips: PanelClipboard,
     shortcut: (key: ShortcutSettingKey) => string,
     capture: () => void,
-    captureDelayed: (seconds: number) => void,
+    exportBoard: () => void,
+    importBoard: () => void,
     preferences: () => void,
 ) {
     const button = new PanelMenu.Button(0.5, 'Snapin');
@@ -69,8 +70,6 @@ export function createPanel(
     }
     menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem('Snapin'));
     const shot = item(capture, 'shortcut-capture');
-    const delay3 = item(() => captureDelayed(3));
-    const delay5 = item(() => captureDelayed(5));
     const pin = item(() => void pins.pinFromClipboard(), 'shortcut-pin');
     const history = new PopupMenu.PopupSubMenuMenuItem('');
     const historyHint = new St.Label({
@@ -82,6 +81,8 @@ export function createPanel(
     const toggle = item(() => pins.toggleAll(), 'shortcut-toggle-pins');
     const arrange = item(() => pins.arrangeVisiblePins());
     const restore = item(() => pins.restoreAllClickThrough(), 'shortcut-restore-clickthrough');
+    const expBoard = item(exportBoard);
+    const impBoard = item(importBoard);
     menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
     const prefs = item(preferences);
 
@@ -177,8 +178,6 @@ export function createPanel(
     function refresh() {
         const tr = translate();
         shot.update(tr('Capture'));
-        delay3.update(tr('Capture in %1 s').replace('%1', '3'));
-        delay5.update(tr('Capture in %1 s').replace('%1', '5'));
         pin.update(tr('Pin to Screen'));
         refreshHistory(tr);
         toggle.update(pins.anyShown ? tr('Hide All Pins') : tr('Show All Pins'));
@@ -187,6 +186,9 @@ export function createPanel(
         arrange.row.visible = pins.visibleCount >= 2;
         restore.update(tr('Restore Click-Through Pins'));
         restore.row.visible = pins.clickThroughCount > 0;
+        expBoard.update(tr('Export Pin Board (.snapin)'));
+        expBoard.row.visible = pins.count > 0;
+        impBoard.update(tr('Import Pin Board'));
         prefs.update(tr('Preferences'));
         badge.visible = pins.clickThroughCount > 0;
         badge.text = String(pins.clickThroughCount);

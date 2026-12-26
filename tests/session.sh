@@ -18,8 +18,9 @@ if [[ -n ${SNAPIN_TEST_OCR_RUNTIME:-} ]]; then
     ln -s "$SNAPIN_TEST_OCR_RUNTIME" "$XDG_DATA_HOME/snapin/ocr"
 fi
 cp "tests/monitors${SNAPIN_REVERSED:+-reversed}.xml" "$XDG_CONFIG_HOME/monitors.xml"
+export SNAPIN_UUID=$(node -p "require('./metadata.json').uuid")
 dbus-run-session -- bash -eu <<'INNER'
-uuid=snapin@ivanbyte.local
+uuid="$SNAPIN_UUID"
 gnome-extensions install "dist/$uuid.shell-extension.zip"
 target="$XDG_DATA_HOME/gnome-shell/extensions/$uuid"
 options=(--no-x11)
@@ -34,7 +35,7 @@ if [[ ${SNAPIN_FCITX:-0} == 1 ]]; then
 else
     cp tests/probe.js "$target/"
     if [[ ${SNAPIN_OCR:-0} == 1 ]]; then cp tests/ocr.js "$target/"; fi
-    if [[ ${SNAPIN_V13:-0} == 1 || ${SNAPIN_V14:-0} == 1 ]]; then cp tests/qr-fixture.mjs "$target/"; fi
+    if [[ ${SNAPIN_V13:-0} == 1 || ${SNAPIN_V14:-0} == 1 || ${SNAPIN_V20:-0} == 1 ]]; then cp tests/qr-fixture.mjs "$target/"; fi
 fi
 echo '
 import {probe} from "./probe.js";

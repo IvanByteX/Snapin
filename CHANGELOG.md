@@ -2,6 +2,14 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [2.0.0] - 2026-12-27
+
+- Adopted `snapin@ivanbytex.github.io` with the existing settings schema, migration helper, eight compiled translations and separate GitHub and EGO builds.
+- Added editable vector layers with baked privacy masks, a loupe, curved and elbow arrows, OKLCH, WCAG contrast, single-key tools and shortcut help.
+- Added adjustable click-through dimming, docking, groups, wipe and pixel comparisons, and explicit board import/export. Removed both countdown capture options.
+- Added horizontal scrolling, table TSV, opt-in AI LaTeX and optional GNOME region recording with GIF/MP4 conversion.
+- Added deterministic fuzzing, isolated Shell 50.1 coverage and the [LTS maintenance guide](docs/MAINTENANCE.md). See [local verification and limits](docs/testing/report.md).
+
 ## [1.4.0] - 2026-12-27
 
 ### Added

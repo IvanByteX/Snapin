@@ -13,7 +13,7 @@
 [![Wayland](https://img.shields.io/badge/Display-Wayland-orange)](https://wayland.freedesktop.org/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-**English** · [简体中文](README.zh-CN.md) · [Latest Release (`v1.2.1`)](https://github.com/IvanByteX/Snapin/releases/latest) · [User Guide](docs/guides/en.md) · [Changelog](CHANGELOG.md) · [1.3 Roadmap](docs/roadmap/v1.3/README.md)
+**English** · [简体中文](README.zh-CN.md) · [Latest Release](https://github.com/IvanByteX/Snapin/releases/latest) · [User Guide](docs/guides/en.md) · [Changelog](CHANGELOG.md) · [2.0 Roadmap](docs/roadmap/v2.0/README.md)
 
 </div>
 
@@ -22,6 +22,8 @@
 **Press `F1`, select a window or region, then press `F3` to pin it above every window — without touching your clipboard.** Press `Enter` to copy, `Ctrl+S` to save a PNG, or `O` to extract text offline.
 
 Snapin is built directly for GNOME Shell on Wayland with mixed-DPI multi-monitor support, fast frame freeze, in-memory session history, and strict local-first privacy.
+
+**2.0.0 LTS** adds editable vector layers with permanently applied privacy masks, edge docking, A/B comparisons, board files and horizontal scrolling. Focus a pin and press `P` for click-through at 35% opacity or less. Restore with `Ctrl+Shift+F3`. Press `?` for shortcuts. Offline OCR uses optional `tesseract`. Short recordings use GNOME Screencast with optional `ffmpeg` for GIF and MP4. AI vision is off by default and sends the selected image to the configured model only on explicit request.
 
 ## Screenshots
 
@@ -35,13 +37,13 @@ Snapin is built directly for GNOME Shell on Wayland with mixed-DPI multi-monitor
 
 - **Fast Capture & Smart Selection (`F1`)**
   - Hover to preview windows or empty displays and single-click to select (4 px jitter debounce), or drag freely across mixed-scale monitors.
-  - Press `R` (or click **Repeat Last Selection**) to restore your last exported area; use **Capture in 3 s / 5 s** from the top bar for context menus and hover tooltips.
+  - Press `R` to restore the last selection. Version 2.0 removes the 3 and 5 second countdowns.
 - **Floating Pin Workbench (`F3`)**
   - Pin selections directly (`F3` preserves the system clipboard) or pin PNG/JPEG images from the clipboard on the desktop.
   - Drag across monitors with **magnetic edge/center snap alignment** (`Alt` to bypass), zoom centered on the pointer, adjust opacity (`Ctrl+Wheel`), rotate 90° (`R`), flip (`H` / `V`), save as PNG (`Ctrl+S`), **arrange side-by-side**, toggle click-through (`Ctrl+Shift+F3` recovery), or annotate existing pins at original resolution (`E`).
 - **Precision Annotations & Color Picker**
   - Arrows, rectangles, ellipses, pen, highlighter, numbered steps, inline text (with Fcitx 5 candidate support and `Ctrl+E` GTK4 fallback), solid redaction, and **live pixelated mosaic preview**.
-  - Drag corner handles on shapes/mosaics/redactions and endpoint handles on arrows to resize or reshape cleanly; press `Tab` in Color Picker mode to cycle **`HEX` / `RGB` / `HSL`**.
+  - Drag corner handles on shapes/mosaics/redactions and endpoint handles on arrows to resize or reshape cleanly; press `Tab` in Color Picker mode to cycle **`HEX` / `RGB` / `HSL` / `OKLCH`**.
 - **Offline OCR & Optional AI Text Cleanup (`O`)**
   - Extract text from selections or existing pins locally with Tesseract 5: defaults to **Auto** (automatically combines installed packs) and shows only installed languages in Preferences, with inline review before copying (`Ctrl+Enter`).
   - Built-in offline **Clean Paragraphs**, **Markdown**, and **Undo Format** (`Ctrl+Z`), plus optional **AI Tidy** / **AI Markdown** connecting to local Ollama or any OpenAI-compatible API (off by default, isolated `Soup 3.0` worker, zero background traffic).
@@ -56,7 +58,7 @@ Snapin is built directly for GNOME Shell on Wayland with mixed-DPI multi-monitor
 
 | Environment | Support | Notes |
 | --- | --- | --- |
-| **Ubuntu 26.04 / GNOME Shell 50 (Wayland)** | Verified | Tested in isolated dual-monitor (4K 150% + 1080p 100%) sessions and real desktop |
+| **Ubuntu 26.04 / GNOME Shell 50 (Wayland)** | Isolated tests passed | 2.0.0 on virtual displays at 150% and 100%. Physical tests pending. |
 | **Ubuntu 24.04–25.10 / GNOME Shell 46–49 (Wayland)** | Supported (compat layer) | Runtime compatibility shims unit-tested; community testing welcome on real Ubuntu 24.04 desktops |
 | **Fedora / Arch / Debian / openSUSE (GNOME 46–50)** | Supported | Uses standard GNOME Shell, GTK 4, Libadwaita, and GJS APIs |
 
@@ -65,22 +67,26 @@ Snapin is built directly for GNOME Shell on Wayland with mixed-DPI multi-monitor
 
 ## Installation
 
-### Option 1: Install from GitHub Releases (Recommended)
+### GNOME Extensions (EGO)
 
-> **Current Release:** [`v1.2.1`](https://github.com/IvanByteX/Snapin/releases/tag/v1.2.1) · [All Releases](https://github.com/IvanByteX/Snapin/releases)
+After approval, search for Snapin at [GNOME Extensions](https://extensions.gnome.org/), check the UUID `snapin@ivanbytex.github.io` and choose Install. This local build has not been submitted for review. For a 1.x upgrade, back up the old installation and disable the old extension first. The optional `bash scripts/migrate-local-uuid.sh` removes the legacy extension directory and preserves the settings schema.
 
-Download `snapin@ivanbyte.local.shell-extension.zip` and `SHA256SUMS` from the [Latest Release](https://github.com/IvanByteX/Snapin/releases/latest), then verify and install:
+### Option 1. GitHub ZIP
+
+Use the 2.0.0 artifacts in `dist/v2.0.0/` or the matching [release](https://github.com/IvanByteX/Snapin/releases) once published.
+
+Place `snapin@ivanbytex.github.io.shell-extension.zip` and `SHA256SUMS` in the same directory. The separate `.ego.zip` is for review.
 
 ```bash
-sha256sum -c SHA256SUMS
-gnome-extensions install --force ./snapin@ivanbyte.local.shell-extension.zip
+sha256sum --ignore-missing -c SHA256SUMS
+gnome-extensions install --force ./snapin@ivanbytex.github.io.shell-extension.zip
 ```
 
 Save your work, **sign out and sign back in** on Wayland so GNOME Shell loads the extension, then enable it:
 
 ```bash
-gnome-extensions enable snapin@ivanbyte.local
-gnome-extensions info snapin@ivanbyte.local
+gnome-extensions enable snapin@ivanbytex.github.io
+gnome-extensions info snapin@ivanbytex.github.io
 ```
 
 ### Option 2: Build from Source
@@ -92,10 +98,10 @@ git clone https://github.com/IvanByteX/Snapin.git
 cd Snapin
 pnpm install --frozen-lockfile
 pnpm run package
-gnome-extensions install --force ./dist/snapin@ivanbyte.local.shell-extension.zip
+gnome-extensions install --force ./dist/snapin@ivanbytex.github.io.shell-extension.zip
 ```
 
-Sign out and back in, then run `gnome-extensions enable snapin@ivanbyte.local`.
+Sign out and back in, then run `gnome-extensions enable snapin@ivanbytex.github.io`.
 
 ### Optional Dependencies
 
@@ -114,16 +120,16 @@ Sign out and back in, then run `gnome-extensions enable snapin@ivanbyte.local`.
 | **Desktop** | `Alt+F3` | Open floating Screenshot Clipboard panel |
 | **Desktop** | `Shift+F3` / `Ctrl+Shift+F3` | Hide/show all pins · Restore click-through pins |
 | **Capture** | `Enter` / `F3` / `Ctrl+S` | Copy PNG · Direct pin (preserves clipboard) · Save As |
-| **Capture** | `O` / `R` / `C` (`Tab`) | Extract text · Repeat last selection · Pick color (`HEX`/`RGB`/`HSL`) |
+| **Capture** | `O` / `R` / `C` (`Tab`) | Extract text · Repeat last selection · Pick color (`HEX`/`RGB`/`HSL` / `OKLCH`) |
 | **Focused Pin** | `R` / `H` / `V` / `E` / `O` / `Ctrl+S` | Rotate 90° · Flip H/V · Annotate · OCR · Save PNG |
 
-All desktop shortcuts can be customized in `gnome-extensions prefs snapin@ivanbyte.local`. See the full [User Guide](docs/guides/en.md) for every shortcut, scrolling capture, and troubleshooting.
+All desktop shortcuts can be customized in `gnome-extensions prefs snapin@ivanbytex.github.io`. See the full [User Guide](docs/guides/en.md) for every shortcut, scrolling capture, and troubleshooting.
 
 ## Privacy & Security
 
 - **Local-first by default**: zero telemetry, zero analytics, and zero background network requests.
 - **No clipboard spying**: Snapin never subscribes to clipboard `owner-changed` events; clipboard images are read only when you explicitly press `F3` on the desktop.
-- **Explicit disk writes**: images are saved to disk only when you confirm a **Save As** dialog.
+- **Storage**. Save images and boards explicitly. Recording temporarily uses `$XDG_RUNTIME_DIR/snapin-rec/`.
 - **Session-scoped memory**: floating pins, repeated selection coordinates, and Screenshot Clipboard entries stay strictly in memory and clear on screen lock or disable.
 - **Isolated workers**: annotation flattening, GTK4 dialogs, OCR, and opt-in AI text cleanup execute in dedicated short-lived subprocesses outside GNOME Shell.
 
@@ -134,6 +140,8 @@ pnpm typecheck       # Compile translation catalogs + TypeScript check
 pnpm test            # Unit, GNOME 46–50 compat, Soup 3.0 worker & OCR fault tests
 pnpm run bench:ocr   # 60-sample synthetic offline OCR CER & P95 latency benchmark
 pnpm run package     # Build versioned extension ZIP + SHA256SUMS
+pnpm run package:ego
+pnpm run audit:ego
 ```
 
 Automated verification reports, isolated GNOME Shell dual-monitor benchmarks, and contribution guidelines live in:
@@ -141,7 +149,7 @@ Automated verification reports, isolated GNOME Shell dual-monitor benchmarks, an
 - [Contributing Guide](CONTRIBUTING.md)
 - [Verification Report](docs/testing/report.md)
 - [Current Status & Real-Desktop Checklist](docs/STATUS.md)
-- [1.3 Roadmap](docs/roadmap/v1.3/README.md) · [Documentation Index](docs/README.md)
+- [2.0 Roadmap](docs/roadmap/v2.0/README.md) · [Documentation Index](docs/README.md)
 
 ## License
 

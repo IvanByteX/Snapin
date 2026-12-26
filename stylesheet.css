@@ -24,7 +24,8 @@
     box-shadow: 0 8px 26px rgba(0, 0, 0, 0.58);
 }
 .snapin-pin-clickthrough {
-    border: 2px dashed rgba(255, 204, 0, 0.85);
+    border: 2px dashed rgba(56, 189, 248, 0.82);
+    box-shadow: none;
 }
 .snapin-pin-locked {
     border: 2px solid #f59e0b;
@@ -268,7 +269,6 @@
     background-color: transparent;
 }
 .snapin-scroll-hud { padding: 6px 10px; spacing: 6px; }
-.snapin-countdown { padding: 6px 12px; spacing: 8px; }
 .snapin-scroll-status {
     font-size: 13px;
     font-weight: 600;
@@ -345,8 +345,7 @@
 .snapin-high-contrast .snapin-clip-panel,
 .snapin-high-contrast.snapin-pin-actions,
 .snapin-high-contrast.snapin-context-menu,
-.snapin-high-contrast.snapin-scroll-hud,
-.snapin-high-contrast.snapin-countdown {
+.snapin-high-contrast.snapin-scroll-hud {
     background-color: #000000;
     color: #ffffff;
     border: 2px solid #ffffff;
@@ -358,8 +357,7 @@
 .snapin-light.snapin-high-contrast .snapin-clip-panel,
 .snapin-light.snapin-high-contrast.snapin-pin-actions,
 .snapin-light.snapin-high-contrast.snapin-context-menu,
-.snapin-light.snapin-high-contrast.snapin-scroll-hud,
-.snapin-light.snapin-high-contrast.snapin-countdown {
+.snapin-light.snapin-high-contrast.snapin-scroll-hud {
     background-color: #ffffff;
     color: #000000;
     border: 2px solid #000000;
@@ -374,3 +372,53 @@
 .snapin-high-contrast .snapin-toolbar .snapin-key-focus { border: 2px solid #ffdd00; }
 .snapin-light.snapin-high-contrast .snapin-border { border: 2px solid #0044cc; }
 .snapin-light.snapin-high-contrast .snapin-toolbar .snapin-key-focus { border: 2px solid #0044cc; }
+
+.snapin-cheatsheet {
+    background-color: rgba(24, 29, 40, 0.96);
+    color: #f1f5f9;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 14px;
+    padding: 14px 18px;
+    spacing: 8px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+.snapin-cheatsheet-header { spacing: 10px; margin-bottom: 4px; }
+.snapin-cheatsheet-title { font-size: 15px; font-weight: bold; }
+.snapin-cheatsheet-row { spacing: 14px; padding: 2px 0; }
+.snapin-cheatsheet-key {
+    min-width: 148px;
+    font-family: monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: #7dd3fc;
+}
+.snapin-cheatsheet-desc { font-size: 13px; color: #e2e8f0; }
+.snapin-light.snapin-cheatsheet {
+    background-color: rgba(252, 253, 255, 0.97);
+    color: #1e293b;
+    border-color: rgba(27, 32, 41, 0.18);
+}
+.snapin-light.snapin-cheatsheet .snapin-cheatsheet-key { color: #1d4ed8; }
+.snapin-light.snapin-cheatsheet .snapin-cheatsheet-desc { color: #334155; }
+
+.snapin-pin-docked {
+    background-color: rgba(56, 189, 248, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-radius: 5px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+.snapin-pin-docked:hover { background-color: #38bdf8; }
+.snapin-pin-group-1 { border-color: #38bdf8; }
+.snapin-pin-group-2 { border-color: #34d399; }
+.snapin-pin-group-3 { border-color: #fbbf24; }
+.snapin-rec-frame {
+    border: 2px solid #ef4444;
+    background-color: transparent;
+}
+.snapin-rec-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background-color: #ef4444;
+    margin-right: 4px;
+}

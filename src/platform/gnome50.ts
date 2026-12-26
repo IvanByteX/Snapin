@@ -192,14 +192,18 @@ export async function runSaveDialog(
         filterName: string;
         format?: ExportFormat;
         textMode?: boolean;
+        rawMode?: boolean;
+        rawMime?: string;
+        rawPatterns?: string[];
+        sourceFilePath?: string;
         filterNames?: {png: string; jpeg: string; webp: string};
         initialFolder?: string;
     },
     pngBytes: GLib.Bytes,
     cancel?: Gio.Cancellable,
 ): Promise<SaveDialogOutcome> {
-    const raw = pngBytes.get_data();
-    if (!raw || raw.length === 0) throw Error('Empty PNG to save');
+    const raw = pngBytes.get_data() ?? new Uint8Array(0);
+    if (!spec.sourceFilePath && raw.length === 0) throw Error('Empty payload to save');
     const payload = frameBinaryJson(spec, raw);
     const {exitCode, stdout} = await communicateSubprocess(
         ['gjs', '-m', `${extPath}/helpers/save-dialog.js`],
@@ -211,6 +215,30 @@ export async function runSaveDialog(
     if (exitCode !== 0) throw Error('Save dialog failed');
     const out = stdout?.get_data();
     return {status: 'ok', path: out ? new TextDecoder().decode(out).trim() : ''};
+}
+
+export async function runOpenDialog(
+    extPath: string,
+    spec: {
+        title: string;
+        filterName: string;
+        rawMime?: string;
+        rawPatterns?: string[];
+        initialFolder?: string;
+    },
+    cancel?: Gio.Cancellable,
+): Promise<{status: 'ok'; path: string} | {status: 'canceled'}> {
+    const payload = frameBinaryJson({...spec, defaultName: '', openMode: true}, new Uint8Array(0));
+    const {exitCode, stdout} = await communicateSubprocess(
+        ['gjs', '-m', `${extPath}/helpers/save-dialog.js`],
+        GLib.Bytes.new(payload),
+        cancel,
+    );
+    if (exitCode === 10) return {status: 'canceled'};
+    if (exitCode !== 0) throw Error('Open dialog failed');
+    const out = stdout?.get_data();
+    const path = out ? new TextDecoder().decode(out).trim() : '';
+    return path ? {status: 'ok', path} : {status: 'canceled'};
 }
 
 export function notifySavedWithOpenFolder(

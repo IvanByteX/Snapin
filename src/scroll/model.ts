@@ -72,10 +72,38 @@ function rowMad(
     x1: number,
     stepX: number,
 ): number {
-    let sum = 0;
-    let count = 0;
     const ao = ay * aStride;
     const bo = by * bStride;
+    const span = x1 - x0;
+    // Tile-trimmed MAD (5 horizontal bands, drop worst 20% band) rejects blinking cursors
+    // or small animated icons inside an otherwise matching overlap band.
+    if (span >= 80 && stepX > 0) {
+        const tileScores = [0, 0, 0, 0, 0];
+        const tileCounts = [0, 0, 0, 0, 0];
+        for (let x = x0; x < x1; x += stepX) {
+            const tile = Math.min(4, Math.floor(((x - x0) * 5) / span));
+            const ai = ao + x * 4;
+            const bi = bo + x * 4;
+            tileScores[tile] +=
+                Math.abs(a[ai] - b[bi]) +
+                Math.abs(a[ai + 1] - b[bi + 1]) +
+                Math.abs(a[ai + 2] - b[bi + 2]);
+            tileCounts[tile] += 3;
+        }
+        const avgs: number[] = [];
+        for (let t = 0; t < 5; t++) {
+            if (tileCounts[t] > 0) avgs.push(tileScores[t] / tileCounts[t]);
+        }
+        if (avgs.length >= 4) {
+            avgs.sort((u, v) => u - v);
+            let keepSum = 0;
+            const keep = avgs.length - 1;
+            for (let t = 0; t < keep; t++) keepSum += avgs[t];
+            return keepSum / keep;
+        }
+    }
+    let sum = 0;
+    let count = 0;
     for (let x = x0; x < x1; x += stepX) {
         const ai = ao + x * 4;
         const bi = bo + x * 4;
@@ -86,6 +114,26 @@ function rowMad(
         count += 3;
     }
     return count > 0 ? sum / count : 0;
+}
+
+export type ScrollAxis = 'vertical' | 'horizontal';
+
+export function transposeRgba(frame: RgbaFrame): RgbaFrame {
+    const src = packRgba(frame);
+    const outW = src.height;
+    const outH = src.width;
+    const out = new Uint8Array(outW * outH * 4);
+    for (let y = 0; y < src.height; y++) {
+        for (let x = 0; x < src.width; x++) {
+            const si = (y * src.width + x) * 4;
+            const di = (x * outW + y) * 4;
+            out[di] = src.data[si];
+            out[di + 1] = src.data[si + 1];
+            out[di + 2] = src.data[si + 2];
+            out[di + 3] = src.data[si + 3];
+        }
+    }
+    return {width: outW, height: outH, data: out, rowstride: outW * 4};
 }
 
 function regionVerticalVariance(
@@ -476,5 +524,39 @@ export class ScrollStitcher {
         this.lockedBands = false;
         this.frames = 0;
         this.undoStack = [];
+    }
+}
+
+export class HorizontalScrollStitcher {
+    private readonly inner = new ScrollStitcher();
+
+    get frameCount(): number {
+        return this.inner.frameCount;
+    }
+
+    get totalWidth(): number {
+        return this.inner.totalHeight;
+    }
+
+    get canUndo(): boolean {
+        return this.inner.canUndo;
+    }
+
+    addFrame(frame: RgbaFrame): StitchStepResult {
+        return this.inner.addFrame(transposeRgba(frame));
+    }
+
+    undoLast(): {undone: boolean; frameCount: number; totalWidth: number} {
+        const res = this.inner.undoLast();
+        return {undone: res.undone, frameCount: res.frameCount, totalWidth: res.totalHeight};
+    }
+
+    finalize(): RgbaFrame | null {
+        const built = this.inner.finalize();
+        return built ? transposeRgba(built) : null;
+    }
+
+    reset(): void {
+        this.inner.reset();
     }
 }

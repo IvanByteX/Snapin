@@ -1,7 +1,7 @@
 {
-  "uuid": "snapin@ivanbyte.local",
+  "uuid": "snapin@ivanbytex.github.io",
   "name": "Snapin",
-  "description": "Capture, annotate, extract text offline and pin selections on GNOME Shell.",
+  "description": "Capture, annotate, pin, scan QR/barcodes, record short clips and extract text offline on GNOME Shell. Optional: tesseract for OCR, ffmpeg for GIF export.",
   "shell-version": [
     "46",
     "47",
@@ -9,8 +9,8 @@
     "49",
     "50"
   ],
-  "version": 29,
-  "version-name": "1.4.0",
+  "version": 30,
+  "version-name": "2.0.0",
   "settings-schema": "org.gnome.shell.extensions.snapin",
   "gettext-domain": "snapin",
   "url": "https://github.com/IvanByteX/Snapin"
