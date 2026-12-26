@@ -18,7 +18,7 @@ export async function testOcr({ext, board, move, click, key, keyCombo, start, dr
                   .find(Boolean);
     const entry = () => find(panel(), St.Entry);
     const review = async () => until(() => entry()?.mapped && entry().get_text().length, 'OCR editor', 1200);
-    const status = () => panel()?.get_children()[1]?.text;
+    const status = () => panel()?.get_children().find(c => c.has_style_class_name?.('snapin-ocr-info'))?.text;
     async function footerButton(label) {
         await delay(90);
         const button = panel().get_last_child().get_children().find(b => b.label === label && b.mapped);
@@ -64,6 +64,10 @@ export async function testOcr({ext, board, move, click, key, keyCombo, start, dr
     await sample('ocr');
     const result = entry().get_text().replace(/\s/g, '');
     assert(result.includes('截图文字提取') && result.includes('1234'), 'Chinese and numbers');
+    const langBar = panel().get_children().find(c => c.name === 'snapin-ocr-langs');
+    assert(langBar?.visible, 'v1.3 installed OCR language quick-switch chips visible');
+    const statsLabel = panel().get_last_child().get_children().find(c => c.name === 'snapin-ocr-stats');
+    assert(statsLabel?.text?.includes('Ctrl+Enter') && /\d+/.test(statsLabel.text), 'v1.4 live OCR char/line stats visible: ' + statsLabel?.text);
     await footerButton('重试');
     await review();
     assert((await read()) === 'sentinel', 'no automatic copy');

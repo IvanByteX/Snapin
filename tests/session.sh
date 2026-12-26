@@ -34,7 +34,7 @@ if [[ ${SNAPIN_FCITX:-0} == 1 ]]; then
 else
     cp tests/probe.js "$target/"
     if [[ ${SNAPIN_OCR:-0} == 1 ]]; then cp tests/ocr.js "$target/"; fi
-    if [[ ${SNAPIN_V13:-0} == 1 ]]; then cp tests/qr-fixture.mjs "$target/"; fi
+    if [[ ${SNAPIN_V13:-0} == 1 || ${SNAPIN_V14:-0} == 1 ]]; then cp tests/qr-fixture.mjs "$target/"; fi
 fi
 echo '
 import {probe} from "./probe.js";

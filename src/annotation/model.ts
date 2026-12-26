@@ -1,4 +1,5 @@
 import {clamp, selectionMonitor, type Rect} from '../capture/geometry.js';
+import type {FramePresetId} from '../export/frame.js';
 import type {Point} from '../selection/model.js';
 
 export type ToolKind =
@@ -6,12 +7,14 @@ export type ToolKind =
     | 'rect'
     | 'ellipse'
     | 'arrow'
+    | 'measure'
     | 'pen'
     | 'highlighter'
     | 'spotlight'
     | 'step'
     | 'text'
     | 'mosaic'
+    | 'blur'
     | 'redact'
     | 'picker';
 
@@ -73,6 +76,17 @@ export interface ArrowAnnotation {
     style?: ArrowStyle;
 }
 
+export interface MeasureAnnotation {
+    id: number;
+    type: 'measure';
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    color: string;
+    strokeWidth: number;
+}
+
 export interface PenAnnotation {
     id: number;
     type: 'pen';
@@ -118,6 +132,7 @@ export interface TextAnnotation {
     text: string;
     color: string;
     fontSize: number;
+    pill?: boolean;
 }
 
 export interface MosaicAnnotation {
@@ -128,6 +143,16 @@ export interface MosaicAnnotation {
     width: number;
     height: number;
     blockSize: number;
+}
+
+export interface BlurAnnotation {
+    id: number;
+    type: 'blur';
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    radius: number;
 }
 
 export interface RedactAnnotation {
@@ -144,12 +169,14 @@ export type Annotation =
     | RectAnnotation
     | EllipseAnnotation
     | ArrowAnnotation
+    | MeasureAnnotation
     | PenAnnotation
     | HighlighterAnnotation
     | SpotlightAnnotation
     | StepAnnotation
     | TextAnnotation
     | MosaicAnnotation
+    | BlurAnnotation
     | RedactAnnotation;
 
 export interface MosaicTile {
@@ -167,6 +194,7 @@ export interface RenderJobSpec {
     inputMime?: 'image/png' | 'image/jpeg';
     /** Monitor union relative to the crop, in output pixels. */
     visible?: Rect[];
+    framePreset?: FramePresetId;
     annotations: Annotation[];
     selectionWidth: number;
     selectionHeight: number;
@@ -266,6 +294,55 @@ export function normalizeRect(a: Point, b: Point, bounds?: {width: number; heigh
         width: Math.abs(x2 - x1),
         height: Math.abs(y2 - y1),
     };
+}
+
+export function constrainSquareRect(a: Point, b: Point, bounds?: {width: number; height: number}): Rect {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const sx = dx < 0 ? -1 : 1;
+    const sy = dy < 0 ? -1 : 1;
+    let side = Math.max(Math.abs(dx), Math.abs(dy));
+    if (bounds) {
+        const maxX = sx > 0 ? bounds.width - a.x : a.x;
+        const maxY = sy > 0 ? bounds.height - a.y : a.y;
+        side = Math.min(side, Math.max(0, maxX), Math.max(0, maxY));
+    }
+    return normalizeRect(a, {x: a.x + sx * side, y: a.y + sy * side}, bounds);
+}
+
+export function snapAnglePoint(
+    origin: Point,
+    target: Point,
+    stepDeg = 15,
+    bounds?: {width: number; height: number},
+): Point {
+    const dx = target.x - origin.x;
+    const dy = target.y - origin.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1) return {...origin};
+    const stepRad = (stepDeg * Math.PI) / 180;
+    const snapped = Math.round(Math.atan2(dy, dx) / stepRad) * stepRad;
+    let x = origin.x + Math.cos(snapped) * dist;
+    let y = origin.y + Math.sin(snapped) * dist;
+    if (bounds) {
+        x = clamp(x, 0, bounds.width);
+        y = clamp(y, 0, bounds.height);
+    }
+    return {x: Math.round(x), y: Math.round(y)};
+}
+
+export function measureDistanceLabel(
+    ann: Pick<MeasureAnnotation, 'x1' | 'y1' | 'x2' | 'y2'>,
+    scaleX = 1,
+    scaleY = 1,
+): string {
+    const dx = Math.abs(ann.x2 - ann.x1) * scaleX;
+    const dy = Math.abs(ann.y2 - ann.y1) * scaleY;
+    const len = Math.round(Math.hypot(dx, dy));
+    const rx = Math.round(dx);
+    const ry = Math.round(dy);
+    if (rx <= 1 || ry <= 1) return `${len} px`;
+    return `${len} px (${rx}×${ry})`;
 }
 
 export function parseHexColor(hex: string): {r: number; g: number; b: number; a: number} {
@@ -378,6 +455,7 @@ export function annotationBounds(ann: Annotation): Rect {
         case 'rect':
         case 'ellipse':
         case 'mosaic':
+        case 'blur':
         case 'redact':
         case 'spotlight':
             return {x: ann.x, y: ann.y, width: ann.width, height: ann.height};
@@ -394,7 +472,8 @@ export function annotationBounds(ann: Annotation): Rect {
             const y1 = Math.max(bottom, pill.y + pill.height);
             return {x: x0, y: y0, width: x1 - x0, height: y1 - y0};
         }
-        case 'arrow': {
+        case 'arrow':
+        case 'measure': {
             const x = Math.min(ann.x1, ann.x2);
             const y = Math.min(ann.y1, ann.y2);
             return {
@@ -475,6 +554,7 @@ export function hitTestAnnotation(ann: Annotation, p: Point, tolerance = 8): boo
             );
         }
         case 'mosaic':
+        case 'blur':
         case 'redact':
         case 'spotlight':
             return (
@@ -484,9 +564,10 @@ export function hitTestAnnotation(ann: Annotation, p: Point, tolerance = 8): boo
                 p.y <= ann.y + ann.height + 2
             );
         case 'arrow':
+        case 'measure':
             return (
                 pointToSegmentDistance(p, {x: ann.x1, y: ann.y1}, {x: ann.x2, y: ann.y2}) <=
-                Math.max(tolerance, ann.strokeWidth + 4)
+                Math.max(tolerance, ann.strokeWidth + 6)
             );
         case 'pen':
         case 'highlighter': {
@@ -528,12 +609,14 @@ export function moveAnnotation(ann: Annotation, dx: number, dy: number, bounds?:
         case 'rect':
         case 'ellipse':
         case 'mosaic':
+        case 'blur':
         case 'redact':
         case 'spotlight':
         case 'text':
         case 'step':
             return {...ann, x: ann.x + clampedDx, y: ann.y + clampedDy};
         case 'arrow':
+        case 'measure':
             return {
                 ...ann,
                 x1: ann.x1 + clampedDx,
@@ -551,8 +634,47 @@ export function moveAnnotation(ann: Annotation, dx: number, dy: number, bounds?:
 }
 
 export function recolorAnnotation(ann: Annotation, color: string): Annotation {
-    if (ann.type === 'mosaic' || ann.type === 'spotlight') return ann;
+    if (ann.type === 'mosaic' || ann.type === 'blur' || ann.type === 'spotlight') return ann;
     return {...ann, color};
+}
+
+export function duplicateAnnotation(
+    ann: Annotation,
+    nextId: number,
+    bounds?: {width: number; height: number},
+    offset = 16,
+): Annotation {
+    const cloned = cloneAnnotation(ann);
+    const moved = moveAnnotation(cloned, offset, offset, bounds);
+    return {...moved, id: nextId} as Annotation;
+}
+
+export type LayerDirection = 'forward' | 'backward' | 'front' | 'back';
+
+export function reorderAnnotation(
+    list: readonly Annotation[],
+    id: number,
+    direction: LayerDirection,
+): Annotation[] | null {
+    const idx = list.findIndex(a => a.id === id);
+    if (idx < 0) return null;
+    const next = list.slice();
+    if (direction === 'forward') {
+        if (idx >= next.length - 1) return null;
+        [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+    } else if (direction === 'backward') {
+        if (idx <= 0) return null;
+        [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+    } else if (direction === 'front') {
+        if (idx >= next.length - 1) return null;
+        const [item] = next.splice(idx, 1);
+        next.push(item);
+    } else {
+        if (idx <= 0) return null;
+        const [item] = next.splice(idx, 1);
+        next.unshift(item);
+    }
+    return next;
 }
 
 export type AnnotationHandleId = 'nw' | 'ne' | 'sw' | 'se' | 'start' | 'end';
@@ -564,7 +686,7 @@ export interface AnnotationHandle {
 }
 
 export function annotationHandles(ann: Annotation): AnnotationHandle[] {
-    if (ann.type === 'arrow') {
+    if (ann.type === 'arrow' || ann.type === 'measure') {
         return [
             {id: 'start', x: ann.x1, y: ann.y1},
             {id: 'end', x: ann.x2, y: ann.y2},
@@ -574,6 +696,7 @@ export function annotationHandles(ann: Annotation): AnnotationHandle[] {
         ann.type === 'rect' ||
         ann.type === 'ellipse' ||
         ann.type === 'mosaic' ||
+        ann.type === 'blur' ||
         ann.type === 'redact' ||
         ann.type === 'spotlight'
     ) {
@@ -602,7 +725,7 @@ export function resizeAnnotationHandle(
 ): Annotation {
     const tx = clamp(target.x, 0, bounds.width);
     const ty = clamp(target.y, 0, bounds.height);
-    if (ann.type === 'arrow') {
+    if (ann.type === 'arrow' || ann.type === 'measure') {
         if (handle === 'start') return {...ann, x1: tx, y1: ty};
         if (handle === 'end') return {...ann, x2: tx, y2: ty};
         return ann;
@@ -611,6 +734,7 @@ export function resizeAnnotationHandle(
         ann.type === 'rect' ||
         ann.type === 'ellipse' ||
         ann.type === 'mosaic' ||
+        ann.type === 'blur' ||
         ann.type === 'redact' ||
         ann.type === 'spotlight'
     ) {
@@ -766,6 +890,97 @@ export function computeMosaicTiles(
         }
     }
     return tiles;
+}
+
+/**
+ * Separable multi-pass O(N) box blur approximating Gaussian blur on a tight RGBA/RGB buffer.
+ * Returns a fresh tightly-packed RGBA Uint8Array (width * height * 4).
+ */
+export function computeBoxBlurRgba(
+    pixels: Uint8Array,
+    width: number,
+    height: number,
+    rowstride: number,
+    channels: number,
+    radius: number,
+    passes = 2,
+): Uint8Array {
+    const out = new Uint8Array(width * height * 4);
+    if (width <= 0 || height <= 0) return out;
+    for (let y = 0; y < height; y++) {
+        const srcRow = y * rowstride;
+        const dstRow = y * width * 4;
+        for (let x = 0; x < width; x++) {
+            const s = srcRow + x * channels;
+            const d = dstRow + x * 4;
+            out[d] = pixels[s];
+            out[d + 1] = pixels[s + 1];
+            out[d + 2] = pixels[s + 2];
+            out[d + 3] = channels >= 4 ? pixels[s + 3] : 255;
+        }
+    }
+    const r = clamp(Math.round(radius), 1, 48);
+    const tmp = new Uint8Array(out.length);
+    const span = r * 2 + 1;
+
+    for (let pass = 0; pass < passes; pass++) {
+        // Horizontal pass: out -> tmp
+        for (let y = 0; y < height; y++) {
+            const row = y * width * 4;
+            let sr = 0, sg = 0, sb = 0, sa = 0;
+            for (let k = -r; k <= r; k++) {
+                const cx = clamp(k, 0, width - 1);
+                const idx = row + cx * 4;
+                sr += out[idx];
+                sg += out[idx + 1];
+                sb += out[idx + 2];
+                sa += out[idx + 3];
+            }
+            for (let x = 0; x < width; x++) {
+                const dst = row + x * 4;
+                tmp[dst] = Math.round(sr / span);
+                tmp[dst + 1] = Math.round(sg / span);
+                tmp[dst + 2] = Math.round(sb / span);
+                tmp[dst + 3] = Math.round(sa / span);
+                const addX = clamp(x + r + 1, 0, width - 1);
+                const remX = clamp(x - r, 0, width - 1);
+                const addIdx = row + addX * 4;
+                const remIdx = row + remX * 4;
+                sr += out[addIdx] - out[remIdx];
+                sg += out[addIdx + 1] - out[remIdx + 1];
+                sb += out[addIdx + 2] - out[remIdx + 2];
+                sa += out[addIdx + 3] - out[remIdx + 3];
+            }
+        }
+        // Vertical pass: tmp -> out
+        for (let x = 0; x < width; x++) {
+            let sr = 0, sg = 0, sb = 0, sa = 0;
+            for (let k = -r; k <= r; k++) {
+                const cy = clamp(k, 0, height - 1);
+                const idx = (cy * width + x) * 4;
+                sr += tmp[idx];
+                sg += tmp[idx + 1];
+                sb += tmp[idx + 2];
+                sa += tmp[idx + 3];
+            }
+            for (let y = 0; y < height; y++) {
+                const dst = (y * width + x) * 4;
+                out[dst] = Math.round(sr / span);
+                out[dst + 1] = Math.round(sg / span);
+                out[dst + 2] = Math.round(sb / span);
+                out[dst + 3] = Math.round(sa / span);
+                const addY = clamp(y + r + 1, 0, height - 1);
+                const remY = clamp(y - r, 0, height - 1);
+                const addIdx = (addY * width + x) * 4;
+                const remIdx = (remY * width + x) * 4;
+                sr += tmp[addIdx] - tmp[remIdx];
+                sg += tmp[addIdx + 1] - tmp[remIdx + 1];
+                sb += tmp[addIdx + 2] - tmp[remIdx + 2];
+                sa += tmp[addIdx + 3] - tmp[remIdx + 3];
+            }
+        }
+    }
+    return out;
 }
 
 export function frameWorkerPayload(spec: RenderJobSpec, pngBytes: Uint8Array): Uint8Array {

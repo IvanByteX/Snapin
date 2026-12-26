@@ -724,3 +724,87 @@ msgstr "步骤注释"
 
 msgid "WebP Image"
 msgstr "WebP 图片"
+
+msgid "%1 chars · %2 lines · Ctrl+Enter"
+msgstr "%1 字 · %2 行 · Ctrl+Enter"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · Q QR · S Save · Del Delete · Esc Close"
+msgstr "1–8 复制 · Enter 复制 · F3 贴图 · E 标注 · O 识字 · Q 扫码 · S 保存 · Del 删除 · Esc 关闭"
+
+msgid "Aspect Ratio"
+msgstr "纵横比"
+
+msgid "Backdrop Frame"
+msgstr "精美相框"
+
+msgid "Blur"
+msgstr "平滑模糊"
+
+msgid "Bring Forward"
+msgstr "上移一层"
+
+msgid "Color Preview"
+msgstr "恢复彩色预览"
+
+msgid "Combine ↔"
+msgstr "横向拼接 ↔"
+
+msgid "Combine ↕"
+msgstr "纵向拼接 ↕"
+
+msgid "Compare 50% Opacity"
+msgstr "50% 半透明对比"
+
+msgid "Duplicate"
+msgstr "复制标注"
+
+msgid "Fit to Screen"
+msgstr "适应屏幕大小"
+
+msgid "Free Ratio"
+msgstr "自由比例"
+
+msgid "Graphite"
+msgstr "石墨灰"
+
+msgid "Grayscale Preview"
+msgstr "灰度对比预览"
+
+msgid "Lock Pin"
+msgstr "锁定贴图"
+
+msgid "Mint"
+msgstr "薄荷绿"
+
+msgid "None"
+msgstr "无"
+
+msgid "Ocean"
+msgstr "海洋蓝"
+
+msgid "Paper"
+msgstr "纯白卡片"
+
+msgid "Ruler"
+msgstr "像素标尺"
+
+msgid "Save TXT"
+msgstr "保存 TXT"
+
+msgid "Send Backward"
+msgstr "下移一层"
+
+msgid "Single Line"
+msgstr "合并单行"
+
+msgid "Sunset"
+msgstr "日落橙"
+
+msgid "Text Background Pill"
+msgstr "文字胶囊底色"
+
+msgid "Text Document"
+msgstr "文本文档"
+
+msgid "Unlock Pin"
+msgstr "解锁贴图"

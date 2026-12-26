@@ -1,6 +1,6 @@
 {
   "name": "snapin",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Capture, annotate and pin selections on GNOME Shell.",
   "license": "GPL-3.0-or-later",
   "repository": {

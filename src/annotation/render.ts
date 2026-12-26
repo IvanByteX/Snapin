@@ -8,6 +8,7 @@ import {
     annotationBounds,
     annotationHandles,
     arrowHead,
+    measureDistanceLabel,
     parseHexColor,
     stepCalloutRect,
 } from './model.js';
@@ -18,6 +19,8 @@ export interface RenderOptions {
     selectedId?: number | null;
     mosaicTilesById?: Map<number, MosaicTile[]>;
     canvasSize?: {width: number; height: number};
+    pixelScaleX?: number;
+    pixelScaleY?: number;
 }
 
 function roundedRectPath(cr: Cairo.Context, x: number, y: number, w: number, h: number, radius: number) {
@@ -69,16 +72,23 @@ export function drawAnnotation(
     scaleY: number,
     mosaicTiles?: MosaicTile[],
     canvasSize?: {width: number; height: number},
+    pixelScale?: {x: number; y: number},
 ): void {
     if (ann.type === 'spotlight') {
         if (canvasSize) drawSpotlightLayer(cr, [ann], canvasSize, scaleX, scaleY);
         return;
     }
-    if (ann.type === 'mosaic' && mosaicTiles) {
+    if ((ann.type === 'mosaic' || ann.type === 'blur') && mosaicTiles) {
         cr.save();
         for (const t of mosaicTiles) {
             cr.setSourceRGBA(t.r, t.g, t.b, t.a);
             cr.rectangle(t.x, t.y, t.width, t.height);
+            cr.fill();
+        }
+        if (ann.type === 'blur') {
+            cr.scale(scaleX, scaleY);
+            cr.setSourceRGBA(1, 1, 1, 0.12);
+            cr.rectangle(ann.x, ann.y, ann.width, ann.height);
             cr.fill();
         }
         cr.restore();
@@ -89,6 +99,18 @@ export function drawAnnotation(
     cr.scale(scaleX, scaleY);
 
     switch (ann.type) {
+        case 'blur': {
+            cr.setSourceRGBA(0.75, 0.82, 0.9, 0.42);
+            cr.rectangle(ann.x, ann.y, ann.width, ann.height);
+            cr.fill();
+            cr.setSourceRGBA(1, 1, 1, 0.6);
+            cr.setLineWidth(1.2);
+            cr.setDash([4, 3], 0);
+            cr.rectangle(ann.x, ann.y, ann.width, ann.height);
+            cr.stroke();
+            cr.setDash([], 0);
+            break;
+        }
         case 'mosaic': {
             const block = Math.max(2, ann.blockSize);
             const x0 = ann.x;
@@ -239,6 +261,48 @@ export function drawAnnotation(
             }
             break;
         }
+        case 'measure': {
+            const dx = ann.x2 - ann.x1;
+            const dy = ann.y2 - ann.y1;
+            const len = Math.hypot(dx, dy);
+            if (len < 1) break;
+            const nx = -dy / len;
+            const ny = dx / len;
+            const tick = Math.max(7, ann.strokeWidth * 2.5);
+            const c = parseHexColor(ann.color);
+            cr.setSourceRGBA(c.r, c.g, c.b, c.a);
+            cr.setLineWidth(Math.max(1.8, ann.strokeWidth * 0.85));
+            cr.setLineCap(Cairo.LineCap.ROUND);
+            cr.moveTo(ann.x1, ann.y1);
+            cr.lineTo(ann.x2, ann.y2);
+            cr.moveTo(ann.x1 - nx * tick, ann.y1 - ny * tick);
+            cr.lineTo(ann.x1 + nx * tick, ann.y1 + ny * tick);
+            cr.moveTo(ann.x2 - nx * tick, ann.y2 - ny * tick);
+            cr.lineTo(ann.x2 + nx * tick, ann.y2 + ny * tick);
+            cr.stroke();
+
+            const text = measureDistanceLabel(ann, pixelScale?.x ?? scaleX, pixelScale?.y ?? scaleY);
+            const layout = PangoCairo.create_layout(cr);
+            const desc = Pango.FontDescription.from_string('Sans Bold');
+            desc.set_absolute_size(12 * Pango.SCALE);
+            layout.set_font_description(desc);
+            layout.set_text(text, -1);
+            const [tw, th] = layout.get_pixel_size();
+            const pw = tw + 14;
+            const ph = th + 8;
+            const mx = (ann.x1 + ann.x2) / 2 - pw / 2;
+            const my = (ann.y1 + ann.y2) / 2 - ph / 2;
+            roundedRectPath(cr, mx, my, pw, ph, Math.min(7, ph / 2));
+            cr.setSourceRGBA(0.08, 0.11, 0.17, 0.9);
+            cr.fillPreserve();
+            cr.setSourceRGBA(c.r, c.g, c.b, 0.95);
+            cr.setLineWidth(1.4);
+            cr.stroke();
+            cr.setSourceRGBA(0.98, 0.99, 1, 1);
+            cr.moveTo(mx + (pw - tw) / 2, my + (ph - th) / 2);
+            PangoCairo.show_layout(cr, layout);
+            break;
+        }
         case 'pen': {
             if (ann.points.length === 0) break;
             const c = parseHexColor(ann.color);
@@ -266,10 +330,24 @@ export function drawAnnotation(
             layout.set_font_description(desc);
             layout.set_text(ann.text, -1);
 
-            // Subtle contrast shadow so text remains legible on both light and dark backgrounds.
-            cr.setSourceRGBA(0, 0, 0, 0.45);
-            cr.moveTo(ann.x + 1, ann.y + 1);
-            PangoCairo.show_layout(cr, layout);
+            if (ann.pill) {
+                const [tw, th] = layout.get_pixel_size();
+                const padX = Math.max(8, Math.round(ann.fontSize * 0.45));
+                const padY = Math.max(5, Math.round(ann.fontSize * 0.25));
+                const lum = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+                roundedRectPath(cr, ann.x - padX, ann.y - padY, tw + padX * 2, th + padY * 2, Math.min(10, (th + padY * 2) / 2));
+                if (lum < 0.35) cr.setSourceRGBA(0.96, 0.97, 0.99, 0.92);
+                else cr.setSourceRGBA(0.08, 0.11, 0.17, 0.88);
+                cr.fillPreserve();
+                cr.setSourceRGBA(c.r, c.g, c.b, 0.85);
+                cr.setLineWidth(1.5);
+                cr.stroke();
+            } else {
+                // Subtle contrast shadow so text remains legible on both light and dark backgrounds.
+                cr.setSourceRGBA(0, 0, 0, 0.45);
+                cr.moveTo(ann.x + 1, ann.y + 1);
+                PangoCairo.show_layout(cr, layout);
+            }
 
             cr.setSourceRGBA(c.r, c.g, c.b, c.a);
             cr.moveTo(ann.x, ann.y);
@@ -281,8 +359,9 @@ export function drawAnnotation(
 }
 
 export function renderAnnotations(cr: Cairo.Context, list: Annotation[], options: RenderOptions): void {
-    const {scaleX, scaleY, selectedId, mosaicTilesById, canvasSize} = options;
+    const {scaleX, scaleY, selectedId, mosaicTilesById, canvasSize, pixelScaleX, pixelScaleY} = options;
     const spotlights = list.filter((a): a is SpotlightAnnotation => a.type === 'spotlight');
+    const pixelScale = pixelScaleX && pixelScaleY ? {x: pixelScaleX, y: pixelScaleY} : undefined;
     let spotlightRendered = false;
 
     for (const ann of list) {
@@ -292,7 +371,7 @@ export function renderAnnotations(cr: Cairo.Context, list: Annotation[], options
                 spotlightRendered = true;
             }
         } else {
-            drawAnnotation(cr, ann, scaleX, scaleY, mosaicTilesById?.get(ann.id), canvasSize);
+            drawAnnotation(cr, ann, scaleX, scaleY, mosaicTilesById?.get(ann.id), canvasSize, pixelScale);
         }
         if (selectedId != null && ann.id === selectedId) {
             const b = annotationBounds(ann);

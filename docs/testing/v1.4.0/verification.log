@@ -1,0 +1,36 @@
+Snapin 1.4.0 (extension version 29) verification summary — 2026-12-27
+
+1. Typecheck, translation catalogs, unit tests & EGO compliance audit
+   - pnpm typecheck: PASS (8 .po locales x 263 msgids + placeholder parity)
+   - pnpm test: 57/57 PASS (597 ms)
+     - Includes v1.4 aspect ratio constraints (Free/16:9/4:3/1:1/9:16), Shift square/circle & 15-deg snap, Alt+Arrow resize
+     - Includes pixel ruler distance readout, separable O(N) box blur, text background pill, Ctrl+D duplicate, z-order reorder
+     - Includes pin 50% compare opacity toggle, 200%/fit zoom presets, beautify backdrop frame dimensions
+     - Includes multi-image RGBA horizontal/vertical stitcher, OCR single-line & char/line stats, unified src/core/index.ts barrel
+   - pnpm run audit:ego: EGO_AUDIT_PASS (46 source files, 17 portable core modules, clean zip archive)
+
+2. Strict 11-stage isolated GNOME Shell 50.1 Wayland regression matrix (set -euo pipefail, ALL PASS)
+   - SNAPIN_V14=1 bash tests/session.sh: PASS
+     - 16:9 aspect fit, Shift+Arrow 10px nudge, Alt+Arrow resize, Ruler, Blur, Text Pill, Ctrl+D duplicate, [ z-order, B Ocean backdrop frame (verified padded dimensions + gradient blue corner): SNAPIN_V14_FRAME_TOOLS_OK
+     - Pin workbench T 50% compare opacity toggle/restore, G non-destructive Clutter.DesaturateEffect grayscale toggle, 2/0/1 zoom presets, L lock blocking zoom & unlock: SNAPIN_V14_PIN_WORKBENCH_OK
+     - Clipboard panel Combine ↔ multi-image RGBA stitch + Q QR scan from clipboard card: SNAPIN_V14_CLIPBOARD_OK
+     - GTK4 Preferences 26 keys across en (1.0x), zh_CN (1.5x), ja (1.25x), de (1.5x), ru (1.5x): SNAPIN_PREFS_OK 26 / SNAPIN_V04_PREFS_OK
+   - SNAPIN_V13=1 bash tests/session.sh: PASS
+   - SNAPIN_V12=1 bash tests/session.sh: PASS (including ScrollSession deferred HUD teardown fix)
+   - bash tests/session.sh (core dual-monitor, window select, annotations, pins, 5-shortcut 10x lifecycle): PASS
+   - SNAPIN_REVERSED=1 bash tests/session.sh: PASS
+   - SNAPIN_EDIT=1 bash tests/session.sh: PASS
+   - SNAPIN_REPEAT=1 bash tests/session.sh: PASS
+   - SNAPIN_SCROLL=1 bash tests/session.sh: PASS
+   - SNAPIN_OCR=1 bash tests/session.sh (with local Tesseract 5 + v1.3 language chips + v1.4 live char/line stats): PASS
+
+3. Release verification (bash tests/release-verify.sh)
+   - PRIVACY_AUDIT_PASS
+   - SHA256SUMS: PASS (dist/v1.4.0/snapin@ivanbyte.local.shell-extension.zip: 8c4ff064a3b639e4f45d0e503c54aa4066d1a613089ba61902634b3ec6642507)
+   - INSTALL_PASS & LIFECYCLE_ROLLBACK_PASS (1.3.0 -> 1.4.0 -> 1.3.0 -> 1.4.0)
+   - Headless GNOME Shell 50.1 dual-monitor after-paint benchmark (30 runs each):
+     - F1 capture readiness: cold 27.99 ms, median 16.80 ms, P95 17.10 ms
+     - 1200x900 Copy: cold 41.15 ms, median 26.36 ms, P95 28.47 ms
+     - 1080p Pin: cold 18.45 ms, median 16.52 ms, P95 17.90 ms
+     - Memory (100 cancel cycles + 50 1080p pin cycles): idleClean=true, RSS delta -19880 KiB (-19.4 MiB)
+   - LIVE_UNINSTALL_PASS

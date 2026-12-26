@@ -1,3 +1,15 @@
+# 1.4.0 · 正式版发布验证
+
+[验证记录](v1.4.0/verification.log) · [1.4 计划](../roadmap/v1.4/README.md) · [交接](../STATUS.md)
+
+- `pnpm typecheck`（8 份 `.po` 全部 263 条词条与占位符校验）、57 项单元测试与故障注入全部通过、`pnpm run audit:ego` 通过（`EGO_AUDIT_PASS`：46 份源码与 17 份零 `gi://` 依赖可复用核心模块合标，含统一入口 `src/core/index.ts`）。
+- **新增 1.4 单测覆盖（`tests/v14.test.mjs`）**：选区比例锁定（`Free`/`16:9`/`4:3`/`1:1`/`9:16`）、`Shift` 正方/正圆与 `15°` 角度吸附、`Alt+方向键` 宽高增减；像素标尺测距标签、可分离 O(N) 盒式平滑模糊、标注 `Ctrl+D` 复制与 `[` / `]` 图层次序；贴图 `50%` 半透明对比切换、`200%`/适应屏幕缩放；精美渐变相框尺寸换算；多图 RGBA 横/纵向拼接与 OCR 单行清洗、字数/行数统计。
+- **11 阶段严格（`set -euo pipefail`）隔离 GNOME Shell 50.1 全套回归全部通过**（`SNAPIN_V14=1`、`SNAPIN_V13=1`、`SNAPIN_V12=1`、常规双屏、反向双屏、贴图二次标注、重复选区与剪贴板、滚动长截图、真实 Tesseract OCR 会话）：
+  - `SNAPIN_V14=1` 验证 `16:9` 比例、方向键组合微调、标尺、平滑模糊、胶囊文字、`Ctrl+D` 复制、`[` 下移图层、`B` 海洋蓝圆角投影相框（核验扩展像素尺寸与渐变蓝角像素）；贴图 `T` 50% 对比、`G` 无损 GPU 灰度特效、`2`/`0`/`1` 缩放与 `L` 锁定；剪贴板面板横向拼接对比图与 `Q` 扫码。
+  - 修复 GNOME Shell 50 下滚动截图立即切入标注编辑器时可能触发的 `snapin-scroll-hud` 脱离舞台分配警告（`ScrollSession.dispose(false)` 先隐藏再于空闲时销毁）；同步修正核心会话 5 快捷键计数断言与 OCR 状态标签选择器并在真实 Tesseract 会话中验证了 1.3 语言芯片与 1.4 实时统计标签。
+- **`tests/release-verify.sh` 全部通过**：`PRIVACY_AUDIT_PASS`、全历史版本 SHA-256 校验通过、`1.3.0 → 1.4.0 → 1.3.0 → 1.4.0` 升降级回退与运行中卸载通过；虚拟双屏 after-paint 基准（各 30 次）：F1 中位数 `16.80 ms` / P95 `17.10 ms`、1200 × 900 复制中位数 `26.36 ms` / P95 `28.47 ms`、1080p 贴图中位数 `16.52 ms` / P95 `17.90 ms`；100 次取消 + 50 次 1080p 贴图后 `idleClean: true`，RSS 变化 `-19.4 MiB`。
+- 发行包 `dist/v1.4.0/snapin@ivanbyte.local.shell-extension.zip` SHA-256：`8c4ff064a3b639e4f45d0e503c54aa4066d1a613089ba61902634b3ec6642507`。实体双屏（Ubuntu 26.04 GNOME 50）与 Ubuntu 24.04（GNOME 46）物理复测与隔离验证严格分开记录，待用户自行安装并重新登录后核验。
+
 # 1.3.0 · 正式版发布验证
 
 [验证记录](v1.3.0/verification.log) · [1.3 计划](../roadmap/v1.3/README.md) · [1.4 计划](../roadmap/v1.4/README.md) · [交接](../STATUS.md)

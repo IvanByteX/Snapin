@@ -18,7 +18,7 @@ For an existing pin, use the hover strip, choose **Extract Text** in the context
 
 Open **Preferences → Capture → Offline Text Recognition** to check Tesseract and refresh the list of installed languages. Recognition supports Simplified/Traditional Chinese, English, Japanese, Korean, German, French, Spanish, Russian, Italian, Portuguese and their `+ English` combinations independently of the interface language. The choice applies to the next capture or pin extraction. If the chosen pack is missing but another installed pack is available, you can use it for the current review without changing the saved preference.
 
-Press **O** or click **Extract Text** after selecting an area. When multiple Tesseract packs are installed, clickable quick-switch language chips appear at the top of the panel to re-run recognition without leaving the overlay. Above the editable review box, use offline **Clean Paragraphs**, **Markdown** and **Undo Format** (`Ctrl+Z`), or the optional **AI Tidy**, **AI Markdown**, **AI Translate**, **AI Code / Table**, and up to 4 custom prompt presets. Configure up to 3 saved model profiles (e.g. local Ollama and cloud OpenAI-compatible endpoints) in **Preferences → Capture → AI Text Cleanup** and switch profiles directly from Preferences or the OCR panel. AI runs only when clicked, streams responses live with character progress, cancels immediately on `Esc` restoring the original text, and integrates with `Undo Format` (`Ctrl+Z`). Links stay plain text with no auto-execution or opening. Click **Copy Text** or press Ctrl+Enter to copy everything. Esc returns to the image. F3 pins the image.
+Press **O** or click **Extract Text** after selecting an area. When multiple Tesseract packs are installed, clickable quick-switch language chips appear at the top of the panel to re-run recognition without leaving the overlay. Above the editable review box, use offline **Clean Paragraphs**, **Single Line**, **Markdown** and **Undo Format** (`Ctrl+Z`), or the optional **AI Tidy**, **AI Markdown**, **AI Translate**, **AI Code / Table**, and up to 4 custom prompt presets; live character/line stats appear in the footer alongside an explicit **Save TXT** button. Configure up to 3 saved model profiles (e.g. local Ollama and cloud OpenAI-compatible endpoints) in **Preferences → Capture → AI Text Cleanup** and switch profiles directly from Preferences or the OCR panel. AI runs only when clicked, streams responses live with character progress, cancels immediately on `Esc` restoring the original text, and integrates with `Undo Format` (`Ctrl+Z`). Links stay plain text with no auto-execution or opening. Click **Copy Text** or press Ctrl+Enter to copy everything. Esc returns to the image. F3 pins the image.
 
 ## Offline QR code and barcode recognition
 
@@ -38,7 +38,7 @@ OCR sees the flattened selection including annotations. Use solid redaction for 
 
 The toolbar follows the desktop color scheme. Hover for labels. Click **…** for additional tools, redo, delete, save and cancel. Press Esc or click outside to collapse the menu. Use Tab, arrow keys and Enter or Space to navigate and activate buttons.
 
-Choose a drawing or text tool to see its color, stroke/font controls, and your **3 most recent color + stroke-width combos** (shared across capture and pin editing). The Arrow tool offers **Solid**, **Dashed**, and **Double** styles. Expand **…** for **Spotlight** (dims outside one or more focal regions with 4-corner resize handles). Double-click any numbered **Step** badge (or click an existing badge with the Step tool) to attach or edit a callout note. In Select mode, click an annotation to edit its color/size or drag corner/endpoint handles; mosaics show a live pixelated preview. In Color Picker mode, press **Tab** to cycle between `HEX`, `RGB`, and `HSL`. Press Ctrl+Z to undo.
+Choose a drawing or text tool to see its color, stroke/font controls, and your **3 most recent color + stroke-width combos** (shared across capture and pin editing). The Arrow tool offers **Solid**, **Dashed**, and **Double** styles, and the Text tool adds a **Text Background Pill** toggle. Expand **…** for **Spotlight**, **Ruler** (pixel distance readout), **Blur** (smooth multi-pass box blur), selection **Aspect Ratio** presets (**Free / `16:9` / `4:3` / `1:1` / `9:16`**), and **Backdrop Frame (`B`)** (Ocean / Sunset / Graphite / Mint / Paper offline Cairo rounded shadow frames shared across Copy, Pin, and Save As). Hold **Shift** while dragging to constrain selection ratios, draw perfect squares/circles, or snap arrows/rulers to 15° angles. Double-click any numbered **Step** badge to attach or edit a callout note. In Select mode, drag corner/endpoint handles, press `Ctrl+D` to duplicate, `[` / `]` to reorder z-layers, and use arrow keys (`Shift` for 10 px, `Alt` to resize selection dimensions). In Color Picker mode, press **Tab** to cycle `HEX`, `RGB`, and `HSL`. Press Ctrl+Z to undo.
 
 ## Flexible export and saving
 
@@ -64,7 +64,7 @@ If your input method cannot display candidates in GNOME Shell, press Ctrl+E whil
 
 Click the Snapin viewfinder at the top right to capture, pin from the clipboard, open the **Screenshot Clipboard**, show or hide pins, restore click-through pins or open preferences. The number counts click-through pins. If the icon is missing on first install, save your work and sign out and back in.
 
-The **Screenshot Clipboard** keeps up to 8 recent screenshots (24 MiB max) exported by Snapin during the current session strictly in memory—no background system-clipboard monitoring and no disk storage, cleared on screen lock or disable. Press **Alt+F3** (configurable in **Preferences → Shortcuts**) to open the centered floating card-grid panel, then use `1–8` for instant copy, arrow keys to navigate, `Enter` to copy, `F3` to pin, `E` to annotate, `O` to extract text, `S` to save as PNG, `Del` to delete or **Clear All**.
+The **Screenshot Clipboard** keeps up to 8 recent screenshots (24 MiB max) exported by Snapin during the current session strictly in memory—no background system-clipboard monitoring and no disk storage, cleared on screen lock or disable. Press **Alt+F3** (configurable in **Preferences → Shortcuts**) to open the centered floating card-grid panel, then use `1–8` for instant copy, arrow keys to navigate, `Enter` to copy, `F3` to pin, `E` to annotate, `O` to extract text, `Q` to scan QR/barcodes, `S` to save, `Del` to delete, **Clear All**, or **Combine ↕ / Combine ↔** to stitch the latest two screenshots into a comparison sheet.
 
 ![Snapin menu](../testing/v1.0.4/panel-en.png)
 
@@ -87,13 +87,17 @@ Run `pnpm desktop` to show a test chart on each screen. Press F1, select the ora
 | Capture / Edit | `Ctrl+Z` / `Ctrl+Y` (`Ctrl+Shift+Z`) | Undo / Redo |
 | Capture / Edit | `C` / `Tab` | Sample pixel color (`Tab` in picker cycles `HEX` / `RGB` / `HSL`) |
 | Capture / Edit | `Delete` / `Backspace` | Delete selected annotation |
-| Capture / Edit | `Arrow keys` | Nudge selection or selected annotation by 1 px |
+| Capture / Edit | `B` | Cycle Beautify Backdrop Frame (None / Ocean / Sunset / Graphite / Mint / Paper) |
+| Capture / Edit | `Ctrl+D` / `[` `]` | Duplicate selected annotation / Send backward or bring forward |
+| Capture / Edit | `Shift` drag | Constrain selection ratio, square/circle shapes, or 15° arrow/ruler angles |
+| Capture / Edit | `Arrows` / `Shift+Arrows` / `Alt+Arrows` | Nudge 1 px / 10 px / Resize selection dimensions |
 | Capture / Edit | `Right-click` | Open selection context menu |
 | Capture / Edit | `Esc` | Cancel capture without altering clipboard |
 | Focused Pin | `Drag` (`Alt+Drag`) | Move pin with magnetic snap alignment (hold `Alt` to bypass snap) |
 | Focused Pin | `Wheel` | Zoom centered on pointer |
 | Focused Pin | `Ctrl+Wheel` | Adjust opacity (`20%`–`100%`) |
-| Focused Pin | `1` | Reset zoom to 100% |
+| Focused Pin | `0` / `1` / `2` / `+` `-` | Fit to Screen / 100% / 200% / Step zoom |
+| Focused Pin | `T` / `L` / `G` | Toggle 50% compare opacity / Lock or unlock pin / Grayscale preview |
 | Focused Pin | `R` / `H` / `V` | Rotate 90° clockwise / Flip Horizontal / Flip Vertical |
 | Focused Pin | `E` | Edit pin (annotate at original resolution in place) |
 | Focused Pin | `O` / `Q` | Extract text offline / Scan QR or barcode offline |

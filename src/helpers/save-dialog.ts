@@ -15,6 +15,7 @@ interface SaveDialogSpec {
     defaultName: string;
     filterName: string;
     format?: ExportFormat;
+    textMode?: boolean;
     filterNames?: {png: string; jpeg: string; webp: string};
     initialFolder?: string;
 }
@@ -127,20 +128,26 @@ const mkFilter = (name: string, mime: string, patterns: string[]) => {
     for (const p of patterns) f.add_pattern(p);
     return f;
 };
-const pngFilter = mkFilter(spec.filterNames?.png ?? spec.filterName, 'image/png', ['*.png']);
-const jpegFilter = mkFilter(spec.filterNames?.jpeg ?? 'JPEG Image', 'image/jpeg', ['*.jpg', '*.jpeg']);
-const webpFilter = mkFilter(spec.filterNames?.webp ?? 'WebP Image', 'image/webp', ['*.webp']);
-
 const filters = Gio.ListStore.new(Gtk.FileFilter.$gtype);
-const orderedFilters =
-    defaultFormat === 'jpeg'
-        ? [jpegFilter, pngFilter, webpFilter]
-        : defaultFormat === 'webp'
-          ? [webpFilter, pngFilter, jpegFilter]
-          : [pngFilter, jpegFilter, webpFilter];
-for (const f of orderedFilters) filters.append(f);
-dialog.set_filters(filters);
-dialog.set_default_filter(orderedFilters[0]);
+if (spec.textMode) {
+    const txtFilter = mkFilter(spec.filterName, 'text/plain', ['*.txt', '*.md']);
+    filters.append(txtFilter);
+    dialog.set_filters(filters);
+    dialog.set_default_filter(txtFilter);
+} else {
+    const pngFilter = mkFilter(spec.filterNames?.png ?? spec.filterName, 'image/png', ['*.png']);
+    const jpegFilter = mkFilter(spec.filterNames?.jpeg ?? 'JPEG Image', 'image/jpeg', ['*.jpg', '*.jpeg']);
+    const webpFilter = mkFilter(spec.filterNames?.webp ?? 'WebP Image', 'image/webp', ['*.webp']);
+    const orderedFilters =
+        defaultFormat === 'jpeg'
+            ? [jpegFilter, pngFilter, webpFilter]
+            : defaultFormat === 'webp'
+              ? [webpFilter, pngFilter, jpegFilter]
+              : [pngFilter, jpegFilter, webpFilter];
+    for (const f of orderedFilters) filters.append(f);
+    dialog.set_filters(filters);
+    dialog.set_default_filter(orderedFilters[0]);
+}
 
 if (spec.initialFolder) {
     const dir = Gio.File.new_for_path(spec.initialFolder);
@@ -166,8 +173,9 @@ dialog.save(win, null, (_, res) => {
     }
     const targetFile = file;
     const chosenPath = targetFile.get_path() ?? spec.defaultName;
-    const targetFormat = resolveExportFormatFromPath(chosenPath, defaultFormat);
-    const bytes = transcodePng(pngBytes, targetFormat);
+    const bytes = spec.textMode
+        ? GLib.Bytes.new(pngBytes)
+        : transcodePng(pngBytes, resolveExportFormatFromPath(chosenPath, defaultFormat));
     if (!bytes) {
         exitCode = 11;
         win.close();

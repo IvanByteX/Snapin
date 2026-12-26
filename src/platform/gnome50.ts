@@ -191,6 +191,7 @@ export async function runSaveDialog(
         defaultName: string;
         filterName: string;
         format?: ExportFormat;
+        textMode?: boolean;
         filterNames?: {png: string; jpeg: string; webp: string};
         initialFolder?: string;
     },

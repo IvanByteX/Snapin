@@ -93,6 +93,7 @@ const PORTABLE_CORE_MODULES = [
     'src/annotation/model.ts',
     'src/pin/model.ts',
     'src/clipboard/model.ts',
+    'src/clipboard/stitch.ts',
     'src/ocr/model.ts',
     'src/ocr/format.ts',
     'src/ocr/ai.ts',
@@ -100,8 +101,10 @@ const PORTABLE_CORE_MODULES = [
     'src/qr/model.ts',
     'src/qr/decoder.ts',
     'src/export/model.ts',
+    'src/export/frame.ts',
     'src/settings/model.ts',
     'src/platform/compat.ts',
+    'src/core/index.ts',
 ];
 for (const file of PORTABLE_CORE_MODULES) {
     if (!existsSync(file)) {

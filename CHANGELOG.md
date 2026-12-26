@@ -2,6 +2,20 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.4.0] - 2026-12-27
+
+### Added
+- **Precision Selection & Geometric Constraints**: Lock selection aspect ratios from the toolbar (**Free / `16:9` / `4:3` / `1:1` / `9:16`**), hold `Shift` while dragging/resizing to constrain proportions (square/circle for rectangles/ellipses/spotlights, `15°` angle snapping for arrows and rulers), nudge by `10 px` with `Shift+Arrow`, and adjust selection width/height with `Alt+Arrow` (`1 px`) or `Alt+Shift+Arrow` (`10 px`).
+- **Advanced Annotation Toolbox**: Add **Ruler** (`measure`, pixel distance line with end ticks and scaled `L px` / `W×H` readout), **Blur** (`blur`, pure TypeScript separable multi-pass O(N) box blur in `render-worker` with live preview), **Text Background Pill** toggle for high-contrast captions, **`Ctrl+D`** duplicate selected annotation, and **`[` / `]`** z-order reordering.
+- **Pin Comparison & Workbench Upgrades**: Press **`T`** on a focused pin to instantaneously toggle `50%` compare opacity and restore, **`L`** to lock/unlock pin position and zoom, **`G`** for non-destructive GPU grayscale preview (`Clutter.DesaturateEffect`), and **`0`** (Fit to Screen), **`1`** (`100%`), **`2`** (`200%`), **`+`/`-`** quick zoom presets.
+- **Beautify Backdrop Frame Export (`B`)**: Cycle offline Cairo gradient/card frames (**None / Ocean / Sunset / Graphite / Mint / Paper**) with scaled padding, rounded corners, and multi-pass drop shadow rendered in `render-worker` identically across Copy, Pin, and Save As (PNG/JPEG/WebP).
+- **Clipboard Multi-Image Stitching & OCR Enhancements**: Floating Screenshot Clipboard (`Alt+F3`) adds **`Q`** QR/barcode scanning on any card and one-click **Combine ↕** / **Combine ↔** RGBA stitching of the latest two screenshots (`src/clipboard/stitch.ts`); OCR review panel adds live character/line stats, **Single Line** cleanup, and explicit **Save TXT** export via GTK4 Save As dialog.
+- **Unified Portable Core (`src/core/index.ts`)**: Consolidate all 17 zero-`gi://` pure algorithm modules behind one barrel entry enforced by `scripts/ego-audit.mjs` for `Snapin-Desktop` reuse.
+
+### Fixed
+- **Scroll Capture HUD Teardown Race on GNOME Shell 50**: Hide the scroll HUD and defer stage detachment until idle when immediately transitioning into the follow-up Annotate Image overlay, preventing Mutter 50 `st_widget_get_theme_node` / detached-allocation criticals.
+- **Integration Test Robustness**: Update core shortcut lifecycle count check to 5 bindings (reflecting `shortcut-clipboard`), toolbar properties lookup, and OCR info label lookup by CSS class.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

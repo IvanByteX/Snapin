@@ -712,3 +712,87 @@ msgstr "ステップメモ"
 
 msgid "WebP Image"
 msgstr "WebP 画像"
+
+msgid "%1 chars · %2 lines · Ctrl+Enter"
+msgstr "%1 文字 · %2 行 · Ctrl+Enter"
+
+msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · Q QR · S Save · Del Delete · Esc Close"
+msgstr "1–8 コピー · Enter コピー · F3 ピン · E 編集 · O OCR · Q QR · S 保存 · Del 削除 · Esc 閉じる"
+
+msgid "Aspect Ratio"
+msgstr "アスペクト比"
+
+msgid "Backdrop Frame"
+msgstr "背景フレーム"
+
+msgid "Blur"
+msgstr "ぼかし"
+
+msgid "Bring Forward"
+msgstr "前面へ移動"
+
+msgid "Color Preview"
+msgstr "カラー表示に戻す"
+
+msgid "Combine ↔"
+msgstr "横に結合 ↔"
+
+msgid "Combine ↕"
+msgstr "縦に結合 ↕"
+
+msgid "Compare 50% Opacity"
+msgstr "50% 半透明で比較"
+
+msgid "Duplicate"
+msgstr "複製"
+
+msgid "Fit to Screen"
+msgstr "画面に合わせる"
+
+msgid "Free Ratio"
+msgstr "自由比率"
+
+msgid "Graphite"
+msgstr "グラファイト"
+
+msgid "Grayscale Preview"
+msgstr "グレースケール表示"
+
+msgid "Lock Pin"
+msgstr "ピンをロック"
+
+msgid "Mint"
+msgstr "ミント"
+
+msgid "None"
+msgstr "なし"
+
+msgid "Ocean"
+msgstr "オーシャン"
+
+msgid "Paper"
+msgstr "ペーパー"
+
+msgid "Ruler"
+msgstr "定規"
+
+msgid "Save TXT"
+msgstr "TXT 保存"
+
+msgid "Send Backward"
+msgstr "背面へ移動"
+
+msgid "Single Line"
+msgstr "1 行に結合"
+
+msgid "Sunset"
+msgstr "サンセット"
+
+msgid "Text Background Pill"
+msgstr "テキスト背景ピル"
+
+msgid "Text Document"
+msgstr "テキスト文書"
+
+msgid "Unlock Pin"
+msgstr "ピンのロック解除"

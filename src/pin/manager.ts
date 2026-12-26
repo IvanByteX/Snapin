@@ -36,13 +36,16 @@ import {
     dragPin,
     effectiveVisibility,
     findMonitor,
+    fitPinZoom,
     hideAllForLock,
     isDoubleClick,
     pinBox,
     placePin,
     resetPinZoom,
     rotatePinGeometry,
+    setPinZoomLevel,
     snapPinPosition,
+    toggleCompareOpacity,
     toggleDesiredVisibility,
     zoomPinAt,
 } from './model.js';
@@ -78,6 +81,9 @@ interface PinItem {
     geom: PinGeometry;
     desiredVisible: boolean;
     clickThrough: boolean;
+    locked: boolean;
+    grayscale: boolean;
+    savedOpacity?: number;
     lastClick?: ClickSample;
     actor: St.Widget;
     image: St.Widget;
@@ -497,6 +503,8 @@ export class PinManager {
             geom: spec.geom,
             desiredVisible: spec.desiredVisible,
             clickThrough: spec.clickThrough,
+            locked: false,
+            grayscale: false,
             actor,
             image,
         };
@@ -607,6 +615,39 @@ export class PinManager {
         if (this.preparePin(pin)) this.scanQr(pin.bytes, pinBox(pin.geom));
     }
 
+    private togglePinLock(pin: PinItem): void {
+        pin.locked = !pin.locked;
+        if (pin.locked) {
+            if (this.drag?.pin === pin) this.endDrag();
+            pin.actor.add_style_class_name('snapin-pin-locked');
+        } else {
+            pin.actor.remove_style_class_name('snapin-pin-locked');
+        }
+    }
+
+    private togglePinGrayscale(pin: PinItem): void {
+        pin.grayscale = !pin.grayscale;
+        if (pin.grayscale) {
+            pin.image.add_effect_with_name('snapin-gray', new Clutter.DesaturateEffect({factor: 1.0}));
+        } else {
+            pin.image.remove_effect_by_name('snapin-gray');
+        }
+    }
+
+    private togglePinCompareOpacity(pin: PinItem): void {
+        const next = toggleCompareOpacity(pin.geom.opacity, pin.savedOpacity);
+        pin.geom.opacity = next.opacity;
+        pin.savedOpacity = next.savedOpacity;
+        pin.actor.set_opacity(Math.round(pin.geom.opacity * 255));
+    }
+
+    private fitPinToMonitor(pin: PinItem): void {
+        const box = pinBox(pin.geom);
+        const mon = findMonitor(monitorsInfo(), {x: box.x + box.width / 2, y: box.y + box.height / 2});
+        pin.geom = fitPinZoom(pin.geom, mon);
+        this.applyGeometry(pin);
+    }
+
     private editPin(pin: PinItem): void {
         const content = pin.image.content;
         if (!content || !this.preparePin(pin)) return;
@@ -661,6 +702,10 @@ export class PinManager {
                     this.applyGeometry(pin);
                 },
             ],
+            [tr('Fit to Screen'), () => this.fitPinToMonitor(pin)],
+            [tr('Compare 50% Opacity'), () => this.togglePinCompareOpacity(pin)],
+            [pin.grayscale ? tr('Color Preview') : tr('Grayscale Preview'), () => this.togglePinGrayscale(pin)],
+            [pin.locked ? tr('Unlock Pin') : tr('Lock Pin'), () => this.togglePinLock(pin)],
             ...(this.visibleCount >= 2 ? [[tr('Arrange Side-by-Side'), () => this.arrangeVisiblePins()] as [string, () => void]] : []),
             [tr('Click Through'), () => this.setClickThrough(pin, true)],
             [tr('Hide This Pin'), () => this.hidePin(pin)],
@@ -747,6 +792,7 @@ export class PinManager {
             }
             pin.lastClick = nowClick;
             this.focusPin(pin, event.get_time());
+            if (pin.locked) return Clutter.EVENT_STOP;
             this.endDrag();
             this.drag = {
                 pin,
@@ -800,7 +846,7 @@ export class PinManager {
         });
 
         pin.actor.connect('scroll-event', (_, event: Clutter.Event) => {
-            if (pin.clickThrough) return Clutter.EVENT_PROPAGATE;
+            if (pin.clickThrough || pin.locked) return Clutter.EVENT_PROPAGATE;
             const steps = scrollSteps(event);
             if (steps === 0) return Clutter.EVENT_PROPAGATE;
             const ctrl = (event.get_state() & Clutter.ModifierType.CONTROL_MASK) !== 0;
@@ -852,10 +898,51 @@ export class PinManager {
                     this.transformPin(pin, 'flipV');
                     return Clutter.EVENT_STOP;
                 }
+                if (k === Clutter.KEY_t || k === Clutter.KEY_T) {
+                    this.togglePinCompareOpacity(pin);
+                    return Clutter.EVENT_STOP;
+                }
+                if (k === Clutter.KEY_l || k === Clutter.KEY_L) {
+                    this.togglePinLock(pin);
+                    return Clutter.EVENT_STOP;
+                }
+                if (k === Clutter.KEY_g || k === Clutter.KEY_G) {
+                    this.togglePinGrayscale(pin);
+                    return Clutter.EVENT_STOP;
+                }
+            }
+            if (!ctrl && !alt && (k === Clutter.KEY_0 || k === Clutter.KEY_KP_0)) {
+                if (!pin.locked) this.fitPinToMonitor(pin);
+                return Clutter.EVENT_STOP;
             }
             if (!ctrl && !alt && (k === Clutter.KEY_1 || k === Clutter.KEY_KP_1)) {
-                pin.geom = resetPinZoom(pin.geom, stageBounds());
-                this.applyGeometry(pin);
+                if (!pin.locked) {
+                    pin.geom = resetPinZoom(pin.geom, stageBounds());
+                    this.applyGeometry(pin);
+                }
+                return Clutter.EVENT_STOP;
+            }
+            if (!ctrl && !alt && (k === Clutter.KEY_2 || k === Clutter.KEY_KP_2)) {
+                if (!pin.locked) {
+                    pin.geom = setPinZoomLevel(pin.geom, 2, stageBounds());
+                    this.applyGeometry(pin);
+                }
+                return Clutter.EVENT_STOP;
+            }
+            if (!ctrl && !alt && (k === Clutter.KEY_plus || k === Clutter.KEY_equal || k === Clutter.KEY_KP_Add)) {
+                if (!pin.locked) {
+                    const box = pinBox(pin.geom);
+                    pin.geom = zoomPinAt(pin.geom, 1, {x: box.x + box.width / 2, y: box.y + box.height / 2});
+                    this.applyGeometry(pin);
+                }
+                return Clutter.EVENT_STOP;
+            }
+            if (!ctrl && !alt && (k === Clutter.KEY_minus || k === Clutter.KEY_KP_Subtract)) {
+                if (!pin.locked) {
+                    const box = pinBox(pin.geom);
+                    pin.geom = zoomPinAt(pin.geom, -1, {x: box.x + box.width / 2, y: box.y + box.height / 2});
+                    this.applyGeometry(pin);
+                }
                 return Clutter.EVENT_STOP;
             }
             if (ctrl && !alt && (k === Clutter.KEY_c || k === Clutter.KEY_C)) {

@@ -135,6 +135,151 @@ export async function probe(ext){
         console.log('SNAPIN_V04_PREFS_OK');
     }
 
+    if (GLib.getenv('SNAPIN_V14') === '1') {
+        const settings = ext.getSettings();
+        settings.set_string('language', 'zh_CN');
+        const {renderQrRgba} = await import('./qr-fixture.mjs');
+        const findNamed = (actor, targetName) => {
+            if (!actor) return null;
+            if (actor.name === targetName) return actor;
+            for (const ch of actor.get_children?.() ?? []) {
+                const hit = findNamed(ch, targetName);
+                if (hit) return hit;
+            }
+            return null;
+        };
+
+        // 1. Aspect ratio preset (16:9), Shift+Arrow (10px nudge), Alt+Arrow (resize),
+        //    Ruler (measure), Smooth Blur (separable box blur), Text Pill, Ctrl+D duplicate, [ / ] z-order,
+        //    and Beautify Backdrop Frame ('B' -> ocean).
+        await start();
+        await drag(120, 100, 520, 420); // 400x320
+        ext.session.setAspectPreset('16:9');
+        assert(
+            Math.abs(ext.session.rect.width / ext.session.rect.height - 16 / 9) < 0.03,
+            `16:9 aspect ratio fitted: ${ext.session.rect.width}x${ext.session.rect.height}`,
+        );
+        const rx0 = ext.session.rect.x, rw0 = ext.session.rect.width;
+        keyCombo(Clutter.KEY_Shift_L, Clutter.KEY_Right);
+        await until(() => ext.session.rect.x === rx0 + 10, 'Shift+Right nudges selection by 10px');
+        keyCombo(Clutter.KEY_Alt_L, Clutter.KEY_Right);
+        await until(() => ext.session.rect.width === rw0 + 1, 'Alt+Right expands selection width by 1px');
+
+        const selW = ext.session.rect.width, selH = ext.session.rect.height;
+        const mId = ext.session.addAnnotation({
+            type: 'measure', x1: 20, y1: 30, x2: 140, y2: 30, color: '#32ade6', strokeWidth: 3,
+        });
+        const bId = ext.session.addAnnotation({
+            type: 'blur', x: 50, y: 50, width: 100, height: 80, radius: 10,
+        });
+        const tId = ext.session.addAnnotation({
+            type: 'text', x: 180, y: 90, text: 'Snapin 1.4', color: '#ffffff', fontSize: 18, pill: true,
+        });
+        // Duplicate text annotation via Ctrl+D & reorder via '['
+        ext.session.selectAnnotation(tId);
+        keyCombo(Clutter.KEY_Control_L, Clutter.KEY_d);
+        await until(() => ext.session.history.items.length === 4, 'Ctrl+D duplicates selected annotation');
+        const dupId = ext.session.history.items[3].id;
+        assert(dupId !== tId && ext.session.history.items[3].type === 'text', 'duplicated text annotation');
+        key(Clutter.KEY_bracketleft);
+        await until(() => ext.session.history.items[2].id === dupId, '[ sends selected annotation backward');
+        assert(mId > 0 && bId > 0, 'measure and blur added');
+
+        // Activate Ocean beautify frame via 'B' key
+        assert(ext.session.framePreset === 'none', 'initial frame none');
+        key(Clutter.KEY_b);
+        await until(() => ext.session.framePreset === 'ocean', 'B cycles frame preset to ocean');
+
+        await close(Clutter.KEY_Return);
+        const framedBytes = await readClipboardBytes('image/png');
+        const framedPb = decodePngBytes(framedBytes);
+        const expectedPad = Math.round(40 * 1.5); // 60 px at 1.5x scale
+        assert(
+            framedPb.width === Math.round(selW * 1.5) + expectedPad * 2 &&
+            framedPb.height === Math.round(selH * 1.5) + expectedPad * 2,
+            `framed PNG dimensions ${framedPb.width}x${framedPb.height} vs expected ${Math.round(selW * 1.5) + expectedPad * 2}x${Math.round(selH * 1.5) + expectedPad * 2}`,
+        );
+        // Top-left corner pixel (4,4) should be Ocean gradient blue (b > r)
+        const cornerPx = samplePixel(framedPb, 4, 4);
+        assert(cornerPx[2] > cornerPx[0] + 60, `Ocean frame corner pixel=${cornerPx.join(',')}`);
+        console.log('SNAPIN_V14_FRAME_TOOLS_OK');
+
+        // 2. Capture a second clip (no frame), then test Pin workbench v1.4 (T compare 50%, L lock, G grayscale, 2/0/1 zoom)
+        await start();
+        await drag(120, 100, 420, 300);
+        await close(Clutter.KEY_F3);
+        assert(ext.pins.count === 1 && ext.clips.count === 2, 'second clip pinned');
+        const pin = ext.pins.pins[0];
+        board.hide();
+        await delay(50);
+        await click(pin.geom.x + 25, pin.geom.y + 25);
+
+        // T: 50% compare opacity toggle & restore
+        key(Clutter.KEY_t);
+        await until(() => Math.abs(pin.geom.opacity - 0.5) < 0.02, 'T toggles 50% compare opacity');
+        key(Clutter.KEY_t);
+        await until(() => Math.abs(pin.geom.opacity - 1.0) < 0.02, 'T restores 100% opacity');
+
+        // G: non-destructive grayscale effect toggle
+        key(Clutter.KEY_g);
+        await until(() => pin.grayscale && pin.image.get_effect('snapin-gray'), 'G enables grayscale effect');
+        key(Clutter.KEY_g);
+        await until(() => !pin.grayscale && !pin.image.get_effect('snapin-gray'), 'G disables grayscale effect');
+
+        // 2 -> 200% zoom, 0 -> fit to screen, 1 -> 100%, L -> lock blocks zoom
+        key(Clutter.KEY_2);
+        await until(() => Math.abs(pin.geom.zoom - 2) < 0.02, '2 sets 200% zoom');
+        key(Clutter.KEY_0);
+        await until(() => pin.geom.zoom !== 2, '0 fits pin to monitor');
+        key(Clutter.KEY_1);
+        await until(() => Math.abs(pin.geom.zoom - 1) < 0.02, '1 resets to 100% zoom');
+        key(Clutter.KEY_l);
+        await until(() => pin.locked && pin.actor.has_style_class_name('snapin-pin-locked'), 'L locks pin');
+        key(Clutter.KEY_2);
+        await delay(50);
+        assert(Math.abs(pin.geom.zoom - 1) < 0.02, 'locked pin ignores zoom shortcut');
+        key(Clutter.KEY_l);
+        await until(() => !pin.locked, 'L unlocks pin');
+        ext.pins.closeAllPins();
+        console.log('SNAPIN_V14_PIN_WORKBENCH_OK');
+
+        // 3. Clipboard panel v1.4: horizontal Combine ↔ stitch + Q QR scan from clipboard card!
+        keyCombo(Clutter.KEY_Alt_L, Clutter.KEY_F3);
+        await until(() => ext.state === 'clipboard' && ext.clipboardPanel?.panel.mapped, 'clipboard panel opened');
+        await delay(80);
+        const combineH = findNamed(ext.clipboardPanel.panel, 'snapin-clip-combine-h');
+        assert(combineH?.mapped && combineH.width > 0, 'Combine ↔ mapped with >= 2 clips');
+        const [cx, cy] = combineH.get_transformed_position();
+        await click(cx + combineH.width / 2, cy + combineH.height / 2);
+        await until(() => ext.clips.count === 3, 'combined image appended to clipboard history');
+        const combinedItem = ext.clips.items[0];
+        assert(combinedItem.width > framedPb.width, `combined width ${combinedItem.width} > ${framedPb.width}`);
+        key(Clutter.KEY_Escape);
+        await until(() => ext.state === 'idle', 'clipboard panel closed');
+
+        // Record a QR PNG into clips and press Q from clipboard panel
+        const qrPayload = 'SNAPIN-14-CLIPBOARD-QR';
+        const qrImg = renderQrRgba(qrPayload, {scale: 5, quiet: 4});
+        const qrPb = GdkPixbuf.Pixbuf.new_from_bytes(
+            GLib.Bytes.new(qrImg.data), GdkPixbuf.Colorspace.RGB, true, 8, qrImg.width, qrImg.height, qrImg.width * 4,
+        );
+        const [qrOk, qrPngBuf] = qrPb.save_to_bufferv('png', [], []);
+        assert(qrOk && qrPngBuf.length > 0, 'qr png encoded');
+        ext.recordClip(GLib.Bytes.new(qrPngBuf), qrImg.width, qrImg.height);
+        keyCombo(Clutter.KEY_Alt_L, Clutter.KEY_F3);
+        await until(() => ext.state === 'clipboard' && ext.clipboardPanel?.panel.mapped, 'reopen clipboard for QR');
+        key(Clutter.KEY_q);
+        await until(() => ext.overlay && findNamed(ext.overlay, 'snapin-qr-text-1')?.text === qrPayload, 'Q from clipboard panel decoded QR');
+        await close(Clutter.KEY_Escape);
+        console.log('SNAPIN_V14_CLIPBOARD_OK');
+
+        board.show();
+        await checkPreferences();
+        console.log('SNAPIN_V14_OK');
+        console.log('SNAPIN_PASS');
+        return;
+    }
+
     if (GLib.getenv('SNAPIN_V13') === '1') {
         const settings = ext.getSettings();
         settings.set_string('language', 'zh_CN');
@@ -1043,7 +1188,7 @@ export async function probe(ext){
     await captureTools('compact');
     await buttonClick(first.get_children()[2]);
     assert(palette.mapped && !second.visible,'contextual properties');
-    const sizes=palette.get_last_child().get_children();
+    const sizes=palette.get_children().flatMap(c=>c.get_children?.()??[]);
     await buttonClick(sizes.find(b=>b.name==='line-5'));
     await drag(190,180,400,300);
     assert(ext.session.history.items[0]?.strokeWidth===5,'stroke chosen before drawing');
@@ -1492,7 +1637,7 @@ export async function probe(ext){
         ext.disable();
         ext.enable();
     }
-    assert(ext.bindings.size===4,'4 shortcuts bound after 10 enable/disable cycles');
+    assert(ext.bindings.size===5,'5 shortcuts bound after 10 enable/disable cycles');
     await start();
     await close(Clutter.KEY_Escape);
     assert(!Main.uiGroup.get_children().some(a => a.name === 'snapin-pin-actions'), 'no detached pin controls after disable');

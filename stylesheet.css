@@ -26,6 +26,9 @@
 .snapin-pin-clickthrough {
     border: 2px dashed rgba(255, 204, 0, 0.85);
 }
+.snapin-pin-locked {
+    border: 2px solid #f59e0b;
+}
 .snapin-snap-guide {
     background-color: #38bdf8;
 }

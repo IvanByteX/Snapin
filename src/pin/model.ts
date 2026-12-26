@@ -206,6 +206,59 @@ export function adjustPinOpacity(opacity: number, steps: number): number {
     return clamp(next, PIN_LIMITS.minOpacity, PIN_LIMITS.maxOpacity);
 }
 
+export function toggleCompareOpacity(
+    current: number,
+    saved?: number,
+    compareLevel = 0.5,
+): {opacity: number; savedOpacity: number | undefined} {
+    if (Math.abs(current - compareLevel) <= 0.03) {
+        const restored = clamp(saved ?? 1, PIN_LIMITS.minOpacity, PIN_LIMITS.maxOpacity);
+        return {opacity: restored, savedOpacity: undefined};
+    }
+    return {opacity: compareLevel, savedOpacity: current};
+}
+
+export function setPinZoomLevel(pin: PinGeometry, targetZoom: number, stageBounds?: Rect): PinGeometry {
+    const minZoomForSize = Math.min(
+        1,
+        Math.max(
+            PIN_LIMITS.minZoom,
+            PIN_LIMITS.minSize / Math.max(pin.baseWidth, pin.baseHeight),
+        ),
+    );
+    const nextZoom = clamp(targetZoom, minZoomForSize, PIN_LIMITS.maxZoom);
+    const oldSize = pinSize(pin.baseWidth, pin.baseHeight, pin.zoom);
+    const newSize = pinSize(pin.baseWidth, pin.baseHeight, nextZoom);
+    let x = Math.round(pin.x + (oldSize.width - newSize.width) / 2);
+    let y = Math.round(pin.y + (oldSize.height - newSize.height) / 2);
+    if (stageBounds) {
+        const minX = stageBounds.x - newSize.width + PIN_LIMITS.minSize;
+        const maxX = stageBounds.x + stageBounds.width - PIN_LIMITS.minSize;
+        const minY = stageBounds.y - newSize.height + PIN_LIMITS.minSize;
+        const maxY = stageBounds.y + stageBounds.height - PIN_LIMITS.minSize;
+        x = clamp(x, minX, maxX);
+        y = clamp(y, minY, maxY);
+    }
+    return {...pin, zoom: nextZoom, x, y};
+}
+
+export function fitPinZoom(pin: PinGeometry, monitor: Rect, margin = 32): PinGeometry {
+    const availW = Math.max(PIN_LIMITS.minSize, monitor.width - margin * 2);
+    const availH = Math.max(PIN_LIMITS.minSize, monitor.height - margin * 2);
+    const fitZoom = clamp(
+        Math.min(availW / pin.baseWidth, availH / pin.baseHeight),
+        PIN_LIMITS.minZoom,
+        PIN_LIMITS.maxZoom,
+    );
+    const {width, height} = pinSize(pin.baseWidth, pin.baseHeight, fitZoom);
+    return {
+        ...pin,
+        zoom: fitZoom,
+        x: Math.round(monitor.x + (monitor.width - width) / 2),
+        y: Math.round(monitor.y + (monitor.height - height) / 2),
+    };
+}
+
 export interface PinVisibilityState {
     desiredVisible: boolean[];
     inOverview: boolean;
