@@ -1,22 +1,88 @@
-# <img src="icons/snapin.svg" width="36" alt=""> Snapin
+<div align="center">
 
-**简体中文** · [English](README.md) · [使用手册](docs/guides/zh-CN.md) · [版本记录](CHANGELOG.md)
+<img src="icons/snapin.svg" width="72" alt="Snapin 图标">
 
-面向 GNOME Shell 46–50（Ubuntu 24.04–26.04）和 Wayland 的截图、标注与贴图工具。
+# Snapin
 
-**按 F1 框选，松开鼠标后按 F3。** 选区和标注一起置顶，原剪贴板内容保持不变。需要复制时按 Enter，需要保存 PNG 时按 Ctrl+S。
+**面向 GNOME Shell Wayland 的原生截图、标注、离线 OCR 与桌面贴图扩展。**
 
-| 截图时 | 桌面上 |
-| --- | --- |
-| 画箭头、加高亮、标序号，用实色遮挡敏感信息 | 按 F3 贴出剪贴板中的 PNG 或 JPEG |
-| 选择「文字」后直接点击输入，点「更多」展开其他工具 | 跨屏拖动贴图，滚轮缩放，Ctrl+滚轮调透明度 |
-| 按 Esc 取消，保留系统 Print 快捷键 | Shift+F3 隐藏或恢复贴图，Ctrl+Shift+F3 解除鼠标穿透 |
+[![最新发布](https://img.shields.io/github/v/release/IvanByteX/Snapin?sort=semver&color=235edb)](https://github.com/IvanByteX/Snapin/releases/latest)
+[![CI](https://github.com/IvanByteX/Snapin/actions/workflows/check.yml/badge.svg)](https://github.com/IvanByteX/Snapin/actions/workflows/check.yml)
+[![GNOME Shell](https://img.shields.io/badge/GNOME%20Shell-46%E2%80%9350-4a86cf?logo=gnome&logoColor=white)](https://extensions.gnome.org/)
+[![Wayland](https://img.shields.io/badge/Display-Wayland-orange)](https://wayland.freedesktop.org/)
+[![License: GPL v3](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-Snapin 在本地运行，按需读取剪贴板图片，主动保存时才写入文件。屏幕共享前请先隐藏贴图。遮盖敏感文字建议用不透明实色。
+[English](README.md) · **简体中文** · [发行版下载](https://github.com/IvanByteX/Snapin/releases) · [使用手册](docs/guides/zh-CN.md) · [更新日志](CHANGELOG.md)
 
-## 从源码安装
+</div>
 
-目标环境为 Ubuntu 24.04–26.04、GNOME Shell 46–50 和 Wayland（GNOME 50.1 已在隔离会话实测验证，GNOME 46–49 兼容层已通过单测覆盖）。构建需要 Node.js 24、pnpm 12.31.0、Git、`glib-compile-schemas` 和 `zip`。后两项由 Ubuntu 的 `libglib2.0-bin` 和 `zip` 软件包提供。
+---
+
+**按 `F1` 框选窗口或区域，松开后按 `F3` 直接贴图置顶 —— 全程不改写原剪贴板。** 按 `Enter` 复制，按 `Ctrl+S` 另存为 PNG，按 `O` 本地离线提取文字。
+
+Snapin 原生构建于 GNOME Shell Wayland 之上，支持混合缩放双屏（如 4K 150% + 1080p 100%）、毫秒级画面冻结、纯内存会话历史与严格的本地隐私红线。
+
+## 界面预览
+
+| 深色标注工具栏 | 浅色标注工具栏 |
+| :---: | :---: |
+| ![深色标注工具栏](docs/testing/v1.1.0-alpha.2/toolbar-dark.png) | ![浅色标注工具栏](docs/testing/v1.1.0-alpha.2/toolbar-light.png) |
+| **贴图原分辨率二次标注** | **离线 OCR 识别与校对面板** |
+| ![深色贴图编辑](docs/testing/v1.1.0-alpha.5/pin-edit-dark.png) | ![离线文字提取面板](docs/testing/v1.1.0-alpha.2/ocr.png) |
+
+## 核心特性
+
+- **极速冻结与智能选区（`F1`）**
+  - 悬停自动预览应用窗口或空白整屏，单击即选（含 4 px 防抖），拖动自由框选并无缝跨越不同 DPI 显示器。
+  - 按 `R` 或点击按钮**重复上次选区**；顶栏支持**延时 3 秒 / 5 秒截图**，方便截取右键菜单与悬停提示气泡。
+- **桌面贴图工作台（`F3`）**
+  - 选区按 `F3` 直接贴图置顶且保留原剪贴板；桌面按 `F3` 贴出剪贴板中的 PNG / JPEG 图片。
+  - 支持跨屏拖动与**多贴图边线/中心磁吸对齐**（按住 `Alt` 临时关闭磁吸）、指针中心滚轮缩放、`Ctrl+滚轮` 调透明度、`R` 旋转 90°、`H`/`V` 水平与垂直翻转、`Ctrl+S` 直接保存 PNG、**并排整理贴图**、鼠标穿透（`Ctrl+Shift+F3` 恢复）以及原分辨率**二次标注（`E`）**。
+- **精细标注与多格式取色**
+  - 内置箭头、矩形、椭圆、画笔、荧光笔、序号、原位文字（支持 Fcitx 5 候选窗与 `Ctrl+E` 独立 GTK4 输入回退）、实色遮挡与**实时像素化马赛克预览**。
+  - 选择模式下拖动图形/马赛克/遮挡的四角手柄或箭头端点手柄实时调整大小与方向；取色器按 `Tab` 循环切换 **`HEX` / `RGB` / `HSL`**。
+- **离线 OCR 与可选 AI 文字整理（`O`）**
+  - 基于本机 Tesseract 5 对选区或贴图原图离线识字（21 项语言组合 + 已装语言包自动回退），原位校对后按 `Ctrl+Enter` 复制。
+  - 内置离线**整理段落**、**Markdown 排版**与**撤销整理（`Ctrl+Z`）**，另支持可选 **AI 整理 / AI Markdown**（默认关闭，可接本地 Ollama 或任意 OpenAI 兼容接口，仅点击时由独立 `Soup 3.0` 子进程发送当前校对文本）。
+- **独立浮动截图剪贴板面板（`Alt+F3`）**
+  - 居中卡片网格展示本次会话最近 8 条截图（上限 24 MiB，纯内存、锁屏与停用即清），支持 `1–8` 瞬时复制，或 `Enter` 复制 / `F3` 贴图 / `E` 标注 / `O` 识字 / `S` 保存 / `Del` 删除。
+- **Wayland 滚动长截图**
+  - 选区工具栏 **更多 → 滚动长截图** 采用选区外穿透取景框与悬浮 HUD，让真实应用在下方自然滚动；支持固定页眉/页脚识别、自适应采样、手动补帧（`+`）与回退上一帧，完成后直出复制、贴图、另存为或进入标注。
+- **多语言与无障碍**
+  - 完整适配 9 种界面语言（简/繁中、英、日、韩、德、法、西、俄 + 跟随系统），自动跟随系统深浅色与 GNOME 高对比度模式，始终保留系统 `Print` 快捷键。
+
+## 环境兼容
+
+| 系统与桌面环境 | 支持状态 | 说明 |
+| --- | --- | --- |
+| **Ubuntu 26.04 / GNOME Shell 50 (Wayland)** | 已验证 | 已通过隔离双屏（4K 150% + 1080p 100%）与实机验证 |
+| **Ubuntu 24.04–25.10 / GNOME Shell 46–49 (Wayland)** | 已支持（兼容层） | 运行时兼容层已通过单测覆盖，欢迎 Ubuntu 24.04 实机反馈 |
+| **Fedora / Arch / Debian / openSUSE（GNOME 46–50）** | 已支持 | 仅依赖标准 GNOME Shell、GTK 4、Libadwaita 与 GJS 接口 |
+
+> [!NOTE]
+> 更早期的 Ubuntu 18.04–22.04（GNOME 3.28–42）尚未采用 ESM 扩展架构，无法共用本扩展；跨平台独立客户端规划（`Snapin-Desktop`，面向 Linux / macOS / Windows）见 [1.2 路线图第 5 节](docs/roadmap/v1.2/README.md)。
+
+## 安装方式
+
+### 方式一：从 GitHub Releases 下载预构建包（推荐）
+
+前往 [最新发布页](https://github.com/IvanByteX/Snapin/releases/latest) 下载 `snapin@ivanbyte.local.shell-extension.zip` 与 `SHA256SUMS`，校验并安装：
+
+```bash
+sha256sum -c SHA256SUMS
+gnome-extensions install --force ./snapin@ivanbyte.local.shell-extension.zip
+```
+
+Wayland 会话下请保存工作后**注销并重新登录**加载新扩展，随后启用：
+
+```bash
+gnome-extensions enable snapin@ivanbyte.local
+gnome-extensions info snapin@ivanbyte.local
+```
+
+### 方式二：从源码构建安装
+
+构建需要 **Node.js 24**、**pnpm 12.31.0**、`git`、`glib-compile-schemas`（`libglib2.0-bin`）与 `zip`。
 
 ```bash
 git clone https://github.com/IvanByteX/Snapin.git
@@ -26,20 +92,54 @@ pnpm run package
 gnome-extensions install --force ./dist/snapin@ivanbyte.local.shell-extension.zip
 ```
 
-保存工作后注销并重新登录，让当前桌面加载新版本。随后执行以下命令。
+注销重新登录后运行 `gnome-extensions enable snapin@ivanbyte.local`。
+
+### 可选增强配置
+
+- **离线 OCR（Tesseract 5）**：
+  ```bash
+  sudo apt install tesseract-ocr tesseract-ocr-chi-sim tesseract-ocr-eng
+  ```
+  在 **首选项 → 截图 → 离线文字识别** 中可查看与刷新可用语言包。
+- **可选 AI 文字整理**：打开 **首选项 → 截图 → AI 文字整理**，启用并填写本地 Ollama（如 `http://127.0.0.1:11434/v1`，API Key 可留空）或任意 OpenAI 兼容接口，点击 **测试连接** 即可。
+
+## 常用快捷键速查
+
+| 场景 | 快捷键 | 功能 |
+| --- | --- | --- |
+| **桌面** | `F1` / `F3` | 冻结截图 · 将剪贴板图片贴图置顶 |
+| **桌面** | `Alt+F3` | 打开独立浮动截图剪贴板面板 |
+| **桌面** | `Shift+F3` / `Ctrl+Shift+F3` | 隐藏/恢复全部贴图 · 解除鼠标穿透 |
+| **框选 / 标注** | `Enter` / `F3` / `Ctrl+S` | 复制 PNG · 直接贴图（保留原剪贴板）· 另存为 |
+| **框选 / 标注** | `O` / `R` / `C`（`Tab`） | 离线识字 · 重复上次选区 · 取色（切换 `HEX`/`RGB`/`HSL`） |
+| **聚焦贴图** | `R` / `H` / `V` / `E` / `O` / `Ctrl+S` | 旋转 90° · 水平/垂直翻转 · 二次标注 · 识字 · 另存为 PNG |
+
+所有全局快捷键均可在 `gnome-extensions prefs snapin@ivanbyte.local` 自定义。完整按键说明与排障方法见[使用手册](docs/guides/zh-CN.md)。
+
+## 隐私与安全承诺
+
+- **默认完全本地**：零遥测、零统计、零后台网络请求。
+- **不监听系统剪贴板**：代码中无 `owner-changed` 后台监听，仅在桌面主动按下 `F3` 时读取剪贴板图片。
+- **零静默写盘**：仅在您主动确认「另存为」对话框时写入本地文件。
+- **纯内存会话数据**：悬浮贴图、上次选区坐标与截图剪贴板仅驻留内存，锁屏或停用扩展即清空。
+- **子进程隔离**：图片扁平化渲染、GTK4 对话框、本地 OCR 与可选 AI 整理均运行在独立短生命周期子进程中，避免阻塞 GNOME Shell。
+
+## 开发与验证
 
 ```bash
-gnome-extensions enable snapin@ivanbyte.local
-gnome-extensions info snapin@ivanbyte.local
+pnpm typecheck       # 校验全部语言目录与 TypeScript 类型
+pnpm test            # 运行单元测试、GNOME 46–50 兼容层、Soup 子进程与 OCR 故障注入测试
+pnpm run bench:ocr   # 运行 60 张合成样本离线 OCR 精度与 P95 时延基准
+pnpm run package     # 构建带版本目录的扩展包与 SHA256SUMS
 ```
 
-点击顶栏的取景框图标可截图、管理贴图或打开首选项。完整快捷键、冲突处理和回退方法见[使用手册](docs/guides/zh-CN.md)。
+更多工程文档与实测记录：
 
-## 当前进度
+- [参与贡献指南](CONTRIBUTING.md)
+- [测试与性能验收报告](docs/testing/report.md)
+- [当前进度与实机复测清单](docs/STATUS.md)
+- [1.2 路线图](docs/roadmap/v1.2/README.md) · [文档总目录](docs/README.md)
 
-- **1.2.0** 扩展支持 **GNOME Shell 46–50（Ubuntu 24.04–26.04）**，新增可选 **AI 文字整理**（本地 Ollama 或 OpenAI 兼容接口，`AI 整理` / `AI Markdown`）、`Alt+F3` 独立浮动**截图剪贴板卡片面板**（`1–8` 快速复制及贴图/标注/识字/保存）、**滚动长截图正式化**（自适应采样、手动补帧与回退上一帧、直进标注/保存）、**贴图工作台增强**（`Ctrl+S` 保存、`R` 90° 旋转、`H`/`V` 翻转、多贴图磁吸对齐与并排整理）、**实时马赛克预览 / 标注手柄重调 / `Tab` 多格式取色（HEX/RGB/HSL）**、**延时 3 s / 5 s 截图**，以及 60 样本 OCR 基准与故障注入护栏。
-- 自动化测试已覆盖 46 项单元与故障注入测试、60 样本 OCR 精度基准、隐私静态审计、打包升降级及隔离 GNOME Shell 50.1 Wayland 双屏会话；实体桌面与 Ubuntu 24.04 复测清单见 [当前进度](docs/STATUS.md)。
+## 开源许可
 
-[浅色工具栏](docs/testing/v1.1.0-alpha.2/toolbar-light.png) · [深色工具栏](docs/testing/v1.1.0-alpha.2/toolbar-dark.png) · [贴图编辑](docs/testing/v1.1.0-alpha.5/pin-edit-dark.png) · [文字提取](docs/testing/v1.1.0-alpha.2/ocr.png) · [当前进度](docs/STATUS.md) · [1.2 计划](docs/roadmap/v1.2/README.md)
-
-[参与开发](CONTRIBUTING.md) · [文档目录](docs/README.md) · [GPL-3.0-or-later](COPYING.md) · [许可证全文](LICENSE)
+Snapin 采用 [GNU General Public License v3.0 or later](LICENSE)（[COPYING.md](COPYING.md)）开源许可。

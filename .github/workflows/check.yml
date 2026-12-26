@@ -21,13 +21,20 @@ jobs:
         with:
           node-version: 24
       - uses: pnpm/action-setup@v4
-      - name: Install build tools
+      - name: Install build and runtime test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y libglib2.0-bin zip
+          sudo apt-get install -y libglib2.0-bin zip gjs gir1.2-soup-3.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Static privacy and security audit
+        run: |
+          ! grep -rn "owner-changed" src/
+          ! grep -rnE "gi://Soup|fetch\(|SocketClient" src/ --exclude="ai-worker.ts"
+          ! grep -rnE "https?://[A-Za-z0-9]" src/
+          ! grep -rnE "grab_accelerator\(['\"]Print|['\"]<.*>Print['\"]" src/
+          ! grep -rnE "console\.(log|info|warn|error).*(bytes|pixels|text|clipboard)" src/
       - run: pnpm run package
       - name: Verify package and translation catalog
         run: |
