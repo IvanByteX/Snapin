@@ -50,3 +50,15 @@
 - `1.1.0` → `1.2.0` 升级、回退与运行中卸载验证通过。
 - 虚拟基准保持 F1 / 复制 / 1080p 贴图响应不退化，内存循环 `idleClean: true`。
 - 实体双屏完成新功能与输入法复测，中英文手册、变更日志与验证报告同步归档。
+
+## 5. 远期规划：多发行版兼容与 Snapin-Desktop（Linux / macOS / Windows）
+
+当前阶段优先把 GNOME Shell 扩展本身打磨扎实，同时保留两条清晰的扩展演进路径：
+
+1. **当前扩展的多发行版 / 多 GNOME 版本支持**：
+   - Snapin 当前依赖的是 **GNOME Shell 50** 而非 Ubuntu 26.04 专属接口，因此同样适用于 Fedora 44、Arch Linux、openSUSE Tumbleweed、Debian Testing 等 GNOME 50 发行版。
+   - 后续按需评估向下兼容 **GNOME Shell 46–49**（覆盖 Ubuntu 24.04 LTS、Debian 13、Fedora 41–43），仅需对 `GioUnix`、`Clutter.Grab` 与少量 Mutter/St API 做版本兼容层并在对应版本验证。
+2. **远期独立项目 `Snapin-Desktop`（Linux / macOS / Windows）**：
+   - 面向 Windows、macOS 以及非 GNOME 的 Linux 桌面（KDE Plasma、Hyprland/Sway 等 wlroots 合成器与 X11），以独立桌面应用形态立项（保留本仓库 GNOME 扩展作为 GNOME Wayland 下的零延迟最优端）。
+   - 核心算法层（`geometry`、`selection/model`、`annotation/model`、`pin/model`、`clipboard/model`、`ocr/model` + `ocr/format`、`scroll/model`）与 9 语种翻译 `po/` 可抽离复用或按同等规格移植；Linux 端通过 AppImage / Flatpak / `.deb` / `.rpm` 分发，不限定单一发行版。
+
