@@ -565,3 +565,9 @@ msgstr "이 핀 숨기기"
 
 msgid "Rotate 90°"
 msgstr "90° 회전"
+
+msgid "Capture in %1 s"
+msgstr "%1초 후 캡처"
+
+msgid "Capturing in %1 s"
+msgstr "%1초 후 캡처 중"

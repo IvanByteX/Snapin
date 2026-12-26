@@ -565,3 +565,9 @@ msgstr "このピンを隠す"
 
 msgid "Rotate 90°"
 msgstr "90°回転"
+
+msgid "Capture in %1 s"
+msgstr "%1 秒後にキャプチャ"
+
+msgid "Capturing in %1 s"
+msgstr "%1 秒後に撮影"

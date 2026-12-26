@@ -33,6 +33,7 @@ export function createPanel(
     clips: PanelClipboard,
     shortcut: (key: ShortcutSettingKey) => string,
     capture: () => void,
+    captureDelayed: (seconds: number) => void,
     preferences: () => void,
 ) {
     const button = new PanelMenu.Button(0.5, 'Snapin');
@@ -68,6 +69,8 @@ export function createPanel(
     }
     menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem('Snapin'));
     const shot = item(capture, 'shortcut-capture');
+    const delay3 = item(() => captureDelayed(3));
+    const delay5 = item(() => captureDelayed(5));
     const pin = item(() => void pins.pinFromClipboard(), 'shortcut-pin');
     const history = new PopupMenu.PopupSubMenuMenuItem('');
     const historyHint = new St.Label({
@@ -174,6 +177,8 @@ export function createPanel(
     function refresh() {
         const tr = translate();
         shot.update(tr('Capture'));
+        delay3.update(tr('Capture in %1 s').replace('%1', '3'));
+        delay5.update(tr('Capture in %1 s').replace('%1', '5'));
         pin.update(tr('Pin to Screen'));
         refreshHistory(tr);
         toggle.update(pins.anyShown ? tr('Hide All Pins') : tr('Show All Pins'));

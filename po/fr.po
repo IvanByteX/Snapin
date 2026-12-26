@@ -565,3 +565,9 @@ msgstr "Masquer cette épingle"
 
 msgid "Rotate 90°"
 msgstr "Pivoter de 90°"
+
+msgid "Capture in %1 s"
+msgstr "Capture dans %1 s"
+
+msgid "Capturing in %1 s"
+msgstr "Capture dans %1 s"

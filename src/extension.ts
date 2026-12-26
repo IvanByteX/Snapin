@@ -2,7 +2,7 @@ import {ocrLanguage} from './ocr/model.js';
 import {readAiConfig, runAiCleanup} from './platform/ai.js';
 import {recognize} from './platform/ocr.js';
 import {openOcrPanel} from './selection/ocr-panel.js';
-import {surfaceTheme} from './platform/controls.js';
+import {iconButton, surfaceTheme} from './platform/controls.js';
 import {createPanel} from './platform/panel.js';
 import Shell from 'gi://Shell';
 import Clutter from 'gi://Clutter';
@@ -12,6 +12,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {
+    addPinChrome,
     bind,
     copy,
     copyText,
@@ -27,7 +28,9 @@ import {
     nextFrame,
     pickColorFromSnapshot,
     present,
+    raisePinChrome,
     release,
+    removePinChrome,
     resumeOverlay,
     runRenderWorker,
     runSaveDialog,
@@ -83,6 +86,7 @@ export default class Snapin extends Extension {
     private session?: SelectionSession;
     private clipboardPanel?: ClipboardPanelHandle;
     private scroll?: ScrollSession;
+    private countdown?: {timerId: number; pill: St.BoxLayout; remaining: number};
     private lastSelection: SavedSelection | null = null;
     private clips = new ClipHistory<ClipEntry>();
     private nextClipId = 1;
@@ -145,6 +149,7 @@ export default class Snapin extends Extension {
             },
             key => this.bindings.get(key)?.accel ?? '',
             () => void this.start(),
+            seconds => this.startDelayed(seconds),
             () => this.openPreferences(),
         );
 
@@ -179,6 +184,7 @@ export default class Snapin extends Extension {
             this.stop();
         });
         const overview = Main.overview.connect('showing', () => {
+            this.cancelCountdown();
             this.scroll?.abort();
         });
         cleanups.push(
@@ -251,7 +257,65 @@ export default class Snapin extends Extension {
         }
     }
 
+    private cancelCountdown() {
+        if (!this.countdown) return;
+        const active = this.countdown;
+        this.countdown = undefined;
+        if (active.timerId) GLib.Source.remove(active.timerId);
+        removePinChrome(active.pill);
+        active.pill.destroy();
+    }
+
+    startDelayed(seconds: number) {
+        const secs = Math.max(1, Math.min(10, Math.round(seconds)));
+        this.cancelCountdown();
+        if (this.scroll) this.scroll.abort();
+        if (this.state !== 'idle' || Number(Main.actionMode) !== Shell.ActionMode.NORMAL) return;
+        const tr = this.translate();
+        const pill = new St.BoxLayout({
+            name: 'snapin-countdown',
+            style_class: 'snapin-toolbar snapin-countdown ' + surfaceTheme(),
+            reactive: true,
+        });
+        const label = new St.Label({
+            style_class: 'snapin-scroll-status',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        const cancelBtn = iconButton('close', tr('Cancel'), tr('Cancel'));
+        cancelBtn.connect('clicked', () => this.cancelCountdown());
+        pill.add_child(label);
+        pill.add_child(cancelBtn);
+        addPinChrome(pill);
+        raisePinChrome(pill);
+
+        const mon = this.pointerMonitor();
+        const update = (rem: number) => {
+            label.text = tr('Capturing in %1 s').replace('%1', String(rem));
+            const [, pw] = pill.get_preferred_width(-1);
+            pill.set_position(Math.round(mon.x + (mon.width - pw) / 2), mon.y + 44);
+        };
+        const state = {timerId: 0, pill, remaining: secs};
+        this.countdown = state;
+        update(secs);
+        state.timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
+            if (this.countdown !== state) return GLib.SOURCE_REMOVE;
+            state.remaining--;
+            if (state.remaining > 0) {
+                update(state.remaining);
+                return GLib.SOURCE_CONTINUE;
+            }
+            state.timerId = 0;
+            this.cancelCountdown();
+            void (async () => {
+                await nextFrame();
+                void this.start();
+            })();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
     private stop() {
+        this.cancelCountdown();
         this.generation++;
         this.state = 'idle';
         this.cancel?.cancel();
@@ -456,6 +520,7 @@ export default class Snapin extends Extension {
     }
 
     private async start(pin?: PinEdit) {
+        this.cancelCountdown();
         if (this.scroll) this.scroll.abort();
         if (this.state !== 'idle') return;
         const settings = this.settings ?? this.getSettings();

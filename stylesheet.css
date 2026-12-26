@@ -215,6 +215,7 @@
     background-color: transparent;
 }
 .snapin-scroll-hud { padding: 6px 10px; spacing: 6px; }
+.snapin-countdown { padding: 6px 12px; spacing: 8px; }
 .snapin-scroll-status {
     font-size: 13px;
     font-weight: 600;
@@ -291,7 +292,8 @@
 .snapin-high-contrast .snapin-clip-panel,
 .snapin-high-contrast.snapin-pin-actions,
 .snapin-high-contrast.snapin-context-menu,
-.snapin-high-contrast.snapin-scroll-hud {
+.snapin-high-contrast.snapin-scroll-hud,
+.snapin-high-contrast.snapin-countdown {
     background-color: #000000;
     color: #ffffff;
     border: 2px solid #ffffff;
@@ -303,7 +305,8 @@
 .snapin-light.snapin-high-contrast .snapin-clip-panel,
 .snapin-light.snapin-high-contrast.snapin-pin-actions,
 .snapin-light.snapin-high-contrast.snapin-context-menu,
-.snapin-light.snapin-high-contrast.snapin-scroll-hud {
+.snapin-light.snapin-high-contrast.snapin-scroll-hud,
+.snapin-light.snapin-high-contrast.snapin-countdown {
     background-color: #ffffff;
     color: #000000;
     border: 2px solid #000000;

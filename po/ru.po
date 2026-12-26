@@ -565,3 +565,9 @@ msgstr "Скрыть эту закрепку"
 
 msgid "Rotate 90°"
 msgstr "Повернуть на 90°"
+
+msgid "Capture in %1 s"
+msgstr "Снимок через %1 с"
+
+msgid "Capturing in %1 s"
+msgstr "Снимок через %1 с"

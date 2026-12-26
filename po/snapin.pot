@@ -77,6 +77,12 @@ msgstr ""
 msgid "Capture failed. Try again or use Print."
 msgstr ""
 
+msgid "Capture in %1 s"
+msgstr ""
+
+msgid "Capturing in %1 s"
+msgstr ""
+
 msgid "Change"
 msgstr ""
 

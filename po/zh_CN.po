@@ -577,3 +577,9 @@ msgstr "隐藏当前贴图"
 
 msgid "Rotate 90°"
 msgstr "顺时针旋转 90°"
+
+msgid "Capture in %1 s"
+msgstr "延时 %1 秒截图"
+
+msgid "Capturing in %1 s"
+msgstr "%1 秒后截图"

@@ -565,3 +565,9 @@ msgstr "Diesen Pin ausblenden"
 
 msgid "Rotate 90°"
 msgstr "Um 90° drehen"
+
+msgid "Capture in %1 s"
+msgstr "Aufnahme in %1 s"
+
+msgid "Capturing in %1 s"
+msgstr "Aufnahme in %1 s"

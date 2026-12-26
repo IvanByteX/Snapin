@@ -565,3 +565,9 @@ msgstr "Ocultar esta fijación"
 
 msgid "Rotate 90°"
 msgstr "Rotar 90°"
+
+msgid "Capture in %1 s"
+msgstr "Capturar en %1 s"
+
+msgid "Capturing in %1 s"
+msgstr "Capturando en %1 s"

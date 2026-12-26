@@ -1,6 +1,6 @@
 {
   "name": "snapin",
-  "version": "1.2.0-alpha.5",
+  "version": "1.2.0-alpha.6",
   "description": "Capture, annotate and pin selections on GNOME Shell.",
   "license": "GPL-3.0-or-later",
   "repository": {
@@ -21,7 +21,8 @@
     "verify:release": "pnpm run package && bash tests/release-verify.sh",
     "test:edit": "pnpm run package && SNAPIN_EDIT=1 bash tests/session.sh",
     "test:repeat": "pnpm run package && SNAPIN_REPEAT=1 bash tests/session.sh",
-    "test:ocr": "pnpm run package && SNAPIN_OCR=1 bash tests/session.sh"
+    "test:ocr": "pnpm run package && SNAPIN_OCR=1 bash tests/session.sh",
+    "bench:ocr": "node scripts/ocr-benchmark.mjs"
   },
   "devDependencies": {
     "@girs/gnome-shell": "^50.0.4",
