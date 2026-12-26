@@ -1,0 +1,9 @@
+<schemalist>
+  <schema id="org.gnome.shell.extensions.snapin" path="/org/gnome/shell/extensions/snapin/">
+    <key name="language" type="s">
+      <choices><choice value="system"/><choice value="zh_CN"/><choice value="en"/></choices>
+      <default>'system'</default>
+      <summary>Interface language</summary>
+    </key>
+  </schema>
+</schemalist>

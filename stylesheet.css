@@ -1,0 +1,12 @@
+.snapin-caption {
+    background-color: rgba(17, 23, 33, 0.96);
+    color: white;
+    padding: 7px 13px;
+    border: 1px solid #8396a9;
+    border-radius: 9px;
+    font-weight: bold;
+    font-size: 14px;
+}
+.snapin-mask { background-color: rgba(5, 12, 24, 0.36); }
+.snapin-border { border: 1px solid #63e4ff; }
+.snapin-handle { background-color: white; border: 1px solid #056382; border-radius: 5px; }

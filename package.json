@@ -1,0 +1,20 @@
+{
+  "name": "snapin",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.31.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "node scripts/catalog.mjs && tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "test": "pnpm run build && node --test tests/*.test.mjs",
+    "package": "pnpm run build && node scripts/package.mjs",
+    "integration": "pnpm run package && bash tests/session.sh"
+  },
+  "devDependencies": {
+    "@girs/gnome-shell": "^50.0.4",
+    "gettext-parser": "^8.0.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3"
+  }
+}

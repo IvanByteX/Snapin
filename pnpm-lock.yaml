@@ -1,0 +1,895 @@
+---
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    configDependencies: {}
+    packageManagerDependencies:
+      pnpm:
+        specifier: 12.31.0
+        version: 12.31.0
+
+packages:
+
+  '@pnpm/exe.android-arm64@12.31.0':
+    resolution: {integrity: sha512-myc3sYU2sGtWKwjdAGNvrC0WnKivnc7DQATat9uV09EhvHV42u5hzbD6E261g51cTYsLBLlWPi0c6Tk9iRmjfw==}
+    cpu: [arm64]
+    os: [android]
+
+  '@pnpm/exe.android-x64@12.31.0':
+    resolution: {integrity: sha512-wa9e51sHh04Ug2HlLRJLVIPHeVoq0NyLQuti7/9PZGTrVlxZSfMh/z1+x1QXUWuxV44bgPnyvmYL3PL7T+QYpw==}
+    cpu: [x64]
+    os: [android]
+
+  '@pnpm/exe.darwin-arm64@12.31.0':
+    resolution: {integrity: sha512-3lh5EZ3/x7mqcmhMcPeQNesUEP7cshw/xi2hiC7Agsv0MtFXaDuEYXSBafADmVjh04zKNQSbDoM3sLvnujHSiw==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@pnpm/exe.darwin-x64@12.31.0':
+    resolution: {integrity: sha512-n42JtIdYRR2a+hjSscRH18q0igZPhr5mX8DOyRpRBX48pRwgRftlarqQwZZQ4etadE17+NHJX3rlS77940fWCQ==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@pnpm/exe.freebsd-x64@12.31.0':
+    resolution: {integrity: sha512-7j5KJQBz5rlB4lmHP4IKdd598kUDSzyETEW7pUHMcqHTO5Ofwt461b4S8D0H4p2BNqL9k8PyYGJffl7elb+hZQ==}
+    cpu: [x64]
+    os: [freebsd]
+
+  '@pnpm/exe.linux-arm64-musl@12.31.0':
+    resolution: {integrity: sha512-LNjpKM5x3Nu2LqIHfn1QBD6CssAPcpUeOlnwPW8+hTEl9SXm+X0GIm749YiI4e8ZEKCvUgnkJCtNjA3CRCMAlg==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@pnpm/exe.linux-arm64@12.31.0':
+    resolution: {integrity: sha512-zsHXvsTqMDcydOY6DGD4JeNqWJD74IGPk+UodofXCAqBQza1BKnatmJJgoryqP6Mspnc4+cIdGXSlykB4mwbHg==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-loong64@12.31.0':
+    resolution: {integrity: sha512-3t6Kf8E0i2BGAfuZrlDhW+ss66MhtCMvS0wN8F50FD/Mj6v/TjoVVnC0NW2XOYvjDDPIGnAcE18nYeHQQqo80w==}
+    cpu: [loong64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-ppc64@12.31.0':
+    resolution: {integrity: sha512-vThFJ1mSUaT0XpBKDk4/TPLU2pKI0KBH1psQx755ulvv5kQKBrzHbibSEV9+2FBIsAse/ZUELb5/Hf7sfvdNLQ==}
+    cpu: [ppc64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-riscv64@12.31.0':
+    resolution: {integrity: sha512-hbwxUdpoAvwvS4hGAXgKeaTZobHvE5UpuaMkuEN58x7hwAN/WgG0vm5kATtvfm0YCP+0lS0xn0u9QHrsyCFYzQ==}
+    cpu: [riscv64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-s390x@12.31.0':
+    resolution: {integrity: sha512-El49fqB5a4pHQXIf4eX+OzWb7+3ehVbiWBAkLp2eZVr3NDPbacR+2L8sC01nk+iljtypSTzOQcIxapMZuzV2Aw==}
+    cpu: [s390x]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-x64-musl@12.31.0':
+    resolution: {integrity: sha512-50WiKd0HLE2qx21OzK+l1WBGOxJJlyE7d/Cg++UH6WLxIxptK7RNbHbF7pgz0qXtOtZP5pUKLf/W1CpK3iRlMg==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@pnpm/exe.linux-x64@12.31.0':
+    resolution: {integrity: sha512-FbXjzFxWxRxmNgeD6M6/YIHQuA+z3/hyvlPqCvrfe8aN0vekv+QUp7FrutIwqd2iqhOSuZWQHCTulRdCV/Qz6g==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.netbsd-x64@12.31.0':
+    resolution: {integrity: sha512-9ZUyCb9MhLbHXiug3cxupBccda4n8OBFzOEfEe50tC2DUmS6lrfpeznHsi0k5DrNMpW9zuQs46/dGoRnUdl1oQ==}
+    cpu: [x64]
+    os: [netbsd]
+
+  '@pnpm/exe.win32-arm64@12.31.0':
+    resolution: {integrity: sha512-wb17+z33doGg4urel6mlxqF+DeA7nuD05fgtRrXt+zDZeXDkyReEh5t16S4SiKt9bPcixhRO2CcxXkSlvpSkHA==}
+    cpu: [arm64]
+    os: [win32]
+
+  '@pnpm/exe.win32-x64@12.31.0':
+    resolution: {integrity: sha512-Nhj88NukbtfxL4tkH7S050ALVyNWASRIUnWaWccd4QRcDEansWbirYajrm/FeZt+VLz4gmi9lUGNi78wl0vT6Q==}
+    cpu: [x64]
+    os: [win32]
+
+  pnpm@12.31.0:
+    resolution: {integrity: sha512-kM3+6MZe+YIIFSUmk7DKFNFrsVKD+1cp2Cs33DPEb2mg3CU5wMyop/c3paHiCjUdYwYRzggJUE+CTap+NvS50A==}
+    engines: {node: '>=18'}
+    hasBin: true
+
+snapshots:
+
+  '@pnpm/exe.android-arm64@12.31.0':
+    optional: true
+
+  '@pnpm/exe.android-x64@12.31.0':
+    optional: true
+
+  '@pnpm/exe.darwin-arm64@12.31.0':
+    optional: true
+
+  '@pnpm/exe.darwin-x64@12.31.0':
+    optional: true
+
+  '@pnpm/exe.freebsd-x64@12.31.0':
+    optional: true
+
+  '@pnpm/exe.linux-arm64-musl@12.31.0':
+    optional: true
+
+  '@pnpm/exe.linux-arm64@12.31.0':
+    optional: true
+
+  '@pnpm/exe.linux-loong64@12.31.0':
+    optional: true
+
+  '@pnpm/exe.linux-ppc64@12.31.0':
+    optional: true
+
+  '@pnpm/exe.linux-riscv64@12.31.0':
+    optional: true
+
+  '@pnpm/exe.linux-s390x@12.31.0':
+    optional: true
+
+  '@pnpm/exe.linux-x64-musl@12.31.0':
+    optional: true
+
+  '@pnpm/exe.linux-x64@12.31.0':
+    optional: true
+
+  '@pnpm/exe.netbsd-x64@12.31.0':
+    optional: true
+
+  '@pnpm/exe.win32-arm64@12.31.0':
+    optional: true
+
+  '@pnpm/exe.win32-x64@12.31.0':
+    optional: true
+
+  pnpm@12.31.0:
+    optionalDependencies:
+      '@pnpm/exe.android-arm64': 12.31.0
+      '@pnpm/exe.android-x64': 12.31.0
+      '@pnpm/exe.darwin-arm64': 12.31.0
+      '@pnpm/exe.darwin-x64': 12.31.0
+      '@pnpm/exe.freebsd-x64': 12.31.0
+      '@pnpm/exe.linux-arm64': 12.31.0
+      '@pnpm/exe.linux-arm64-musl': 12.31.0
+      '@pnpm/exe.linux-loong64': 12.31.0
+      '@pnpm/exe.linux-ppc64': 12.31.0
+      '@pnpm/exe.linux-riscv64': 12.31.0
+      '@pnpm/exe.linux-s390x': 12.31.0
+      '@pnpm/exe.linux-x64': 12.31.0
+      '@pnpm/exe.linux-x64-musl': 12.31.0
+      '@pnpm/exe.netbsd-x64': 12.31.0
+      '@pnpm/exe.win32-arm64': 12.31.0
+      '@pnpm/exe.win32-x64': 12.31.0
+
+---
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    devDependencies:
+      '@girs/gnome-shell':
+        specifier: ^50.0.4
+        version: 50.0.4
+      gettext-parser:
+        specifier: ^8.0.0
+        version: 8.0.0
+      prettier:
+        specifier: ^3.10.3
+        version: 3.10.3
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+packages:
+
+  '@girs/accountsservice-1.0@4.9.0':
+    resolution: {integrity: sha512-rhQgMjVqU1/SmYp4LPZt9u0xpyKoQCrFsedmSSlqZkMSQiZ1/G/UnXBn01RTPw3vtFSAZmqLor547GEVKk6x8w==}
+
+  '@girs/adw-1@4.9.0':
+    resolution: {integrity: sha512-aFGYthrzCwsIxtLvoDn6LXVGAxqBhoF/Cdu46MMI6mxy2VTO3dr53QAzA7KqUtHgzD2TTzWwGm8iN1NCiS6cmw==}
+
+  '@girs/atk-1.0@4.9.0':
+    resolution: {integrity: sha512-xLLVjyFeCoOIlTW86WmmX+An7h3hc9HT51hQh4J1VjB28BrSIlu4DL5vldIiwEFMUfJAAsTHP0TSeRj1fCrRpw==}
+
+  '@girs/cairo-1.0@4.9.0':
+    resolution: {integrity: sha512-4k48vMxVsHVNFz2Ow/tqtqaImhHBDbVUMy1gTO1+O3Pst2VZs9xHlKZsnsepWTs1NNvR1/ppqCS1MXjfrGr0ag==}
+
+  '@girs/clutter-18@4.9.0':
+    resolution: {integrity: sha512-sJNixTPIrnB5hR7KyazsuB7QyOOPafh+j3uvXD3sohyxpWNKnhUErWMtAl2umybLRLZfgW9pXVgdirvCPZ87Lg==}
+
+  '@girs/cogl-18@4.9.0':
+    resolution: {integrity: sha512-p2AEpE7p51Bg85FztwIXbURFFRa+flwrmeiqngj7jMuJ6qbUBdS28TCEHQkruXT4+NTibZPqxm59Q12TNjX9Pw==}
+
+  '@girs/freetype2-2.0@4.9.0':
+    resolution: {integrity: sha512-WzRbjGI34XPCRZQxf3O6BkycvoZBtgrw+6CKr6/Kt4vtc6Bq6wLNuIClqfFtKmOpcRNSLKt/uCW9IF/vbyl/dg==}
+
+  '@girs/gck-2@4.9.0':
+    resolution: {integrity: sha512-+FZJo134OnlicT+kCBNeyElVTOYlM6MTtsF1MUGHLLjhYhoZ22oFWqZr2Bwfq7iiuRI+Zve2yo0+Syd0ERNWUw==}
+
+  '@girs/gcr-4@4.9.0':
+    resolution: {integrity: sha512-c/5BjxJ2vVOnQDQWT+iyE+ZkV/zJzm+FCb4J/UqvzEg+xHYo0uUfGY9wzXB2SEQY4KJ7SEA/v76PpE13T7P1iw==}
+
+  '@girs/gdesktopenums-3.0@4.9.0':
+    resolution: {integrity: sha512-AMfXl0zYrtdvJeRwo7BjoxQm7YnrnJLMY7qYjvkeSudZ3AZNUMrDKVCpxlRaTtloP9TCycMhhdpnk8CRHUf2Tg==}
+
+  '@girs/gdk-4.0@4.9.0':
+    resolution: {integrity: sha512-iWzhHgGqomiLtwbLY49pZ7MpZ40YYRtzjJ9YvXND2zkN56bZMqiXVRhAuHwDqzEbFtM9p/Pd8Q5DB2LrjIRERw==}
+
+  '@girs/gdkpixbuf-2.0@4.9.0':
+    resolution: {integrity: sha512-M5TTMRTKuCRJo4JXJGqTnqED+g2rWFfWFuTka9fnY/NRkwF8soZD+LNy2z58JvVPoNeim4Q1xp1NYpNAxQc/qQ==}
+
+  '@girs/gdm-1.0@4.9.0':
+    resolution: {integrity: sha512-ID75rAR7ND7ngpaXn8CwqoPOGJVsvqTTgMhavN3Uzq/46y3WU/GdXAD4r/zEp8NhPn7p0vcbNF+KRKbkcU6Y4A==}
+
+  '@girs/gio-2.0@4.9.0':
+    resolution: {integrity: sha512-3n39vbeOmX1CggTz4vTn+xKpa9wpVe39/gLwoBY6kaXE40OLy6xmNQMB6Nhyutj00acb22fDUx81q6UgQ9gvVg==}
+
+  '@girs/giounix-2.0@4.9.0':
+    resolution: {integrity: sha512-OCinDBCoAvDFrXmIWDUYzXG5AMXnzhQH77ua1r81RiXfkzYLVh5mbVavTviE/k0OY+MDqWQUb5zkC2w8vfNkfg==}
+
+  '@girs/gjs@4.9.0':
+    resolution: {integrity: sha512-RxEqCV2ANcz1SrF7nh54mUpe9Oq9YA5HuG+5q/pWToULvCr/sKtMbpNSRsAaS/xgpP7y2qGjX68YVhPjk/gHXg==}
+
+  '@girs/gl-1.0@4.9.0':
+    resolution: {integrity: sha512-3mYwXT28bx9ZDlMFliC9NucTRqzSEAManl4GhOP9o/mFUi+VieAbAbtkWLVQvIGfiTnietjZPgeI4JcobozgHA==}
+
+  '@girs/glib-2.0@4.9.0':
+    resolution: {integrity: sha512-ylAlrPtjVokPumJbbGQUGT1JSLtR6whvzU2DKVEoVO67h2yqZ37TFYBihwtskVf0/BfLNHdpGj2JPS+wMHJfuQ==}
+
+  '@girs/gmodule-2.0@4.9.0':
+    resolution: {integrity: sha512-vH75DrILqwaSu2TBgoEeiQlJywLpjGGHSFcT+IQA+iiF+91I2Kqi3KHE9AidxpG226HaRvW+ZNWFECdEV4tPVw==}
+
+  '@girs/gnome-shell@50.0.4':
+    resolution: {integrity: sha512-69phtdJHMPUBxVRDqfE4JWSZeauTIl0zFuILMIkJbqyHOb1U9sxN7yN59x+pJWGxVTktFz/Y9uXKjDzOcHlYFA==}
+
+  '@girs/gnomebg-4.0@4.9.0':
+    resolution: {integrity: sha512-aMveqDMtQ6rR4xAH00Jtgk2diiD0CIzJKwlVeiuYFRXfFC4MnIQIqxvtHGnpA8Xa/nU7LeubWlMatXFVYLzjTg==}
+
+  '@girs/gnomebluetooth-3.0@4.9.0':
+    resolution: {integrity: sha512-T2kiFVGwg0+ltmDpuZn08RcZAAgLfT0nPLvGncPAGkw+HQmXVdT4qMt/br3pBQAY0+wLhugTgb8muWJ3df7u5A==}
+
+  '@girs/gnomedesktop-4.0@4.9.0':
+    resolution: {integrity: sha512-oEdvsFKCNpEGiRYrPcBkPmp9DfQx7/2ZWUUDU9q+1Qjsjv1z+MdCduxov3x1+OhUpXO0RjQZwfmMxO8ZymDJIQ==}
+
+  '@girs/gobject-2.0@4.9.0':
+    resolution: {integrity: sha512-zEkMERp6u2APCkq1mFnkykxDS9Hqsawun0hiJ5L1fyFv0MWMscVvocyunS8zvsSiu2bsIqqj6F2t0qfNNsZIIg==}
+
+  '@girs/graphene-1.0@4.9.0':
+    resolution: {integrity: sha512-8XPKRlHPzUjXekxAzEWUWwcfC5mwEw2WCpzZ7es1rUCRFB8tjSZWGxqMErHN9hLft7Yd5rtXq8DlUrcmLW/PSg==}
+
+  '@girs/gsk-4.0@4.9.0':
+    resolution: {integrity: sha512-UJyrz2OHu2Fu2fbdo9oq4zyIp8XApKWlXfevLxkWndO/xTRL89WDJBzbh7AzdaDXE9MFbaZwdAla5jQ07wAD/g==}
+
+  '@girs/gtk-4.0@4.9.0':
+    resolution: {integrity: sha512-YuAbI8fVdZylJTvKfap8QQdATsB4s4zMcgkGm9Sro+ZwucUA0QAHSczsc/snqVtUvmpZoPOXan5+MKt7nMmPOg==}
+
+  '@girs/gvc-1.0@4.9.0':
+    resolution: {integrity: sha512-3MUHf6ECC1zYQtfY013Yt+Qm7qlHZe0HvO3ldVaY9b2D0IE8467+suy62LjVheUNNOzwvWiCWLkzh24kTVSyVA==}
+
+  '@girs/harfbuzz-0.0@4.9.0':
+    resolution: {integrity: sha512-7DoBhKUSynQxc/E76KZ1yWBd777NU/JPrBtvv5mBnkfBqxz0LwFFuDcn0iYFTKJ51GgyOfJv6dY5AEEP15n/Kg==}
+
+  '@girs/meta-18@4.9.0':
+    resolution: {integrity: sha512-RxE/sMdMv8wBf3BqDEDWGNcCTK2Ifp96WD5eqhpi3N7eqGfV7Jc6yonogX4LDXcRUC35i6s1Ihp25AAKPtCu8w==}
+
+  '@girs/mtk-18@4.9.0':
+    resolution: {integrity: sha512-np1v0eSs0Rg9Vafw8IR0VRVNaU4rvEztBW35P4AxjvnxQYX1pvb05mwmlM6CvFtgPvdBUc3NkfZ2JutaeFe/kA==}
+
+  '@girs/nm-1.0@4.9.0':
+    resolution: {integrity: sha512-/h7siAsQl39e8OC2eDMotMh7QbiXfcgprDFV+YYRHdH3h6PgBrl2wY7sd6y0J9VRoIWD9C+X6XnAcDuC+GU9gw==}
+
+  '@girs/pango-1.0@4.9.0':
+    resolution: {integrity: sha512-WxsQXqenTFNkZB24666aZPuE0BJF0ofx9mhLGXJ99ZpR7yyQY9hwuO6XfECYeKcPQV0Wu47vOtEH1lh1i4GZiQ==}
+
+  '@girs/pangocairo-1.0@4.9.0':
+    resolution: {integrity: sha512-4h+8a+6HAkVYsOnbh0BBs5fN/GMqMdi6VkU8vKK60+kqeFjTjtAVQE0W0Qc/OJEVP6Jb8eDph8BPHQEn6a06OQ==}
+
+  '@girs/polkit-1.0@4.9.0':
+    resolution: {integrity: sha512-g1aZ9/sMAoDyiq+ofqgZSdstv/pZvI/8Z01tjS8bmMccN1+51pEAWn7sg7hBltNE+92kEEExbDygmMGXNjfD/g==}
+
+  '@girs/polkitagent-1.0@4.9.0':
+    resolution: {integrity: sha512-bbvRhp+z7veoNn/G+6dn2eq6OQAebVKQ3feYCd48H2KJIfJ30kbU9oGNnHDpeXzv2ybcepUzACNE1wRNTKgsRg==}
+
+  '@girs/shell-18@4.9.0':
+    resolution: {integrity: sha512-nqoBZlo0BRE3OsKskzCej6Fp09ZWXS3ZvWNeVEiLwvci3KImsIW6AkEv+NrvlUYO3E9UF5aYDHABFNWvHZLZEA==}
+
+  '@girs/shew-0@4.9.0':
+    resolution: {integrity: sha512-fW4pl8JDRll47YQMAmqEUSQDCZhk4scEEvRsvExLGrWc6MygdwRbFA+04ra+zgRO365k4j7t5gFC1R1/0X99OQ==}
+
+  '@girs/st-18@4.9.0':
+    resolution: {integrity: sha512-VMdgmklmH2wDc0CgASmUQDtruTmQCdIqWm8/5F6Ks5URDkP3FRucrq88avXlaerWRN/dwikYT0UQfJPT+Dw8IQ==}
+
+  '@girs/upowerglib-1.0@4.9.0':
+    resolution: {integrity: sha512-wGptYb4WqkVElyi55ThMcfEumwgx5io6dN1aGzKYyxtyamrPLCKHwt3NGRXYXDR9fKkTTpEA6IdYvLF7717lqQ==}
+
+  '@girs/xfixes-4.0@4.9.0':
+    resolution: {integrity: sha512-vyCuTgWrgHAGSP3DYrNgP73nQ5AsyGvjjLLapjU06jUJkixxCd0wceXrkFnVJQsXjUT3nfU9yXgdy2vZsJnBVA==}
+
+  '@girs/xlib-2.0@4.9.0':
+    resolution: {integrity: sha512-jOMEq91LT410DiJwDo7Xq5yLp5Al0seYZy+rF2YpGUvyfCxOgkmLPTWvhSc4IEJ4AMv+C4d/2suvGh3OUiTHJg==}
+
+  abort-controller@3.0.0:
+    resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
+    engines: {node: '>=6.5'}
+
+  base64-js@1.5.1:
+    resolution: {integrity: sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==}
+
+  buffer@6.0.3:
+    resolution: {integrity: sha512-FTiCpNxtwiZZHEZbcbTIcZjERVICn9yq/pDFkTl95/AxzD1naBctN7YO68riM/gLSDY7sdrMby8hofADYuuqOA==}
+
+  content-type@1.0.5:
+    resolution: {integrity: sha512-nTjqfcBFEipKdXCv4YDQWCfmcLZKm81ldF0pAopTvyrFGVbcR6P/VAAd5G7N+0tTr8QqiU0tFadD6FK4NtJwOA==}
+    engines: {node: '>= 0.6'}
+
+  encoding@0.1.14:
+    resolution: {integrity: sha512-pqH+jIxIhwX5U4w+Tnu3jjowTo5QTACbqef2C5Cw2RhApr7COQqgnai53u8VbtqjWRcSoAcTf7uZ62dO5kC8Iw==}
+    engines: {node: '>=20.0.0'}
+
+  event-target-shim@5.0.1:
+    resolution: {integrity: sha512-i/2XbnSz/uxRCU6+NdVJgKWDTM427+MqYbkQzD321DuCQJUqOuJKIA0IM2+W2xtYHdKOmZ4dR6fExsd4SXL+WQ==}
+    engines: {node: '>=6'}
+
+  events@3.3.0:
+    resolution: {integrity: sha512-mQw+2fkQbALzQ7V0MY0IqdnXNOeTtP4r0lN9z7AAawCXgqea7bDii20AYrIBrFd/Hx0M2Ocz6S111CaFkUcb0Q==}
+    engines: {node: '>=0.8.x'}
+
+  gettext-parser@8.0.0:
+    resolution: {integrity: sha512-eFmhDi2xQ+2reMRY2AbJ2oa10uFOl1oyGbAKdCZiNOk94NJHi7aN0OBELSC9v35ZAPQdr+uRBi93/Gu4SlBdrA==}
+    engines: {node: '>=18'}
+
+  iconv-lite@0.7.3:
+    resolution: {integrity: sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==}
+    engines: {node: '>=0.10.0'}
+
+  ieee754@1.2.1:
+    resolution: {integrity: sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA==}
+
+  prettier@3.10.3:
+    resolution: {integrity: sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA==}
+    engines: {node: '>=14'}
+    hasBin: true
+
+  process@0.11.10:
+    resolution: {integrity: sha512-cdGef/drWFoydD1JsMzuFf8100nZl+GT+yacc2bEced5f9Rjk4z+WtFUTBu9PhOi9j/jfmBPu0mMEY4wIdAF8A==}
+    engines: {node: '>= 0.6.0'}
+
+  readable-stream@4.8.0:
+    resolution: {integrity: sha512-2jhTTU3Eilp/2DMT71gbcoqC35eQHasMJH0RHkYxwlxIv3+FR6Y5xAFZIwEGLxKkjZYEFlsiMNIdwUqjK2lLHQ==}
+    engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
+
+  safe-buffer@5.2.1:
+    resolution: {integrity: sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ==}
+
+  safer-buffer@2.1.2:
+    resolution: {integrity: sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==}
+
+  string_decoder@1.4.0:
+    resolution: {integrity: sha512-r8azg21Y67ckRmeG0hHol5CeDXMs4ZFkFT6eXMO39hX7khvJcopBcYTCeWZ0rQXkMoPh8lVdbjmsOMGL8krxRQ==}
+
+  typescript@5.9.3:
+    resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
+snapshots:
+
+  '@girs/accountsservice-1.0@4.9.0':
+    dependencies:
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/adw-1@4.9.0':
+    dependencies:
+      '@girs/cairo-1.0': 4.9.0
+      '@girs/freetype2-2.0': 4.9.0
+      '@girs/gdk-4.0': 4.9.0
+      '@girs/gdkpixbuf-2.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/graphene-1.0': 4.9.0
+      '@girs/gsk-4.0': 4.9.0
+      '@girs/gtk-4.0': 4.9.0
+      '@girs/harfbuzz-0.0': 4.9.0
+      '@girs/pango-1.0': 4.9.0
+      '@girs/pangocairo-1.0': 4.9.0
+
+  '@girs/atk-1.0@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/cairo-1.0@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/clutter-18@4.9.0':
+    dependencies:
+      '@girs/atk-1.0': 4.9.0
+      '@girs/cairo-1.0': 4.9.0
+      '@girs/cogl-18': 4.9.0
+      '@girs/freetype2-2.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/gl-1.0': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/graphene-1.0': 4.9.0
+      '@girs/harfbuzz-0.0': 4.9.0
+      '@girs/mtk-18': 4.9.0
+      '@girs/pango-1.0': 4.9.0
+
+  '@girs/cogl-18@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/gl-1.0': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/graphene-1.0': 4.9.0
+      '@girs/mtk-18': 4.9.0
+
+  '@girs/freetype2-2.0@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/gck-2@4.9.0':
+    dependencies:
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/gcr-4@4.9.0':
+    dependencies:
+      '@girs/gck-2': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/gdesktopenums-3.0@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/gdk-4.0@4.9.0':
+    dependencies:
+      '@girs/cairo-1.0': 4.9.0
+      '@girs/freetype2-2.0': 4.9.0
+      '@girs/gdkpixbuf-2.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/harfbuzz-0.0': 4.9.0
+      '@girs/pango-1.0': 4.9.0
+      '@girs/pangocairo-1.0': 4.9.0
+
+  '@girs/gdkpixbuf-2.0@4.9.0':
+    dependencies:
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/gdm-1.0@4.9.0':
+    dependencies:
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/gio-2.0@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/giounix-2.0@4.9.0':
+    dependencies:
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/gjs@4.9.0':
+    dependencies:
+      '@girs/cairo-1.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/gl-1.0@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/glib-2.0@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/gmodule-2.0@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/gnome-shell@50.0.4':
+    dependencies:
+      '@girs/accountsservice-1.0': 4.9.0
+      '@girs/adw-1': 4.9.0
+      '@girs/atk-1.0': 4.9.0
+      '@girs/clutter-18': 4.9.0
+      '@girs/cogl-18': 4.9.0
+      '@girs/gcr-4': 4.9.0
+      '@girs/gdm-1.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/giounix-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gnomebg-4.0': 4.9.0
+      '@girs/gnomebluetooth-3.0': 4.9.0
+      '@girs/gnomedesktop-4.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/gtk-4.0': 4.9.0
+      '@girs/gvc-1.0': 4.9.0
+      '@girs/meta-18': 4.9.0
+      '@girs/mtk-18': 4.9.0
+      '@girs/polkit-1.0': 4.9.0
+      '@girs/shell-18': 4.9.0
+      '@girs/shew-0': 4.9.0
+      '@girs/st-18': 4.9.0
+      '@girs/upowerglib-1.0': 4.9.0
+
+  '@girs/gnomebg-4.0@4.9.0':
+    dependencies:
+      '@girs/cairo-1.0': 4.9.0
+      '@girs/freetype2-2.0': 4.9.0
+      '@girs/gdesktopenums-3.0': 4.9.0
+      '@girs/gdk-4.0': 4.9.0
+      '@girs/gdkpixbuf-2.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gnomedesktop-4.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/harfbuzz-0.0': 4.9.0
+      '@girs/pango-1.0': 4.9.0
+      '@girs/pangocairo-1.0': 4.9.0
+
+  '@girs/gnomebluetooth-3.0@4.9.0':
+    dependencies:
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/gnomedesktop-4.0@4.9.0':
+    dependencies:
+      '@girs/gdesktopenums-3.0': 4.9.0
+      '@girs/gdkpixbuf-2.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/gobject-2.0@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+
+  '@girs/graphene-1.0@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/gsk-4.0@4.9.0':
+    dependencies:
+      '@girs/cairo-1.0': 4.9.0
+      '@girs/freetype2-2.0': 4.9.0
+      '@girs/gdk-4.0': 4.9.0
+      '@girs/gdkpixbuf-2.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/graphene-1.0': 4.9.0
+      '@girs/harfbuzz-0.0': 4.9.0
+      '@girs/pango-1.0': 4.9.0
+      '@girs/pangocairo-1.0': 4.9.0
+
+  '@girs/gtk-4.0@4.9.0':
+    dependencies:
+      '@girs/cairo-1.0': 4.9.0
+      '@girs/freetype2-2.0': 4.9.0
+      '@girs/gdk-4.0': 4.9.0
+      '@girs/gdkpixbuf-2.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/graphene-1.0': 4.9.0
+      '@girs/gsk-4.0': 4.9.0
+      '@girs/harfbuzz-0.0': 4.9.0
+      '@girs/pango-1.0': 4.9.0
+      '@girs/pangocairo-1.0': 4.9.0
+
+  '@girs/gvc-1.0@4.9.0':
+    dependencies:
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/harfbuzz-0.0@4.9.0':
+    dependencies:
+      '@girs/freetype2-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/meta-18@4.9.0':
+    dependencies:
+      '@girs/atk-1.0': 4.9.0
+      '@girs/cairo-1.0': 4.9.0
+      '@girs/clutter-18': 4.9.0
+      '@girs/cogl-18': 4.9.0
+      '@girs/freetype2-2.0': 4.9.0
+      '@girs/gdesktopenums-3.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/gl-1.0': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/graphene-1.0': 4.9.0
+      '@girs/harfbuzz-0.0': 4.9.0
+      '@girs/mtk-18': 4.9.0
+      '@girs/pango-1.0': 4.9.0
+      '@girs/xfixes-4.0': 4.9.0
+      '@girs/xlib-2.0': 4.9.0
+
+  '@girs/mtk-18@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/graphene-1.0': 4.9.0
+
+  '@girs/nm-1.0@4.9.0':
+    dependencies:
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/pango-1.0@4.9.0':
+    dependencies:
+      '@girs/cairo-1.0': 4.9.0
+      '@girs/freetype2-2.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/harfbuzz-0.0': 4.9.0
+
+  '@girs/pangocairo-1.0@4.9.0':
+    dependencies:
+      '@girs/cairo-1.0': 4.9.0
+      '@girs/freetype2-2.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/harfbuzz-0.0': 4.9.0
+      '@girs/pango-1.0': 4.9.0
+
+  '@girs/polkit-1.0@4.9.0':
+    dependencies:
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/polkitagent-1.0@4.9.0':
+    dependencies:
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/polkit-1.0': 4.9.0
+
+  '@girs/shell-18@4.9.0':
+    dependencies:
+      '@girs/atk-1.0': 4.9.0
+      '@girs/cairo-1.0': 4.9.0
+      '@girs/clutter-18': 4.9.0
+      '@girs/cogl-18': 4.9.0
+      '@girs/freetype2-2.0': 4.9.0
+      '@girs/gck-2': 4.9.0
+      '@girs/gcr-4': 4.9.0
+      '@girs/gdesktopenums-3.0': 4.9.0
+      '@girs/gdkpixbuf-2.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/giounix-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/gl-1.0': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/graphene-1.0': 4.9.0
+      '@girs/gvc-1.0': 4.9.0
+      '@girs/harfbuzz-0.0': 4.9.0
+      '@girs/meta-18': 4.9.0
+      '@girs/mtk-18': 4.9.0
+      '@girs/nm-1.0': 4.9.0
+      '@girs/pango-1.0': 4.9.0
+      '@girs/polkit-1.0': 4.9.0
+      '@girs/polkitagent-1.0': 4.9.0
+      '@girs/st-18': 4.9.0
+      '@girs/xfixes-4.0': 4.9.0
+      '@girs/xlib-2.0': 4.9.0
+
+  '@girs/shew-0@4.9.0':
+    dependencies:
+      '@girs/cairo-1.0': 4.9.0
+      '@girs/freetype2-2.0': 4.9.0
+      '@girs/gdk-4.0': 4.9.0
+      '@girs/gdkpixbuf-2.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/graphene-1.0': 4.9.0
+      '@girs/gsk-4.0': 4.9.0
+      '@girs/gtk-4.0': 4.9.0
+      '@girs/harfbuzz-0.0': 4.9.0
+      '@girs/pango-1.0': 4.9.0
+      '@girs/pangocairo-1.0': 4.9.0
+
+  '@girs/st-18@4.9.0':
+    dependencies:
+      '@girs/atk-1.0': 4.9.0
+      '@girs/cairo-1.0': 4.9.0
+      '@girs/clutter-18': 4.9.0
+      '@girs/cogl-18': 4.9.0
+      '@girs/freetype2-2.0': 4.9.0
+      '@girs/gdesktopenums-3.0': 4.9.0
+      '@girs/gdkpixbuf-2.0': 4.9.0
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/gl-1.0': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+      '@girs/graphene-1.0': 4.9.0
+      '@girs/harfbuzz-0.0': 4.9.0
+      '@girs/meta-18': 4.9.0
+      '@girs/mtk-18': 4.9.0
+      '@girs/pango-1.0': 4.9.0
+      '@girs/xfixes-4.0': 4.9.0
+      '@girs/xlib-2.0': 4.9.0
+
+  '@girs/upowerglib-1.0@4.9.0':
+    dependencies:
+      '@girs/gio-2.0': 4.9.0
+      '@girs/gjs': 4.9.0
+      '@girs/glib-2.0': 4.9.0
+      '@girs/gmodule-2.0': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/xfixes-4.0@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  '@girs/xlib-2.0@4.9.0':
+    dependencies:
+      '@girs/gjs': 4.9.0
+      '@girs/gobject-2.0': 4.9.0
+
+  abort-controller@3.0.0:
+    dependencies:
+      event-target-shim: 5.0.1
+
+  base64-js@1.5.1: {}
+
+  buffer@6.0.3:
+    dependencies:
+      base64-js: 1.5.1
+      ieee754: 1.2.1
+
+  content-type@1.0.5: {}
+
+  encoding@0.1.14:
+    dependencies:
+      iconv-lite: 0.7.3
+
+  event-target-shim@5.0.1: {}
+
+  events@3.3.0: {}
+
+  gettext-parser@8.0.0:
+    dependencies:
+      content-type: 1.0.5
+      encoding: 0.1.14
+      readable-stream: 4.8.0
+      safe-buffer: 5.2.1
+
+  iconv-lite@0.7.3:
+    dependencies:
+      safer-buffer: 2.1.2
+
+  ieee754@1.2.1: {}
+
+  prettier@3.10.3: {}
+
+  process@0.11.10: {}
+
+  readable-stream@4.8.0:
+    dependencies:
+      abort-controller: 3.0.0
+      buffer: 6.0.3
+      events: 3.3.0
+      process: 0.11.10
+      string_decoder: 1.4.0
+
+  safe-buffer@5.2.1: {}
+
+  safer-buffer@2.1.2: {}
+
+  string_decoder@1.4.0:
+    dependencies:
+      safe-buffer: 5.2.1
+
+  typescript@5.9.3: {}

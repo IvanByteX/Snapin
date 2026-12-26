@@ -1,0 +1,10 @@
+{
+  "uuid": "snapin@ivanbyte.local",
+  "name": "Snapin",
+  "description": "Freeze the desktop with F1 and copy a selection as PNG.",
+  "shell-version": ["50"],
+  "version": 1,
+  "version-name": "0.1.0",
+  "settings-schema": "org.gnome.shell.extensions.snapin",
+  "gettext-domain": "snapin"
+}

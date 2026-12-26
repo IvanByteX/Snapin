@@ -1,0 +1,21 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Capture"
+msgstr ""
+
+msgid "Capture failed. Try again or use Print."
+msgstr ""
+
+msgid "Drag to select   ·   Enter or Ctrl+C to copy   ·   Esc to cancel"
+msgstr ""
+
+msgid "Logical %1 × %2   ·   PNG %3 × %4 px"
+msgstr ""
+
+msgid "Select an area on a display"
+msgstr ""
+
+msgid "Shortcut already in use (F1)"
+msgstr ""

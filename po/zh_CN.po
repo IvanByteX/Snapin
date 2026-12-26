@@ -1,0 +1,24 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Snapin 0.1.0\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Capture"
+msgstr "截图"
+
+msgid "Drag to select   ·   Enter or Ctrl+C to copy   ·   Esc to cancel"
+msgstr "拖动框选   ·   Enter 或 Ctrl+C 复制   ·   Esc 取消"
+
+msgid "Logical %1 × %2   ·   PNG %3 × %4 px"
+msgstr "逻辑尺寸 %1 × %2   ·   PNG %3 × %4 像素"
+
+msgid "Select an area on a display"
+msgstr "请在显示器范围内框选"
+
+msgid "Shortcut already in use (F1)"
+msgstr "快捷键已被占用 (F1)"
+
+msgid "Capture failed. Try again or use Print."
+msgstr "截图失败，请重试或使用 Print 键。"

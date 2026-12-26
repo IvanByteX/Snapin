@@ -1,0 +1,6 @@
+.codex-attachments/
+.work/
+node_modules/
+build/
+dist/
+src/i18n/zh.ts
