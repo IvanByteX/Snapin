@@ -583,3 +583,132 @@ msgstr "Автор"
 
 msgid "GitHub"
 msgstr "Репозиторий GitHub"
+
+msgid "AI Code / Table"
+msgstr "ИИ Код / Таблица"
+
+msgid "AI Translate"
+msgstr "ИИ Перевод"
+
+msgid "AI thinking… (%1 chars)"
+msgstr "ИИ обдумывает… (%1 симв.)"
+
+msgid "Active Profile"
+msgstr "Активный профиль"
+
+msgid "Add"
+msgstr "Добавить"
+
+msgid "Add Custom Preset"
+msgstr "Добавить свой пресет"
+
+msgid "Add up to 4 custom AI instructions for OCR review."
+msgstr "Добавьте до 4 пользовательских инструкций ИИ для панели OCR."
+
+msgid "Copy All"
+msgstr "Копировать всё"
+
+msgid "Copy File Path After Saving"
+msgstr "Копировать путь к файлу после сохранения"
+
+msgid "Copy the saved file path to the clipboard when Save As succeeds."
+msgstr "Копировать полный путь сохранённого файла в буфер обмена."
+
+msgid "Could not scan this image."
+msgstr "Не удалось отсканировать это изображение."
+
+msgid "Custom Prompt Presets"
+msgstr "Пользовательские пресеты запросов"
+
+msgid "Dashed Arrow"
+msgstr "Пунктирная стрелка"
+
+msgid "Default Export Format"
+msgstr "Формат экспорта по умолчанию"
+
+msgid "Double Arrow"
+msgstr "Двусторонняя стрелка"
+
+msgid "Export and Saving"
+msgstr "Экспорт и сохранение"
+
+msgid "Filename Preview"
+msgstr "Предпросмотр имени файла"
+
+msgid "Filename Template"
+msgstr "Шаблон имени файла"
+
+msgid "Files are only written when you confirm Save As."
+msgstr "Файлы записываются только после подтверждения «Сохранить как»."
+
+msgid "Found %1 code(s)"
+msgstr "Найдено кодов: %1"
+
+msgid "Instruction Prompt"
+msgstr "Текст инструкции"
+
+msgid "JPEG Image"
+msgstr "Изображение JPEG"
+
+msgid "No QR code or barcode found in this area."
+msgstr "QR-код или штрихкод в этой области не найдены."
+
+msgid "Open Folder"
+msgstr "Открыть папку"
+
+msgid "Organizing with AI… (%1 chars)"
+msgstr "Обработка ИИ… (%1 симв.)"
+
+msgid "Plain text only — links are never opened automatically."
+msgstr "Только обычный текст — ссылки никогда не открываются автоматически."
+
+msgid "Preset Label"
+msgstr "Название пресета"
+
+msgid "Profile %1"
+msgstr "Профиль %1"
+
+msgid "Profile Name"
+msgstr "Название профиля"
+
+msgid "Profile · %1"
+msgstr "Профиль · %1"
+
+msgid "QR / Barcode"
+msgstr "QR / Штрихкод"
+
+msgid "Recent Style"
+msgstr "Недавний стиль"
+
+msgid "Saved · %1"
+msgstr "Сохранено · %1"
+
+msgid "Scan QR / Barcode"
+msgstr "Сканировать QR / Штрихкод"
+
+msgid "Scan timed out. Try a smaller selection."
+msgstr "Превышено время сканирования. Попробуйте меньшую область."
+
+msgid "Scanning locally…"
+msgstr "Локальное сканирование…"
+
+msgid "Selected image format is not supported on this system."
+msgstr "Выбранный формат изображения не поддерживается в этой системе."
+
+msgid "Show \"Open Folder\" Notification"
+msgstr "Показывать уведомление «Открыть папку»"
+
+msgid "Show a notification button to open the containing folder after saving."
+msgstr "Показывать уведомление с кнопкой открытия папки после сохранения."
+
+msgid "Solid Arrow"
+msgstr "Сплошная стрелка"
+
+msgid "Spotlight"
+msgstr "Подсветка"
+
+msgid "Step Note"
+msgstr "Примечание шага"
+
+msgid "WebP Image"
+msgstr "Изображение WebP"

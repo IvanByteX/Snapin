@@ -113,8 +113,9 @@ export class PinManager {
     constructor(
         private readonly translate: () => Translator,
         private readonly extract: (bytes: GLib.Bytes, box: ReturnType<typeof pinBox>) => void,
+        private readonly scanQr: (bytes: GLib.Bytes, box: ReturnType<typeof pinBox>) => void,
         private readonly edit: (source: PinEdit) => void,
-        private readonly save: (bytes: GLib.Bytes, mime: 'image/png' | 'image/jpeg') => void,
+        private readonly save: (bytes: GLib.Bytes, mime: 'image/png' | 'image/jpeg', width: number, height: number) => void,
         private readonly settings?: Gio.Settings,
         private readonly onClickThroughChange?: (count: number) => void,
         restored: PinSnapshot[] = [],
@@ -530,7 +531,7 @@ export class PinManager {
 
     private savePin(pin: PinItem): void {
         if (!this.preparePin(pin)) return;
-        this.save(pin.bytes, pin.mime);
+        this.save(pin.bytes, pin.mime, pin.imageWidth, pin.imageHeight);
     }
 
     private transformPin(pin: PinItem, op: PinTransformOp): void {
@@ -602,6 +603,10 @@ export class PinManager {
         if (this.preparePin(pin)) this.extract(pin.bytes, pinBox(pin.geom));
     }
 
+    private scanPinQr(pin: PinItem): void {
+        if (this.preparePin(pin)) this.scanQr(pin.bytes, pinBox(pin.geom));
+    }
+
     private editPin(pin: PinItem): void {
         const content = pin.image.content;
         if (!content || !this.preparePin(pin)) return;
@@ -645,6 +650,7 @@ export class PinManager {
             [tr('Save As'), () => this.savePin(pin)],
             [tr('Edit Pin'), () => this.editPin(pin)],
             [tr('Extract Text'), () => this.extractPin(pin)],
+            [tr('Scan QR / Barcode'), () => this.scanPinQr(pin)],
             [tr('Rotate 90°'), () => this.transformPin(pin, 'rotate90')],
             [tr('Flip Horizontal'), () => this.transformPin(pin, 'flipH')],
             [tr('Flip Vertical'), () => this.transformPin(pin, 'flipV')],
@@ -824,6 +830,10 @@ export class PinManager {
             ) {
                 if (k === Clutter.KEY_o || k === Clutter.KEY_O) {
                     this.extractPin(pin);
+                    return Clutter.EVENT_STOP;
+                }
+                if (k === Clutter.KEY_q || k === Clutter.KEY_Q) {
+                    this.scanPinQr(pin);
                     return Clutter.EVENT_STOP;
                 }
                 if (k === Clutter.KEY_e || k === Clutter.KEY_E) {

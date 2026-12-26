@@ -1,8 +1,8 @@
 import Cairo from 'cairo';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import {clamp} from '../capture/geometry.js';
-import {computeMosaicTiles, parseWorkerPayload} from '../annotation/model.js';
-import {drawAnnotation} from '../annotation/render.js';
+import {computeMosaicTiles, parseWorkerPayload, type SpotlightAnnotation} from '../annotation/model.js';
+import {drawAnnotation, drawSpotlightLayer} from '../annotation/render.js';
 import {readStdinBytes} from './stdio.js';
 
 // Dynamically import Gdk 3.0 only inside this separate worker process (never in GNOME Shell).
@@ -50,8 +50,17 @@ if (spec.visible) {
     for (const r of spec.visible) cr.rectangle(r.x, r.y, r.width, r.height);
     cr.clip();
 }
+const spotlights = spec.annotations.filter((a): a is SpotlightAnnotation => a.type === 'spotlight');
+const canvasSize = {width: spec.selectionWidth, height: spec.selectionHeight};
+let spotlightRendered = false;
+
 for (const ann of spec.annotations) {
-    if (ann.type === 'mosaic') {
+    if (ann.type === 'spotlight') {
+        if (!spotlightRendered) {
+            drawSpotlightLayer(cr, spotlights, canvasSize, spec.scaleX, spec.scaleY);
+            spotlightRendered = true;
+        }
+    } else if (ann.type === 'mosaic') {
         // Read only the mosaic bounding region in chunks from the current composited surface.
         const rx = clamp(Math.floor(ann.x * spec.scaleX), 0, width);
         const ry = clamp(Math.floor(ann.y * spec.scaleY), 0, height);
@@ -71,11 +80,11 @@ for (const ann of spec.annotations) {
                     {x: 0, y: 0, width: sub.width, height: sub.height},
                     blockPx,
                 ).map(t => ({...t, x: t.x + rx, y: t.y + ry}));
-                drawAnnotation(cr, ann, spec.scaleX, spec.scaleY, tiles);
+                drawAnnotation(cr, ann, spec.scaleX, spec.scaleY, tiles, canvasSize);
             }
         }
     } else {
-        drawAnnotation(cr, ann, spec.scaleX, spec.scaleY);
+        drawAnnotation(cr, ann, spec.scaleX, spec.scaleY, undefined, canvasSize);
     }
 }
 

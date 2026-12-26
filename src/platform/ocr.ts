@@ -64,7 +64,8 @@ export async function recognize(
         if (result.exitCode !== 0) return {status: 'failed'};
         if (!result.stdout?.get_size()) return {status: 'empty'};
         if (result.stdout.get_size() > 1024 * 1024) return {status: 'large'};
-        return decodeResult(result.stdout.get_data() ?? new Uint8Array());
+        const decoded = decodeResult(result.stdout.get_data() ?? new Uint8Array());
+        return decoded.status === 'ok' ? {...decoded, packs} : decoded;
     } catch {
         return {status: expired ? 'timeout' : 'failed'};
     } finally {

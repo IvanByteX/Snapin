@@ -1,7 +1,12 @@
 import {ocrLanguage} from './ocr/model.js';
-import {readAiConfig, runAiCleanup} from './platform/ai.js';
+import {configuredAiProfiles, profileDisplayName} from './ocr/ai.js';
+import {readAiConfig, readAiSettings, runAiCleanup, saveAiProfiles} from './platform/ai.js';
 import {recognize} from './platform/ocr.js';
-import {openOcrPanel} from './selection/ocr-panel.js';
+import {scanCodes} from './platform/qr.js';
+import {openOcrPanel, type OcrAiContext} from './selection/ocr-panel.js';
+import {openQrPanel} from './selection/qr-panel.js';
+import {formatExportFilename, normalizeExportFormat} from './export/model.js';
+import {parseRecentStyles, serializeRecentStyles} from './annotation/model.js';
 import {iconButton, surfaceTheme} from './platform/controls.js';
 import {createPanel} from './platform/panel.js';
 import Shell from 'gi://Shell';
@@ -24,6 +29,7 @@ import {
     geometry,
     isSessionLocked,
     monitorsInfo,
+    notifySavedWithOpenFolder,
     stageBounds,
     nextFrame,
     pickColorFromSnapshot,
@@ -58,12 +64,6 @@ import {
 
 // Retained only across lock-screen disable/enable cycles; cleared on manual disable.
 let lockStash: PinSnapshot[] = [];
-
-function defaultScreenshotName(): string {
-    const dt = GLib.DateTime.new_now_local();
-    const stamp = dt?.format('%Y%m%d-%H%M%S') ?? 'capture';
-    return `Snapin-${stamp}.png`;
-}
 
 interface BoundShortcut {
     accel: string;
@@ -100,6 +100,74 @@ export default class Snapin extends Extension {
         return translator(lang, s => this.gettext(s));
     }
 
+    private buildAiContext(): OcrAiContext {
+        const settings = this.settings;
+        const tr = this.translate();
+        const aiState = readAiSettings(settings);
+        const configured = configuredAiProfiles(aiState.profiles);
+        return {
+            run: (mode, text, job, options) =>
+                runAiCleanup(
+                    this.path,
+                    readAiConfig(settings, options?.profileIndex),
+                    mode,
+                    text,
+                    job,
+                    {customPrompt: options?.customPrompt, onProgress: options?.onProgress},
+                ),
+            profiles: configured.map(({index, profile}) => ({
+                index,
+                label: profileDisplayName(profile, index, tr('Profile %1')),
+            })),
+            activeProfileIndex: aiState.activeIndex,
+            onSelectProfile: index => {
+                if (settings) saveAiProfiles(settings, readAiSettings(settings).profiles, index);
+            },
+            customPresets: aiState.customPresets,
+        };
+    }
+
+    private makeSaveSpec(width: number, height: number) {
+        const tr = this.translate();
+        const settings = this.settings ?? this.getSettings();
+        const format = normalizeExportFormat(settings.get_string('export-format'));
+        const template = settings.get_string('filename-template');
+        const configuredDir = settings.get_string('save-directory').trim();
+        const initialFolder =
+            configuredDir ||
+            GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ||
+            undefined;
+        return {
+            title: tr('Save As'),
+            defaultName: formatExportFilename(template, {width, height, format}),
+            filterName: tr('PNG Image'),
+            format,
+            filterNames: {
+                png: tr('PNG Image'),
+                jpeg: tr('JPEG Image'),
+                webp: tr('WebP Image'),
+            },
+            initialFolder,
+        };
+    }
+
+    private handleSaveOutcome(savedPath: string): void {
+        const tr = this.translate();
+        const settings = this.settings ?? this.getSettings();
+        if (settings.get_boolean('save-copy-path') && savedPath) {
+            copyText(savedPath);
+        }
+        if (settings.get_boolean('save-notify-open-folder') && savedPath) {
+            const base = GLib.path_get_basename(savedPath);
+            notifySavedWithOpenFolder(
+                'Snapin',
+                tr('Saved · %1').replace('%1', base),
+                tr('Open Folder'),
+                savedPath,
+            );
+        }
+    }
+
     enable() {
         const settings = (this.settings = this.getSettings());
         const restored = lockStash;
@@ -108,10 +176,11 @@ export default class Snapin extends Extension {
         const pins = this.pins = new PinManager(
             () => this.translate(),
             (bytes, box) => this.extractPin(bytes, box),
+            (bytes, box) => this.scanPinQr(bytes, box),
             source => void this.start(source),
-            (bytes, mime) => {
+            (bytes, mime, width, height) => {
                 const png = mime === 'image/png' ? bytes : transformPinImage(bytes, mime, 'none')?.bytes;
-                if (png) void this.saveImageBytes(png);
+                if (png) void this.saveImageBytes(png, width, height);
             },
             settings,
             () => this.indicator?.refresh(),
@@ -370,28 +439,24 @@ export default class Snapin extends Extension {
         return findMonitor(monitorsInfo(), {x: px, y: py});
     }
 
-    private async saveImageBytes(bytes: GLib.Bytes): Promise<boolean> {
+    private async saveImageBytes(bytes: GLib.Bytes, width = 0, height = 0): Promise<boolean> {
         const tr = this.translate();
-        const settings = this.settings ?? this.getSettings();
-        const configuredDir = settings.get_string('save-directory').trim();
-        const initialFolder =
-            configuredDir ||
-            GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ||
-            undefined;
         const job = new Gio.Cancellable();
         try {
-            const savedPath = await runSaveDialog(
+            const outcome = await runSaveDialog(
                 this.path,
-                {
-                    title: tr('Save As'),
-                    defaultName: defaultScreenshotName(),
-                    filterName: tr('PNG Image'),
-                    initialFolder,
-                },
+                this.makeSaveSpec(width || 1, height || 1),
                 bytes,
                 job,
             );
-            return savedPath !== null;
+            if (outcome.status === 'ok') {
+                this.handleSaveOutcome(outcome.path);
+                return true;
+            }
+            if (outcome.status === 'unsupported_format') {
+                Main.notifyError('Snapin', tr('Selected image format is not supported on this system.'));
+            }
+            return false;
         } catch {
             Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
             return false;
@@ -468,7 +533,7 @@ export default class Snapin extends Extension {
                 },
                 save: id => {
                     const entry = this.clips.get(id);
-                    if (entry) void this.saveImageBytes(entry.bytes);
+                    if (entry) void this.saveImageBytes(entry.bytes, entry.width, entry.height);
                 },
                 remove: id => {
                     this.clips.remove(id);
@@ -504,7 +569,7 @@ export default class Snapin extends Extension {
             const review = openOcrPanel(root, box, monitorsInfo(), tr, {
                 language: ocrLanguage(this.settings?.get_string('ocr-language') ?? ''),
                 read: (language, job) => recognize(async () => bytes, language, job),
-                ai: (mode, text, job) => runAiCleanup(this.path, readAiConfig(this.settings), mode, text, job),
+                ai: this.buildAiContext(),
                 copy: text => { copyText(text); close(); },
                 close,
                 pin: close,
@@ -516,6 +581,38 @@ export default class Snapin extends Extension {
         } catch {
             this.stop();
             Main.notifyError('Snapin', tr('Could not read this image. Retry or change the selection.'));
+        }
+    }
+
+    private scanPinQr(bytes: GLib.Bytes, box: Rect) {
+        if (this.state !== 'idle' || Number(Main.actionMode) !== Shell.ActionMode.NORMAL) return;
+        const tr = this.translate();
+        this.state = 'pin-ocr';
+        try {
+            const root = (this.overlay = new St.Widget({
+                ...stageBounds(),
+                reactive: true,
+                can_focus: true,
+                style_class: 'snapin-mask ' + surfaceTheme(),
+                accessible_name: tr('QR / Barcode'),
+            }));
+            this.grab = present(root);
+            const close = () => this.stop();
+            const panel = openQrPanel(root, box, monitorsInfo(), tr, {
+                scan: job => scanCodes(this.path, async () => bytes, job),
+                copy: text => {
+                    copyText(text);
+                    close();
+                },
+                close,
+            });
+            root.connect('key-press-event', (_, e) => {
+                panel.key(e);
+                return Clutter.EVENT_STOP;
+            });
+        } catch {
+            this.stop();
+            Main.notifyError('Snapin', tr('Could not scan this image.'));
         }
     }
 
@@ -668,27 +765,21 @@ export default class Snapin extends Extension {
                             const activeGrab = this.grab;
                             this.grab = undefined;
                             suspendOverlay(root, activeGrab);
-                            const configuredDir = settings.get_string('save-directory').trim();
-                            const initialFolder =
-                                configuredDir ||
-                                GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ||
-                                undefined;
-                            const savedPath = await runSaveDialog(
+                            const outcome = await runSaveDialog(
                                 this.path,
-                                {
-                                    title: tr('Save As'),
-                                    defaultName: defaultScreenshotName(),
-                                    filterName: tr('PNG Image'),
-                                    initialFolder,
-                                },
+                                this.makeSaveSpec(pin.width, pin.height),
                                 outBytes,
                                 this.cancel,
                             );
                             if (id !== this.generation) return;
-                            if (savedPath !== null) {
+                            if (outcome.status === 'ok') {
                                 this.recordClip(outBytes, pin.width, pin.height);
+                                this.handleSaveOutcome(outcome.path);
                                 this.stop();
                             } else {
+                                if (outcome.status === 'unsupported_format') {
+                                    Main.notifyError('Snapin', tr('Selected image format is not supported on this system.'));
+                                }
                                 this.grab = resumeOverlay(root);
                                 this.state = 'selecting';
                             }
@@ -708,7 +799,7 @@ export default class Snapin extends Extension {
                                 if (mode === 'copy') copy(png, 'image/png');
                                 else if (mode === 'pin') this.pins?.pinFromBytes(png, 'image/png');
                                 else if (mode === 'edit') this.openImageEditor(png, 'image/png');
-                                else if (mode === 'save') void this.saveImageBytes(png);
+                                else if (mode === 'save') void this.saveImageBytes(png, width, height);
                             },
                             onCancel: () => {
                                 this.scroll = undefined;
@@ -745,28 +836,22 @@ export default class Snapin extends Extension {
                         const activeGrab = this.grab;
                         this.grab = undefined;
                         suspendOverlay(root, activeGrab);
-                        const configuredDir = settings.get_string('save-directory').trim();
-                        const initialFolder =
-                            configuredDir ||
-                            GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ||
-                            undefined;
-                        const savedPath = await runSaveDialog(
+                        const outcome = await runSaveDialog(
                             this.path,
-                            {
-                                title: tr('Save As'),
-                                defaultName: defaultScreenshotName(),
-                                filterName: tr('PNG Image'),
-                                initialFolder,
-                            },
+                            this.makeSaveSpec(region.pixels.width, region.pixels.height),
                             bytes,
                             this.cancel,
                         );
                         if (id !== this.generation) return;
-                        if (savedPath !== null) {
+                        if (outcome.status === 'ok') {
                             this.recordClip(bytes, region.pixels.width, region.pixels.height);
+                            this.handleSaveOutcome(outcome.path);
                             remember(rect);
                             this.stop();
                         } else {
+                            if (outcome.status === 'unsupported_format') {
+                                Main.notifyError('Snapin', tr('Selected image format is not supported on this system.'));
+                            }
                             this.grab = resumeOverlay(root);
                             this.state = 'selecting';
                         }
@@ -803,6 +888,7 @@ export default class Snapin extends Extension {
                     strokeWidth: settings.get_int('default-stroke-width'),
                     fontSize: settings.get_int('default-font-size'),
                     mosaicBlock: settings.get_int('default-mosaic-block'),
+                    recentStyles: parseRecentStyles(settings.get_string('recent-styles')),
                     snapshotContent: snapshot?.content,
                     pinRect,
                     editMode: pin ? (pin.apply ? 'pin' : 'image') : 'capture',
@@ -842,7 +928,42 @@ export default class Snapin extends Extension {
                         // Use the same flattened image as Copy and Pin, including any opaque redactions.
                         return recognize(() => this.encodeSelection(snapshot, frame, rect, annotations, job), language, job);
                     },
-                    ai: (mode, text, job) => runAiCleanup(this.path, readAiConfig(this.settings), mode, text, job),
+                    scanQr: async (rect, annotations, job) => {
+                        if (id !== this.generation) return {status: 'failed'};
+                        if (pin) {
+                            return scanCodes(
+                                this.path,
+                                async () =>
+                                    annotations.length || pin.mime !== 'image/png'
+                                        ? await runRenderWorker(
+                                              this.path,
+                                              {
+                                                  inputMime: pin.mime,
+                                                  annotations,
+                                                  selectionWidth: rect.width,
+                                                  selectionHeight: rect.height,
+                                                  scaleX: pin.width / rect.width,
+                                                  scaleY: pin.height / rect.height,
+                                              },
+                                              pin.bytes,
+                                              job,
+                                          )
+                                        : pin.bytes,
+                                job,
+                            );
+                        }
+                        const region = crop(rect, frame);
+                        if (!snapshot || !region) return {status: 'failed'};
+                        return scanCodes(
+                            this.path,
+                            () => this.encodeSelection(snapshot, frame, rect, annotations, job),
+                            job,
+                        );
+                    },
+                    ai: this.buildAiContext(),
+                    onRecentStylesChange: styles => {
+                        settings.set_string('recent-styles', serializeRecentStyles(styles));
+                    },
                     editText,
                     pickColor: async (px, py) => snapshot ? pickColorFromSnapshot(snapshot, frame, px, py) : null,
                     sampleMosaic: async (rect, ann) => {

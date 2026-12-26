@@ -2,7 +2,16 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import {clamp, selectionMonitor, type Rect} from '../capture/geometry.js';
-import {placeToolbar, PALETTE, type ToolKind, type Annotation} from '../annotation/model.js';
+import {
+    ARROW_STYLES,
+    MAX_RECENT_STYLES,
+    PALETTE,
+    placeToolbar,
+    type Annotation,
+    type ArrowStyle,
+    type StylePreset,
+    type ToolKind,
+} from '../annotation/model.js';
 import type {Translator} from '../i18n/index.js';
 import {iconButton, toolIcon} from '../platform/controls.js';
 
@@ -14,6 +23,8 @@ interface State {
     fontSize: number;
     strokeWidth: number;
     highlightWidth: number;
+    arrowStyle: ArrowStyle;
+    recentStyles: readonly StylePreset[];
     editing: boolean;
     canUndo: boolean;
     canRedo: boolean;
@@ -25,10 +36,13 @@ interface Actions {
     tool: (kind: ToolKind) => void;
     color: (hex: string) => void;
     size: (kind: ToolKind, size: number) => void;
+    arrowStyle: (style: ArrowStyle) => void;
+    applyPreset: (preset: StylePreset) => void;
     undo: () => void;
     redo: () => void;
     remove: () => void;
     extract: () => void;
+    scanQr?: () => void;
     scroll: () => void;
     pin: () => void;
     copy: () => void;
@@ -150,10 +164,16 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
         last = row();
     addTool(first, 'ellipse', tr('Ellipse'));
     addTool(first, 'highlighter', tr('Highlighter'));
+    addTool(first, 'spotlight', tr('Spotlight'));
     addTool(first, 'step', tr('Steps'));
     addTool(second, 'redact', tr('Redact'));
     addTool(second, 'mosaic', tr('Mosaic'));
     if (actions.editMode === 'capture') addTool(second, 'picker', tr('Color Picker'));
+    if (actions.editMode !== 'pin' && actions.scanQr) {
+        const qrBtn = iconButton('qr', tr('Scan QR / Barcode') + '  Q', tr('QR / Barcode'));
+        qrBtn.add_style_class_name('snapin-extra-tool');
+        add(second, qrBtn, actions.scanQr);
+    }
     const redo = add(last, iconButton('redo', tr('Redo') + '  Ctrl+Y'), actions.redo);
     const remove = add(last, iconButton('delete', tr('Delete') + '  Del'), actions.remove);
     if (actions.editMode !== 'pin') {
@@ -197,6 +217,42 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
         return add(widths, b, () => actions.size(kind, sizes[i]));
     });
 
+    const arrowStylesBox = new St.BoxLayout({style_class: 'snapin-toolbar-row', visible: false});
+    styles.add_child(arrowStylesBox);
+    divider(arrowStylesBox);
+    const arrowStyleLabels: Record<ArrowStyle, string> = {
+        solid: tr('Solid Arrow'),
+        dashed: tr('Dashed Arrow'),
+        double: tr('Double Arrow'),
+    };
+    const arrowStyleButtons = ARROW_STYLES.map((styleName) => {
+        const b = iconButton('arrow-' + styleName, arrowStyleLabels[styleName]);
+        b.add_style_class_name('snapin-size');
+        return {
+            styleName,
+            button: add(arrowStylesBox, b, () => actions.arrowStyle(styleName)),
+        };
+    });
+
+    const recentBox = new St.BoxLayout({style_class: 'snapin-toolbar-row', visible: false});
+    styles.add_child(recentBox);
+    divider(recentBox);
+    let currentPresets: StylePreset[] = [];
+    const recentButtons = Array.from({length: MAX_RECENT_STYLES}, (_, i) => {
+        const b = new St.Button({
+            name: `snapin-recent-style-${i + 1}`,
+            style_class: 'snapin-tool-btn snapin-recent-style',
+            track_hover: true,
+            reactive: true,
+            can_focus: false,
+            visible: false,
+        });
+        return add(recentBox, b, () => {
+            const preset = currentPresets[i];
+            if (preset) actions.applyPreset(preset);
+        });
+    });
+
     function active(b: St.Button, on: boolean) {
         if (on) b.add_style_class_name('snapin-tool-active');
         else b.remove_style_class_name('snapin-tool-active');
@@ -215,8 +271,8 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
         }
         const text = kind === 'text';
         const highlight = kind === 'highlighter';
-        widths.visible = text || highlight || ['arrow', 'rect', 'ellipse', 'pen'].includes(kind);
-        if (!widths.visible) return;
+        const stroked = ['arrow', 'rect', 'ellipse', 'pen'].includes(kind);
+        widths.visible = text || highlight || stroked;
         const value =
             a && 'fontSize' in a
                 ? a.fontSize
@@ -227,28 +283,69 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
                     : highlight
                       ? state.highlightWidth
                       : state.strokeWidth;
-        sizes = text ? [14, 18, 24, 32] : highlight ? [10, 15, 25, 40] : [1, 3, 5, 8];
-        if (!sizes.includes(value)) sizes.push(value);
-        sizeButtons.forEach((b, i) => {
-            const n = sizes[i];
-            b.visible = n !== undefined;
-            if (!b.visible) return;
-            const id = (text ? 'font' : 'line') + '-' + n;
-            if (b.name !== id) {
-                b.name = id;
-                if (text) b.set_child(new St.Label({text: String(n)}));
-                else
-                    b.set_child(
+        if (widths.visible) {
+            sizes = text ? [14, 18, 24, 32] : highlight ? [10, 15, 25, 40] : [1, 3, 5, 8];
+            if (!sizes.includes(value)) sizes.push(value);
+            sizeButtons.forEach((b, i) => {
+                const n = sizes[i];
+                b.visible = n !== undefined;
+                if (!b.visible) return;
+                const id = (text ? 'font' : 'line') + '-' + n;
+                if (b.name !== id) {
+                    b.name = id;
+                    if (text) b.set_child(new St.Label({text: String(n)}));
+                    else
+                        b.set_child(
+                            new St.Widget({
+                                style_class: 'snapin-line-sample',
+                                width: 18,
+                                height: Math.min(10, highlight ? Math.round(n / 4) : n),
+                            }),
+                        );
+                    b.accessible_name = (text ? tr('Font size') : tr('Line width')) + ' ' + n;
+                }
+                active(b, n === value);
+            });
+        }
+
+        arrowStylesBox.visible = kind === 'arrow';
+        if (arrowStylesBox.visible) {
+            const curArrowStyle: ArrowStyle =
+                a?.type === 'arrow' ? (a.style ?? 'solid') : state.arrowStyle;
+            for (const item of arrowStyleButtons) {
+                active(item.button, item.styleName === curArrowStyle);
+            }
+        }
+
+        currentPresets = state.recentStyles.slice(0, MAX_RECENT_STYLES);
+        recentBox.visible = stroked && currentPresets.length > 0;
+        if (recentBox.visible) {
+            recentButtons.forEach((b, i) => {
+                const preset = currentPresets[i];
+                b.visible = Boolean(preset);
+                if (!preset) return;
+                const key = `${preset.color}:${preset.strokeWidth}`;
+                if (b.accessible_name !== `${tr('Recent Style')} ${key}`) {
+                    const rowBox = new St.BoxLayout({style_class: 'snapin-recent-chip'});
+                    rowBox.add_child(
                         new St.Widget({
-                            style_class: 'snapin-line-sample',
-                            width: 18,
-                            height: Math.min(10, highlight ? Math.round(n / 4) : n),
+                            style_class: 'snapin-recent-dot',
+                            style: `background-color: ${preset.color};`,
+                            y_align: Clutter.ActorAlign.CENTER,
                         }),
                     );
-                b.accessible_name = (text ? tr('Font size') : tr('Line width')) + ' ' + n;
-            }
-            active(b, n === value);
-        });
+                    rowBox.add_child(
+                        new St.Label({
+                            text: String(preset.strokeWidth),
+                            y_align: Clutter.ActorAlign.CENTER,
+                        }),
+                    );
+                    b.set_child(rowBox);
+                    b.accessible_name = `${tr('Recent Style')} ${key}`;
+                }
+                active(b, preset.color.toLowerCase() === hex.toLowerCase() && preset.strokeWidth === value);
+            });
+        }
     }
     function refresh(next: State) {
         state = next;
@@ -265,7 +362,8 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
         enable(redo, state.canRedo);
         enable(remove, !!state.selected);
         const target = state.selected?.type ?? state.tool;
-        styles.visible = !popup.visible && !state.editing && !['select', 'picker', 'mosaic'].includes(target);
+        styles.visible =
+            !popup.visible && !state.editing && !['select', 'picker', 'mosaic', 'spotlight'].includes(target);
         if (styles.visible) updateStyles();
         const [, width] = bar.get_preferred_width(-1);
         const [, height] = bar.get_preferred_height(width);

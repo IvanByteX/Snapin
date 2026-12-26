@@ -583,3 +583,132 @@ msgstr "Autor"
 
 msgid "GitHub"
 msgstr "GitHub-Repository"
+
+msgid "AI Code / Table"
+msgstr "KI Code / Tabelle"
+
+msgid "AI Translate"
+msgstr "KI Übersetzen"
+
+msgid "AI thinking… (%1 chars)"
+msgstr "KI denkt nach… (%1 Zeichen)"
+
+msgid "Active Profile"
+msgstr "Aktives Profil"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "Add Custom Preset"
+msgstr "Eigene Vorlage hinzufügen"
+
+msgid "Add up to 4 custom AI instructions for OCR review."
+msgstr "Fügen Sie bis zu 4 eigene KI-Anweisungen für die OCR-Prüfung hinzu."
+
+msgid "Copy All"
+msgstr "Alle kopieren"
+
+msgid "Copy File Path After Saving"
+msgstr "Dateipfad nach dem Speichern kopieren"
+
+msgid "Copy the saved file path to the clipboard when Save As succeeds."
+msgstr "Kopiert den gespeicherten Dateipfad nach erfolgreichem Speichern in die Zwischenablage."
+
+msgid "Could not scan this image."
+msgstr "Dieses Bild konnte nicht gescannt werden."
+
+msgid "Custom Prompt Presets"
+msgstr "Eigene Prompt-Vorlagen"
+
+msgid "Dashed Arrow"
+msgstr "Gestrichelter Pfeil"
+
+msgid "Default Export Format"
+msgstr "Standard-Exportformat"
+
+msgid "Double Arrow"
+msgstr "Doppelpfeil"
+
+msgid "Export and Saving"
+msgstr "Export und Speichern"
+
+msgid "Filename Preview"
+msgstr "Dateinamenvorschau"
+
+msgid "Filename Template"
+msgstr "Dateinamen-Vorlage"
+
+msgid "Files are only written when you confirm Save As."
+msgstr "Dateien werden nur nach Bestätigung von „Speichern unter“ geschrieben."
+
+msgid "Found %1 code(s)"
+msgstr "%1 Code(s) gefunden"
+
+msgid "Instruction Prompt"
+msgstr "Anweisungstext"
+
+msgid "JPEG Image"
+msgstr "JPEG-Bild"
+
+msgid "No QR code or barcode found in this area."
+msgstr "Kein QR-Code oder Barcode in diesem Bereich gefunden."
+
+msgid "Open Folder"
+msgstr "Ordner öffnen"
+
+msgid "Organizing with AI… (%1 chars)"
+msgstr "Mit KI aufbereiten… (%1 Zeichen)"
+
+msgid "Plain text only — links are never opened automatically."
+msgstr "Nur Klartext – Links werden niemals automatisch geöffnet."
+
+msgid "Preset Label"
+msgstr "Vorlagenname"
+
+msgid "Profile %1"
+msgstr "Profil %1"
+
+msgid "Profile Name"
+msgstr "Profilname"
+
+msgid "Profile · %1"
+msgstr "Profil · %1"
+
+msgid "QR / Barcode"
+msgstr "QR / Barcode"
+
+msgid "Recent Style"
+msgstr "Zuletzt verwendet"
+
+msgid "Saved · %1"
+msgstr "Gespeichert · %1"
+
+msgid "Scan QR / Barcode"
+msgstr "QR / Barcode scannen"
+
+msgid "Scan timed out. Try a smaller selection."
+msgstr "Zeitüberschreitung beim Scannen. Wählen Sie einen kleineren Bereich."
+
+msgid "Scanning locally…"
+msgstr "Lokal scannen…"
+
+msgid "Selected image format is not supported on this system."
+msgstr "Das gewählte Bildformat wird auf diesem System nicht unterstützt."
+
+msgid "Show \"Open Folder\" Notification"
+msgstr "Benachrichtigung „Ordner öffnen“ anzeigen"
+
+msgid "Show a notification button to open the containing folder after saving."
+msgstr "Zeigt nach dem Speichern eine Benachrichtigung mit Schaltfläche zum Öffnen des Ordners."
+
+msgid "Solid Arrow"
+msgstr "Durchgezogener Pfeil"
+
+msgid "Spotlight"
+msgstr "Spotlight"
+
+msgid "Step Note"
+msgstr "Schrittnotiz"
+
+msgid "WebP Image"
+msgstr "WebP-Bild"

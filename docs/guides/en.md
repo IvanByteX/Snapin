@@ -18,7 +18,11 @@ For an existing pin, use the hover strip, choose **Extract Text** in the context
 
 Open **Preferences → Capture → Offline Text Recognition** to check Tesseract and refresh the list of installed languages. Recognition supports Simplified/Traditional Chinese, English, Japanese, Korean, German, French, Spanish, Russian, Italian, Portuguese and their `+ English` combinations independently of the interface language. The choice applies to the next capture or pin extraction. If the chosen pack is missing but another installed pack is available, you can use it for the current review without changing the saved preference.
 
-Press **O** or click **Extract Text** after selecting an area. Above the editable review box, use offline **Clean Paragraphs**, **Markdown** and **Undo Format** (`Ctrl+Z`), or the optional **AI Tidy** and **AI Markdown** actions. AI cleanup is off by default; configure a local Ollama server (e.g. `http://127.0.0.1:11434/v1`, API key optional) or any OpenAI-compatible API in **Preferences → Capture → AI Text Cleanup** and click **Test Connection**. AI sends only the current reviewed text via an isolated helper process when explicitly clicked, supports `Esc` cancellation without closing the panel, and integrates with `Undo Format` (`Ctrl+Z`). Links stay plain text with no auto-execution or opening. Click **Copy Text** or press Ctrl+Enter to copy everything. Esc returns to the image. F3 pins the image. When you have edits, choose whether to keep editing or discard them.
+Press **O** or click **Extract Text** after selecting an area. When multiple Tesseract packs are installed, clickable quick-switch language chips appear at the top of the panel to re-run recognition without leaving the overlay. Above the editable review box, use offline **Clean Paragraphs**, **Markdown** and **Undo Format** (`Ctrl+Z`), or the optional **AI Tidy**, **AI Markdown**, **AI Translate**, **AI Code / Table**, and up to 4 custom prompt presets. Configure up to 3 saved model profiles (e.g. local Ollama and cloud OpenAI-compatible endpoints) in **Preferences → Capture → AI Text Cleanup** and switch profiles directly from Preferences or the OCR panel. AI runs only when clicked, streams responses live with character progress, cancels immediately on `Esc` restoring the original text, and integrates with `Undo Format` (`Ctrl+Z`). Links stay plain text with no auto-execution or opening. Click **Copy Text** or press Ctrl+Enter to copy everything. Esc returns to the image. F3 pins the image.
+
+## Offline QR code and barcode recognition
+
+Press **Q** on a selection or focused pin (or choose **… → QR / Barcode** / **Scan QR / Barcode** from the context menu) to scan **QR Codes** (with Reed-Solomon error correction, UTF-8, rotated, and inverted dark-mode codes) and **Code 128**, **EAN-13**, and **Code 39** barcodes locally in an isolated subprocess. Decoded results are shown strictly as plain text with explicit **Copy** buttons—links are never opened automatically and no commands are executed.
 
 On Ubuntu, install Tesseract 5 and its language data. Ensure the desktop session can find the executable. Check that `tesseract --list-langs` includes `chi_sim` and `eng`.
 
@@ -34,7 +38,11 @@ OCR sees the flattened selection including annotations. Use solid redaction for 
 
 The toolbar follows the desktop color scheme. Hover for labels. Click **…** for additional tools, redo, delete, save and cancel. Press Esc or click outside to collapse the menu. Use Tab, arrow keys and Enter or Space to navigate and activate buttons.
 
-Choose a drawing or text tool to see its color, stroke or font controls. In Select mode, click an annotation to edit its color/size or drag its corner handles (rectangles, ellipses, mosaics, redactions) or endpoint handles (arrows); mosaics show a live pixelated preview on screen. In Color Picker mode, press **Tab** to cycle between `HEX`, `RGB`, and `HSL` output formats. Press Ctrl+Z to undo. Session styling leaves your saved defaults intact.
+Choose a drawing or text tool to see its color, stroke/font controls, and your **3 most recent color + stroke-width combos** (shared across capture and pin editing). The Arrow tool offers **Solid**, **Dashed**, and **Double** styles. Expand **…** for **Spotlight** (dims outside one or more focal regions with 4-corner resize handles). Double-click any numbered **Step** badge (or click an existing badge with the Step tool) to attach or edit a callout note. In Select mode, click an annotation to edit its color/size or drag corner/endpoint handles; mosaics show a live pixelated preview. In Color Picker mode, press **Tab** to cycle between `HEX`, `RGB`, and `HSL`. Press Ctrl+Z to undo.
+
+## Flexible export and saving
+
+In **Preferences → Capture → Export and Saving**, choose a default export format (**PNG**, **JPEG**, or **WebP**), customize the filename template (`{YYYY}`, `{MM}`, `{DD}`, `{HH}`, `{mm}`, `{ss}`, `{date}`, `{time}`, `{w}`, `{h}` with live preview), set a default directory, and optionally enable **Copy File Path After Saving** or the **Open Folder** notification button. Files are still only written when you explicitly confirm Save As.
 
 ![Annotation toolbar](../testing/v1.1.0-alpha.2/toolbar-dark.png)
 
@@ -73,7 +81,8 @@ Run `pnpm desktop` to show a test chart on each screen. Press F1, select the ora
 | Desktop | `Alt+F3` | Open session screenshot clipboard (configurable) |
 | Capture / Edit | `R` | Repeat last exported selection (before adding annotations) |
 | Capture / Edit | `Enter` / `Ctrl+C` | Copy flattened PNG to clipboard |
-| Capture / Edit | `Ctrl+S` | Save As PNG (cancel preserves edits) |
+| Capture / Edit | `Ctrl+S` | Save As PNG / JPEG / WebP using filename template (cancel preserves edits) |
+| Capture / Edit | `Q` | Scan QR / Barcode offline (plain-text review & explicit copy) |
 | Capture / Edit | `F3` / `Ctrl+T` | Pin selection directly to screen |
 | Capture / Edit | `Ctrl+Z` / `Ctrl+Y` (`Ctrl+Shift+Z`) | Undo / Redo |
 | Capture / Edit | `C` / `Tab` | Sample pixel color (`Tab` in picker cycles `HEX` / `RGB` / `HSL`) |
@@ -87,8 +96,8 @@ Run `pnpm desktop` to show a test chart on each screen. Press F1, select the ora
 | Focused Pin | `1` | Reset zoom to 100% |
 | Focused Pin | `R` / `H` / `V` | Rotate 90° clockwise / Flip Horizontal / Flip Vertical |
 | Focused Pin | `E` | Edit pin (annotate at original resolution in place) |
-| Focused Pin | `O` | Extract text offline from pin |
-| Focused Pin | `Ctrl+C` / `Ctrl+S` | Copy pin image to clipboard / Save As PNG |
+| Focused Pin | `O` / `Q` | Extract text offline / Scan QR or barcode offline |
+| Focused Pin | `Ctrl+C` / `Ctrl+S` | Copy pin image to clipboard / Save As PNG, JPEG, or WebP |
 | Focused Pin | `Double-click` / `Esc` | Close pin |
 | Focused Pin | `Right-click` | Open pin menu (Copy, Save As, Edit Pin, Extract Text, Rotate/Flip, Arrange, Click Through, Hide, Close) |
 

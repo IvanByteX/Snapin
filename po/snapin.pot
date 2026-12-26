@@ -5,6 +5,9 @@ msgstr ""
 msgid "1–8 Copy · Enter Copy · F3 Pin · E Edit · O OCR · S Save · Del Delete · Esc Close"
 msgstr ""
 
+msgid "AI Code / Table"
+msgstr ""
+
 msgid "AI Markdown"
 msgstr ""
 
@@ -12,6 +15,9 @@ msgid "AI Text Cleanup"
 msgstr ""
 
 msgid "AI Tidy"
+msgstr ""
+
+msgid "AI Translate"
 msgstr ""
 
 msgid "AI authentication failed. Check your API key."
@@ -29,6 +35,9 @@ msgstr ""
 msgid "AI returned empty output."
 msgstr ""
 
+msgid "AI thinking… (%1 chars)"
+msgstr ""
+
 msgid "API Base URL"
 msgstr ""
 
@@ -38,10 +47,22 @@ msgstr ""
 msgid "About"
 msgstr ""
 
+msgid "Active Profile"
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+msgid "Add Custom Preset"
+msgstr ""
+
 msgid "Add Frame"
 msgstr ""
 
 msgid "Add Text"
+msgstr ""
+
+msgid "Add up to 4 custom AI instructions for OCR review."
 msgstr ""
 
 msgid "Annotate Image"
@@ -149,7 +170,16 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
+msgid "Copy All"
+msgstr ""
+
+msgid "Copy File Path After Saving"
+msgstr ""
+
 msgid "Copy Text"
+msgstr ""
+
+msgid "Copy the saved file path to the clipboard when Save As succeeds."
 msgstr ""
 
 msgid "Could not check Tesseract. Try again."
@@ -164,7 +194,19 @@ msgstr ""
 msgid "Could not read this image. Retry or change the selection."
 msgstr ""
 
+msgid "Could not scan this image."
+msgstr ""
+
 msgid "Ctrl+Enter to confirm · Enter for new line"
+msgstr ""
+
+msgid "Custom Prompt Presets"
+msgstr ""
+
+msgid "Dashed Arrow"
+msgstr ""
+
+msgid "Default Export Format"
 msgstr ""
 
 msgid "Default Font Size"
@@ -192,6 +234,9 @@ msgid "Discard changes"
 msgstr ""
 
 msgid "Display a zoomed loupe and pixel color readout near the pointer"
+msgstr ""
+
+msgid "Double Arrow"
 msgstr ""
 
 msgid "Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel"
@@ -224,10 +269,22 @@ msgstr ""
 msgid "Example: local Ollama or OpenAI-compatible /v1 endpoint"
 msgstr ""
 
+msgid "Export and Saving"
+msgstr ""
+
 msgid "Extract Text"
 msgstr ""
 
 msgid "Failed to decode clipboard image."
+msgstr ""
+
+msgid "Filename Preview"
+msgstr ""
+
+msgid "Filename Template"
+msgstr ""
+
+msgid "Files are only written when you confirm Save As."
 msgstr ""
 
 msgid "Flip Horizontal"
@@ -243,6 +300,9 @@ msgid "Follow System"
 msgstr ""
 
 msgid "Font size"
+msgstr ""
+
+msgid "Found %1 code(s)"
 msgstr ""
 
 msgid "Freeze the desktop and select an area"
@@ -290,6 +350,9 @@ msgstr ""
 msgid "Install Tesseract OCR and the Chinese and English language packs to extract text."
 msgstr ""
 
+msgid "Instruction Prompt"
+msgstr ""
+
 msgid "Interface Language"
 msgstr ""
 
@@ -300,6 +363,9 @@ msgid "Italian"
 msgstr ""
 
 msgid "Italian + English"
+msgstr ""
+
+msgid "JPEG Image"
 msgstr ""
 
 msgid "Japanese"
@@ -350,6 +416,9 @@ msgstr ""
 msgid "Native GNOME Shell 50 screenshot, annotation and floating pin extension."
 msgstr ""
 
+msgid "No QR code or barcode found in this area."
+msgstr ""
+
 msgid "No image on the clipboard"
 msgstr ""
 
@@ -362,6 +431,9 @@ msgstr ""
 msgid "Offline Text Recognition"
 msgstr ""
 
+msgid "Open Folder"
+msgstr ""
+
 msgid "Open Panel"
 msgstr ""
 
@@ -372,6 +444,9 @@ msgid "Optional. Runs only when you click an AI button in OCR review. Works with
 msgstr ""
 
 msgid "Organizing with AI…"
+msgstr ""
+
+msgid "Organizing with AI… (%1 chars)"
 msgstr ""
 
 msgid "PNG Image"
@@ -395,6 +470,9 @@ msgstr ""
 msgid "Pins"
 msgstr ""
 
+msgid "Plain text only — links are never opened automatically."
+msgstr ""
+
 msgid "Portuguese"
 msgstr ""
 
@@ -404,10 +482,28 @@ msgstr ""
 msgid "Preferences"
 msgstr ""
 
+msgid "Preset Label"
+msgstr ""
+
 msgid "Press O on a selection or focused pin. Images stay on this device."
 msgstr ""
 
 msgid "Press a new shortcut key, or Esc to cancel."
+msgstr ""
+
+msgid "Profile %1"
+msgstr ""
+
+msgid "Profile Name"
+msgstr ""
+
+msgid "Profile · %1"
+msgstr ""
+
+msgid "QR / Barcode"
+msgstr ""
+
+msgid "Recent Style"
 msgstr ""
 
 msgid "Recognition Language"
@@ -470,6 +566,18 @@ msgstr ""
 msgid "Save failed. Choose another location and try again."
 msgstr ""
 
+msgid "Saved · %1"
+msgstr ""
+
+msgid "Scan QR / Barcode"
+msgstr ""
+
+msgid "Scan timed out. Try a smaller selection."
+msgstr ""
+
+msgid "Scanning locally…"
+msgstr ""
+
 msgid "Screenshot Clipboard"
 msgstr ""
 
@@ -491,6 +599,9 @@ msgstr ""
 msgid "Select an area on a display"
 msgstr ""
 
+msgid "Selected image format is not supported on this system."
+msgstr ""
+
 msgid "Selected language unavailable. Choose an installed language."
 msgstr ""
 
@@ -503,6 +614,9 @@ msgstr ""
 msgid "Shortcuts"
 msgstr ""
 
+msgid "Show \"Open Folder\" Notification"
+msgstr ""
+
 msgid "Show All Pins"
 msgstr ""
 
@@ -512,16 +626,28 @@ msgstr ""
 msgid "Show Pin Border and Shadow"
 msgstr ""
 
+msgid "Show a notification button to open the containing folder after saving."
+msgstr ""
+
 msgid "Simplified Chinese"
 msgstr ""
 
 msgid "Simplified Chinese + English"
 msgstr ""
 
+msgid "Solid Arrow"
+msgstr ""
+
 msgid "Spanish"
 msgstr ""
 
 msgid "Spanish + English"
+msgstr ""
+
+msgid "Spotlight"
+msgstr ""
+
+msgid "Step Note"
 msgstr ""
 
 msgid "Steps"
@@ -573,6 +699,9 @@ msgid "Use %1"
 msgstr ""
 
 msgid "Version"
+msgstr ""
+
+msgid "WebP Image"
 msgstr ""
 
 msgid "Zoom in"

@@ -595,3 +595,132 @@ msgstr "作者"
 
 msgid "GitHub"
 msgstr "GitHub 仓库"
+
+msgid "AI Code / Table"
+msgstr "AI 代码 / 表格"
+
+msgid "AI Translate"
+msgstr "AI 中英互译"
+
+msgid "AI thinking… (%1 chars)"
+msgstr "AI 思考中…（%1 字）"
+
+msgid "Active Profile"
+msgstr "当前配置"
+
+msgid "Add"
+msgstr "添加"
+
+msgid "Add Custom Preset"
+msgstr "添加自定义指令"
+
+msgid "Add up to 4 custom AI instructions for OCR review."
+msgstr "最多添加 4 条自定义 AI 整理指令，在 OCR 校对面板一键触发。"
+
+msgid "Copy All"
+msgstr "复制全部"
+
+msgid "Copy File Path After Saving"
+msgstr "保存后复制文件路径"
+
+msgid "Copy the saved file path to the clipboard when Save As succeeds."
+msgstr "另存为成功后将文件完整路径写入剪贴板。"
+
+msgid "Could not scan this image."
+msgstr "无法扫描此图像。"
+
+msgid "Custom Prompt Presets"
+msgstr "自定义指令预设"
+
+msgid "Dashed Arrow"
+msgstr "虚线箭头"
+
+msgid "Default Export Format"
+msgstr "默认导出格式"
+
+msgid "Double Arrow"
+msgstr "双向箭头"
+
+msgid "Export and Saving"
+msgstr "导出与保存"
+
+msgid "Filename Preview"
+msgstr "文件名预览"
+
+msgid "Filename Template"
+msgstr "文件命名模板"
+
+msgid "Files are only written when you confirm Save As."
+msgstr "仅在您手动确认「另存为」后才会写入磁盘。"
+
+msgid "Found %1 code(s)"
+msgstr "识别到 %1 个码"
+
+msgid "Instruction Prompt"
+msgstr "指令内容"
+
+msgid "JPEG Image"
+msgstr "JPEG 图片"
+
+msgid "No QR code or barcode found in this area."
+msgstr "当前区域未检测到二维码或条形码。"
+
+msgid "Open Folder"
+msgstr "打开所在文件夹"
+
+msgid "Organizing with AI… (%1 chars)"
+msgstr "正在用 AI 整理…（%1 字）"
+
+msgid "Plain text only — links are never opened automatically."
+msgstr "仅以纯文本展示，绝不会自动打开链接或执行命令。"
+
+msgid "Preset Label"
+msgstr "按钮名称"
+
+msgid "Profile %1"
+msgstr "配置 %1"
+
+msgid "Profile Name"
+msgstr "配置名称"
+
+msgid "Profile · %1"
+msgstr "配置 · %1"
+
+msgid "QR / Barcode"
+msgstr "二维码 / 条码"
+
+msgid "Recent Style"
+msgstr "最近样式"
+
+msgid "Saved · %1"
+msgstr "已保存 · %1"
+
+msgid "Scan QR / Barcode"
+msgstr "识别二维码 / 条码"
+
+msgid "Scan timed out. Try a smaller selection."
+msgstr "扫描超时，请缩小选区后重试。"
+
+msgid "Scanning locally…"
+msgstr "正在本地离线扫描…"
+
+msgid "Selected image format is not supported on this system."
+msgstr "当前系统不支持所选的图片导出格式。"
+
+msgid "Show \"Open Folder\" Notification"
+msgstr "保存后显示「打开文件夹」通知"
+
+msgid "Show a notification button to open the containing folder after saving."
+msgstr "另存为完成后弹出通知并提供一键打开所在文件夹按钮。"
+
+msgid "Solid Arrow"
+msgstr "实线箭头"
+
+msgid "Spotlight"
+msgstr "聚光高亮"
+
+msgid "Step Note"
+msgstr "步骤注释"
+
+msgid "WebP Image"
+msgstr "WebP 图片"

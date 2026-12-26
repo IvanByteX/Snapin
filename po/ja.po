@@ -583,3 +583,132 @@ msgstr "作者"
 
 msgid "GitHub"
 msgstr "GitHub リポジトリ"
+
+msgid "AI Code / Table"
+msgstr "AI コード / 表"
+
+msgid "AI Translate"
+msgstr "AI 翻訳"
+
+msgid "AI thinking… (%1 chars)"
+msgstr "AI が思考中… (%1 文字)"
+
+msgid "Active Profile"
+msgstr "使用中のプロファイル"
+
+msgid "Add"
+msgstr "追加"
+
+msgid "Add Custom Preset"
+msgstr "カスタムプリセットを追加"
+
+msgid "Add up to 4 custom AI instructions for OCR review."
+msgstr "OCR 確認パネル用に最大 4 件のカスタム AI 指示を追加できます。"
+
+msgid "Copy All"
+msgstr "すべてコピー"
+
+msgid "Copy File Path After Saving"
+msgstr "保存後にファイルパスをコピー"
+
+msgid "Copy the saved file path to the clipboard when Save As succeeds."
+msgstr "名前を付けて保存が成功したときにファイルパスをクリップボードへコピーします。"
+
+msgid "Could not scan this image."
+msgstr "この画像をスキャンできませんでした。"
+
+msgid "Custom Prompt Presets"
+msgstr "カスタム指示プリセット"
+
+msgid "Dashed Arrow"
+msgstr "破線矢印"
+
+msgid "Default Export Format"
+msgstr "既定の保存形式"
+
+msgid "Double Arrow"
+msgstr "両方向矢印"
+
+msgid "Export and Saving"
+msgstr "エクスポートと保存"
+
+msgid "Filename Preview"
+msgstr "ファイル名プレビュー"
+
+msgid "Filename Template"
+msgstr "ファイル名テンプレート"
+
+msgid "Files are only written when you confirm Save As."
+msgstr "「名前を付けて保存」を確定したときのみファイルが書き込まれます。"
+
+msgid "Found %1 code(s)"
+msgstr "%1 件のコードを検出"
+
+msgid "Instruction Prompt"
+msgstr "指示プロンプト"
+
+msgid "JPEG Image"
+msgstr "JPEG 画像"
+
+msgid "No QR code or barcode found in this area."
+msgstr "この範囲に QR コードやバーコードは見つかりませんでした。"
+
+msgid "Open Folder"
+msgstr "フォルダーを開く"
+
+msgid "Organizing with AI… (%1 chars)"
+msgstr "AI で整理中… (%1 文字)"
+
+msgid "Plain text only — links are never opened automatically."
+msgstr "プレーンテキストのみ表示し、リンクを自動で開くことはありません。"
+
+msgid "Preset Label"
+msgstr "プリセット名"
+
+msgid "Profile %1"
+msgstr "プロファイル %1"
+
+msgid "Profile Name"
+msgstr "プロファイル名"
+
+msgid "Profile · %1"
+msgstr "プロファイル · %1"
+
+msgid "QR / Barcode"
+msgstr "QR / バーコード"
+
+msgid "Recent Style"
+msgstr "最近のスタイル"
+
+msgid "Saved · %1"
+msgstr "保存しました · %1"
+
+msgid "Scan QR / Barcode"
+msgstr "QR / バーコードを読み取る"
+
+msgid "Scan timed out. Try a smaller selection."
+msgstr "スキャンがタイムアウトしました。範囲を狭めて再試行してください。"
+
+msgid "Scanning locally…"
+msgstr "ローカルでスキャン中…"
+
+msgid "Selected image format is not supported on this system."
+msgstr "選択した画像形式はこのシステムではサポートされていません。"
+
+msgid "Show \"Open Folder\" Notification"
+msgstr "保存後に「フォルダーを開く」通知を表示"
+
+msgid "Show a notification button to open the containing folder after saving."
+msgstr "保存完了後に保存先フォルダーを開くボタン付き通知を表示します。"
+
+msgid "Solid Arrow"
+msgstr "実線矢印"
+
+msgid "Spotlight"
+msgstr "スポットライト"
+
+msgid "Step Note"
+msgstr "ステップメモ"
+
+msgid "WebP Image"
+msgstr "WebP 画像"

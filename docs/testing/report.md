@@ -1,3 +1,15 @@
+# 1.3.0 · 正式版发布验证
+
+[验证记录](v1.3.0/verification.log) · [1.3 计划](../roadmap/v1.3/README.md) · [1.4 计划](../roadmap/v1.4/README.md) · [交接](../STATUS.md)
+
+- `pnpm typecheck`（8 份 `.po` 全部 236 条词条与占位符校验）、52 项单元测试与故障注入全部通过、`pnpm run audit:ego` 通过（`EGO_AUDIT_PASS`：43 份源码与 14 份零 GJS 依赖可复用核心模块全部合标）。
+- **新增 1.3 单测覆盖（`tests/v13.test.mjs`）**：OCR 已装语言快捷芯片过滤、AI 3 配置槽位迁移与序列化、自定义指令预设校验、SSE 流式事件解析与 `<think>` 抑制、真实回环 HTTP SSE 流式 + 普通 JSON 回退 `ai-worker` 测试；聚光高亮（Spotlight）命中/手柄缩放、步骤气泡注释边界、最近 3 组颜色+线宽 MRU 记忆；纯 TypeScript 离线 QR 二维码（含 GF(256) Reed-Solomon 纠错修复、UTF-8 中英文、90° 旋转、深色反白）与 Code 128 / EAN-13 一维条码解码及空白零误报；PNG/JPEG/WebP 导出格式与文件命名模板（含路径穿越过滤）。
+- **10 阶段全套隔离 GNOME Shell 50.1 会话回归全部通过**（`SNAPIN_V13=1`、`SNAPIN_V12=1`、常规双屏、反向双屏、贴图二次标注、重复选区与剪贴板、滚动长截图、OCR 会话）：
+  - `SNAPIN_V13=1` 验证聚光高亮内外像素对比、虚线/双向箭头、步骤气泡注释与最近样式持久化，真实屏幕合成 QR 二维码在选区（`Q`）与聚焦贴图（`Q`）下的离线识别与纯文本复制，以及 `Shot-{w}x{h}-{date}` 模板导出真实 `RIFF/WEBP` 与 `JPEG` 文件并自动复制路径。
+  - GTK4 首选项在 `en`（1.0x）、`zh_CN`（1.5x）、`ja`（1.25x）、`de`（1.5x）、`ru`（1.5x）大字体下全部无 Critical 警告通过 26 项设置键、AI 配置槽位切换与导出文件名实时预览校验。
+- **`tests/release-verify.sh` 全部通过**：`PRIVACY_AUDIT_PASS`、全历史版本 SHA-256 校验通过、从 `1.2.1` 升级至 `1.3.0` → 回退 `1.2.1` → 再升级 `1.3.0` 与运行中卸载通过；虚拟双屏 after-paint 基准（各 30 次）：F1 中位数 `16.76 ms` / P95 `17.14 ms`、1200 × 900 复制中位数 `25.76 ms` / P95 `29.78 ms`、1080p 贴图中位数 `16.53 ms` / P95 `18.20 ms`；100 次取消 + 50 次 1080p 贴图后 `idleClean: true`，RSS 变化 `-19.4 MiB`。
+- 发行包 `dist/v1.3.0/snapin@ivanbyte.local.shell-extension.zip` SHA-256：`162c60755e4aae147db21288477b386817e77083b173087ef58bd736a6e6bce4`。物理双屏（Ubuntu 26.04 GNOME 50）与 Ubuntu 24.04（GNOME 46）实体复测仍按规范与隔离验证分开记录，待用户自行安装并重新登录后确认。
+
 # 1.2.1 · OCR 自动语言精简、思考模型连接修复与关于页跳转
 
 [1.3 路线图](../roadmap/v1.3/README.md) · [交接](../STATUS.md)

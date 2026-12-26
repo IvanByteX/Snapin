@@ -2,6 +2,19 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.3.0] - 2026-12-27
+
+### Added
+- **OCR Panel Language Quick-Switch Chips**: Display clickable installed-language chips at the top of the OCR review panel when multiple packs are available, enabling instant language switching and re-recognition without opening Preferences (with edit-discard protection).
+- **AI Multi-Profile Switching, Prompt Presets & Live Streaming**: Support saving up to 3 named AI provider profiles (e.g. local Ollama + cloud DeepSeek/OpenAI) with one-click switching in both Preferences and the OCR review panel; add built-in **AI Translate** (`EN ↔ ZH`) and **AI Code / Table** presets plus up to 4 user-defined custom prompt presets; stream SSE responses live with progress character counters, `<think>` suppression, instant `Esc` cancellation restoring original text, and `Ctrl+Z` undo.
+- **Annotation Toolbox Enhancements**: Add **Spotlight** (outside dimming with multi-region `EVEN_ODD` cutouts and 4-corner resize handles), **Arrow Styles** (**Solid**, **Dashed**, **Double-headed**), **Numbered Step Callout Notes** (double-click any step badge to attach or edit a callout note), and **Recent 3 Color + Stroke-Width Presets** persisted across capture and pin-editing sessions.
+- **Offline QR Code & Barcode Recognition (`Q`)**: Pure TypeScript, zero-network, zero-external-dependency offline decoder (`src/qr/decoder.ts` + isolated `qr-worker` subprocess) supporting QR Codes (Versions 1–14 with GF(256) Reed-Solomon error correction, UTF-8, rotated, and inverted dark-mode codes) plus Code 128, EAN-13, and Code 39 barcodes from selections and focused pins. Results are strictly displayed as plain text with an explicit **Copy** action—links are never opened automatically.
+- **Flexible Export Formats, Filename Templates & Post-Save Actions**: Add selectable **PNG / JPEG / WebP** default export formats, customizable filename templates (`{YYYY}`, `{MM}`, `{DD}`, `{HH}`, `{mm}`, `{ss}`, `{date}`, `{time}`, `{w}`, `{h}`) with path-traversal sanitization and live preview in Preferences, plus opt-in **Copy File Path After Saving** and an explicit **Open Folder** save notification action. Files are still only written after explicit Save As confirmation.
+- **EGO Compliance Audit, Portable Core Guard & Multi-Distro CI**: Add `scripts/ego-audit.mjs` (`pnpm run audit:ego`) verifying extensions.gnome.org review rules and zero-GJS isolation of 14 portable core modules for `Snapin-Desktop`; add a Fedora 42 container CI check job alongside Ubuntu 24.04 in `.github/workflows/check.yml`.
+
+### Fixed
+- **GTK4 Preferences Lifecycle Hygiene**: Disconnect all `Gio.Settings` signals on Preferences window destroy and avoid re-entrant `Adw.ComboRow` model replacement inside `notify::selected`, eliminating GObject critical warnings when switching profiles or reopening Preferences across locales and 125%–150% text scaling.
+
 ## [1.2.1] - 2026-12-27
 
 ### Fixed

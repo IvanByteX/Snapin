@@ -32,8 +32,16 @@ function named(widget, name) {
     }
 }
 
-// Verify settings persistence and scoped reset across representative languages.
-for (const [lang, expectedTitle] of [['en', 'General'], ['zh_CN', '常规'], ['ja', '一般']]) {
+// Verify settings persistence, v1.3 AI profiles/presets, export template, and 150% large-font / high-contrast layout.
+const ifaceSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+for (const [lang, expectedTitle, fontScale] of [
+    ['en', 'General', 1.0],
+    ['zh_CN', '常规', 1.5],
+    ['ja', '一般', 1.25],
+    ['de', 'Allgemein', 1.5],
+    ['ru', 'Общие', 1.5],
+]) {
+    ifaceSettings.set_double('text-scaling-factor', fontScale);
     settings.set_string('language', lang);
     const win = new Adw.PreferencesWindow({title: 'Snapin'});
     await prefs.fillPreferencesWindow(win);
@@ -47,14 +55,23 @@ for (const [lang, expectedTitle] of [['en', 'General'], ['zh_CN', '常规'], ['j
     const language = named(capture, 'snapin-ocr-language');
     const engine = named(capture, 'snapin-ocr-engine');
     const aiToggle = named(capture, 'snapin-ai-enabled');
+    const aiProfile = named(capture, 'snapin-ai-profile');
     const aiUrl = named(capture, 'snapin-ai-url');
     const aiModel = named(capture, 'snapin-ai-model');
-    if (!language || !engine || !aiToggle || !aiUrl || !aiModel) throw Error('OCR or AI settings missing');
+    const aiPresets = named(capture, 'snapin-ai-presets');
+    const exportFmt = named(capture, 'snapin-export-format');
+    const fnTemplate = named(capture, 'snapin-filename-template');
+    const fnPreview = named(capture, 'snapin-filename-preview');
+    const copyPath = named(capture, 'snapin-save-copy-path');
+    if (
+        !language || !engine || !aiToggle || !aiProfile || !aiUrl || !aiModel ||
+        !aiPresets || !exportFmt || !fnTemplate || !fnPreview || !copyPath
+    ) throw Error('OCR, AI, or Export settings missing');
     for (let i=0; i<100 && (!engine.get_mapped() || !engine.activatable_widget.sensitive); i++)
         await new Promise(resolve => GLib.timeout_add(0, 50, () => {resolve(); return false;}));
     if (!engine.get_mapped() || !engine.activatable_widget.sensitive || !engine.subtitle)
         throw Error('OCR language check not finished');
-    if (GLib.getenv('SNAPIN_TEST_OCR_RUNTIME') && lang !== 'ja' && !engine.subtitle.includes('English'))
+    if (GLib.getenv('SNAPIN_TEST_OCR_RUNTIME') && (lang === 'en' || lang === 'zh_CN') && !engine.subtitle.includes('English'))
         throw Error('Expected Chinese and English packs');
     if (settings.get_string('ocr-language') !== 'auto' || language.selected !== 0)
         throw Error('Default OCR language should be auto');
@@ -66,10 +83,21 @@ for (const [lang, expectedTitle] of [['en', 'General'], ['zh_CN', '常规'], ['j
     if (settings.get_string('ocr-language') !== 'jpn+eng') throw Error('Extended OCR language not persisted');
     settings.reset('ocr-language');
     if (language.selected !== 0 || settings.get_string('ocr-language') !== 'auto') throw Error('OCR language not reset');
-    print('SNAPIN_OCR_PREFERENCES_OK',lang);
+
+    // Verify AI profile slot switching and export format live preview on first pass
+    if (lang === 'en') {
+        aiProfile.selected = 1;
+        if (settings.get_int('ai-active-profile') !== 1) throw Error('AI profile switch did not persist');
+        settings.set_string('export-format', 'webp');
+        if (!fnPreview.subtitle.includes('.webp')) throw Error('Filename preview did not reflect webp: ' + fnPreview.subtitle);
+        settings.reset('ai-active-profile');
+        settings.reset('export-format');
+    }
+    print('SNAPIN_OCR_PREFERENCES_OK',lang,'scale',fontScale);
     print('SNAPIN_PREFERENCES',page.title,win.get_width(),win.get_height());
     win.destroy();
 }
+ifaceSettings.reset('text-scaling-factor');
 
 // Verify prefs.js syntax/imports cleanly parse and schema has all expected keys.
 const keys = schema.list_keys();

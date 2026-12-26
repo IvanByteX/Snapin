@@ -135,6 +135,155 @@ export async function probe(ext){
         console.log('SNAPIN_V04_PREFS_OK');
     }
 
+    if (GLib.getenv('SNAPIN_V13') === '1') {
+        const settings = ext.getSettings();
+        settings.set_string('language', 'zh_CN');
+        const {renderQrRgba} = await import('./qr-fixture.mjs');
+
+        // 1. Spotlight outside-dimming + dashed/double arrows + step callout note + recent styles persistence.
+        await start();
+        await drag(120, 100, 560, 380);
+        // Spotlight covers local x=60..140 (includes orange stripe at screen x=200 => local x=80..120).
+        ext.session.addAnnotation({type: 'spotlight', x: 60, y: 40, width: 100, height: 120});
+        ext.session.setTool('arrow');
+        ext.session.setArrowStyle('dashed');
+        ext.session.setColor('#34c759');
+        await drag(320, 180, 440, 180);
+        ext.session.setArrowStyle('double');
+        ext.session.setColor('#32ade6');
+        await drag(320, 230, 460, 230);
+        ext.session.addAnnotation({
+            type: 'step', x: 260, y: 200, number: 1, radius: 14, color: '#ff3b30', note: '步骤说明',
+        });
+        assert(ext.session.recentStyles.length >= 2, 'recent styles recorded on stroke commit');
+        assert(settings.get_string('recent-styles').includes('#34c759'), 'recent styles persisted to GSettings');
+        await close(Clutter.KEY_Return);
+        const v13Bytes = await readClipboardBytes('image/png');
+        const v13Pb = decodePngBytes(v13Bytes);
+        // Scale 1.5x: local (95, 100) is inside spotlight on orange stripe #FA982E (250,152,46)
+        // while local (95, 220) is OUTSIDE spotlight on same orange stripe -> dimmed (< 150 red)!
+        const brightOrange = samplePixel(v13Pb, Math.round(95 * 1.5), Math.round(100 * 1.5));
+        const dimmedOrange = samplePixel(v13Pb, Math.round(95 * 1.5), Math.round(220 * 1.5));
+        assert(
+            brightOrange[0] > 220 && dimmedOrange[0] < 140,
+            `spotlight contrast inside=${brightOrange.join(',')} outside=${dimmedOrange.join(',')}`,
+        );
+        console.log('SNAPIN_V13_ANNOTATIONS_OK');
+
+        // 2. Offline QR code scan from selection ('Q') AND from focused pin ('Q').
+        const qrPayload = 'https://github.com/IvanByteX/Snapin';
+        const qrImg = renderQrRgba(qrPayload, {scale: 5, quiet: 4});
+        const qrPb = GdkPixbuf.Pixbuf.new_from_bytes(
+            GLib.Bytes.new(qrImg.data),
+            GdkPixbuf.Colorspace.RGB,
+            true,
+            8,
+            qrImg.width,
+            qrImg.height,
+            qrImg.width * 4,
+        );
+        const [qrOk, qrPngBuf] = qrPb.save_to_bufferv('png', [], []);
+        assert(qrOk && qrPngBuf.length > 0, 'encode synthetic QR png');
+        const qrBytes = GLib.Bytes.new(qrPngBuf);
+        const qrBox = new St.Widget({
+            x: 640, y: 120, width: qrImg.width, height: qrImg.height,
+            style: 'background-color: #fafafa;',
+        });
+        for (let r = 0; r < qrImg.dim; r++) {
+            for (let c = 0; c < qrImg.dim; c++) {
+                if (qrImg.modules[r * qrImg.dim + c]) {
+                    qrBox.add_child(new St.Widget({
+                        x: (c + 4) * 5, y: (r + 4) * 5, width: 5, height: 5,
+                        style: 'background-color: #101010;',
+                    }));
+                }
+            }
+        }
+        board.add_child(qrBox);
+        await delay(100);
+
+        await start();
+        await drag(630, 110, 640 + qrImg.width + 10, 120 + qrImg.height + 10);
+        key(Clutter.KEY_q);
+        const findNamed = (actor, targetName) => {
+            if (actor.name === targetName) return actor;
+            for (const ch of actor.get_children?.() ?? []) {
+                const hit = findNamed(ch, targetName);
+                if (hit) return hit;
+            }
+            return null;
+        };
+        await until(() => findNamed(ext.overlay, 'snapin-qr-text-1')?.text === qrPayload, 'selection QR decoded exact payload');
+        key(Clutter.KEY_Return);
+        await until(() => ext.state === 'idle', 'QR copy closed overlay');
+        const copiedQr = await new Promise(resolve => clipboard.get_text(type, (_, t) => resolve(t)));
+        assert(copiedQr === qrPayload, `QR text copied to clipboard: ${copiedQr}`);
+        qrBox.destroy();
+
+        // Pin QR image and scan via focused pin 'Q'
+        board.hide();
+        assert(ext.pins.pinFromBytes(qrBytes, 'image/png'), 'pin synthetic QR PNG');
+        const qrPin = ext.pins.pins[0];
+        await click(qrPin.geom.x + 30, qrPin.geom.y + 30);
+        key(Clutter.KEY_q);
+        await until(() => ext.overlay && findNamed(ext.overlay, 'snapin-qr-text-1')?.text === qrPayload, 'pin QR decoded exact payload');
+        await close(Clutter.KEY_Escape);
+        ext.pins.closeAllPins();
+        board.show();
+        console.log('SNAPIN_V13_QR_OK');
+
+        // 3. Flexible export formats (WebP + JPEG), filename template & copy-path after saving.
+        const outDir = GLib.get_home_dir() + '/v13-exports';
+        GLib.mkdir_with_parents(outDir, 0o700);
+        settings.set_string('save-directory', outDir);
+        settings.set_string('filename-template', 'Shot-{w}x{h}-{date}');
+        settings.set_string('export-format', 'webp');
+        settings.set_boolean('save-copy-path', true);
+        settings.set_boolean('save-notify-open-folder', true);
+
+        await start();
+        await drag(120, 100, 520, 340);
+        keyCombo(Clutter.KEY_Control_L, Clutter.KEY_s);
+        await until(() => ext.state === 'dialog', 'webp save dialog opened');
+        await delay(900);
+        key(Clutter.KEY_Return);
+        await until(() => ext.state === 'idle', 'webp save completed');
+        const copiedWebpPath = await new Promise(resolve => clipboard.get_text(type, (_, t) => resolve(t)));
+        assert(
+            copiedWebpPath && copiedWebpPath.startsWith(outDir + '/Shot-600x360-') && copiedWebpPath.endsWith('.webp'),
+            `webp saved & path copied: ${copiedWebpPath}`,
+        );
+        const [webpOk, webpRaw] = GLib.file_get_contents(copiedWebpPath);
+        assert(
+            webpOk && webpRaw.length > 16 &&
+            new TextDecoder().decode(webpRaw.slice(0, 4)) === 'RIFF' &&
+            new TextDecoder().decode(webpRaw.slice(8, 12)) === 'WEBP',
+            'valid RIFF/WEBP file written',
+        );
+
+        // JPEG export
+        settings.set_string('export-format', 'jpeg');
+        await start();
+        await drag(120, 100, 520, 340);
+        keyCombo(Clutter.KEY_Control_L, Clutter.KEY_s);
+        await until(() => ext.state === 'dialog', 'jpeg save dialog opened');
+        await delay(900);
+        key(Clutter.KEY_Return);
+        await until(() => ext.state === 'idle', 'jpeg save completed');
+        const copiedJpgPath = await new Promise(resolve => clipboard.get_text(type, (_, t) => resolve(t)));
+        assert(copiedJpgPath && copiedJpgPath.endsWith('.jpg'), `jpeg saved & path copied: ${copiedJpgPath}`);
+        const [jpgOk, jpgRaw] = GLib.file_get_contents(copiedJpgPath);
+        assert(jpgOk && jpgRaw[0] === 0xff && jpgRaw[1] === 0xd8 && jpgRaw[2] === 0xff, 'valid JPEG magic header');
+        console.log('SNAPIN_V13_EXPORT_OK');
+
+        // Reset settings before prefs check
+        for (const k of settings.settings_schema.list_keys()) settings.reset(k);
+        await checkPreferences();
+        console.log('SNAPIN_V13_OK');
+        console.log('SNAPIN_PASS');
+        return;
+    }
+
     if (GLib.getenv('SNAPIN_V12') === '1') {
         ext.getSettings().set_string('language', 'zh_CN');
         // 1. Live mosaic preview + annotation handle resize + picker HEX->RGB->HSL Tab cycle.
@@ -156,11 +305,11 @@ export async function probe(ext){
         ext.session.setTool('picker');
         assert(ext.session.colorFormat === 'hex', 'initial picker format hex');
         key(Clutter.KEY_Tab);
-        assert(ext.session.colorFormat === 'rgb', 'Tab switches picker to rgb');
+        await until(() => ext.session.colorFormat === 'rgb', 'Tab switches picker to rgb');
         const rgbStr = await ext.session.pickAt(200, 200);
         assert(rgbStr && rgbStr.startsWith('rgb('), `picker returned RGB: ${rgbStr}`);
         key(Clutter.KEY_Tab);
-        assert(ext.session.colorFormat === 'hsl', 'Tab switches picker to hsl');
+        await until(() => ext.session.colorFormat === 'hsl', 'Tab switches picker to hsl');
         const hslStr = await ext.session.pickAt(200, 200);
         assert(hslStr && hslStr.startsWith('hsl('), `picker returned HSL: ${hslStr}`);
         await close(Clutter.KEY_Return);

@@ -7,14 +7,39 @@ import type {Translator} from '../i18n/index.js';
 import {showCandidates} from '../platform/candidates.js';
 import {getScrollVAdjustment, setScrollViewChild} from '../platform/compat.js';
 import {hasPreedit} from '../platform/gnome50.js';
-import {fallbackLanguage, languageLabel, placeResult, resultMonitor, type OcrLanguage, type OcrResult} from '../ocr/model.js';
+import {
+    fallbackLanguage,
+    languageLabel,
+    ocrQuickSwitchOptions,
+    placeResult,
+    resultMonitor,
+    type OcrLanguage,
+    type OcrResult,
+} from '../ocr/model.js';
 import {formatMarkdown, formatParagraphs} from '../ocr/format.js';
-import type {AiResult} from '../ocr/ai.js';
+import type {AiBuiltinMode, AiCustomPreset, AiMode, AiResult} from '../ocr/ai.js';
+
+export interface OcrAiContext {
+    run: (
+        mode: AiMode,
+        text: string,
+        job: Gio.Cancellable,
+        options?: {
+            customPrompt?: string;
+            profileIndex?: number;
+            onProgress?: (preview: string, totalChars: number, thinking: boolean) => void;
+        },
+    ) => Promise<AiResult>;
+    profiles?: Array<{index: number; label: string}>;
+    activeProfileIndex?: number;
+    onSelectProfile?: (index: number) => void;
+    customPresets?: readonly AiCustomPreset[];
+}
 
 interface Actions {
     language: OcrLanguage;
     read: (language: OcrLanguage, job: Gio.Cancellable) => Promise<OcrResult>;
-    ai?: (mode: 'tidy' | 'markdown', text: string, job: Gio.Cancellable) => Promise<AiResult>;
+    ai?: OcrAiContext;
     copy: (text: string) => void;
     close: () => void;
     pin: () => void;
@@ -22,7 +47,7 @@ interface Actions {
 
 export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Translator, actions: Actions) {
     const monitor = resultMonitor(r, monitors);
-    const width = Math.min(510, monitor.width - 20);
+    const width = Math.min(540, monitor.width - 20);
     const panel = new St.BoxLayout({
         name: 'snapin-ocr',
         vertical: true,
@@ -38,6 +63,12 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         style_class: 'snapin-ocr-title',
         x_expand: true,
         y_align: Clutter.ActorAlign.CENTER,
+    });
+    const langBar = new St.BoxLayout({
+        name: 'snapin-ocr-langs',
+        vertical: true,
+        style_class: 'snapin-ocr-chips-wrap',
+        visible: false,
     });
     const info = new St.Label({style_class: 'snapin-ocr-info'});
     info.clutter_text.set_line_wrap(true);
@@ -66,12 +97,16 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
 
     let job: Gio.Cancellable | undefined;
     let aiJob: Gio.Cancellable | undefined;
+    let preAiText: string | undefined;
     let language = actions.language;
+    let installedPacks: OcrLanguage[] = [];
     let alternative: OcrLanguage | undefined;
     let original = '';
     let undoStack: string[] = [];
     let pending: (() => void) | undefined;
     let disposed = false;
+    let activeProfileIndex = actions.ai?.activeProfileIndex ?? 0;
+
     const button = (label: string, action: () => void) => {
         const b = new St.Button({
             label,
@@ -84,6 +119,45 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         });
         return b;
     };
+
+    const langButtons = new Map<OcrLanguage, St.Button>();
+    function renderLangChips(packs: readonly OcrLanguage[]) {
+        langBar.destroy_all_children();
+        langButtons.clear();
+        const options = ocrQuickSwitchOptions(packs, language, 5);
+        if (options.length <= 1) {
+            langBar.hide();
+            return;
+        }
+        let currentRow = row();
+        currentRow.add_style_class_name('snapin-ocr-chips');
+        langBar.add_child(currentRow);
+        let rowChars = 0;
+        for (const opt of options) {
+            const text = languageLabel(opt, tr);
+            if (rowChars > 0 && rowChars + text.length > 42) {
+                currentRow = row();
+                currentRow.add_style_class_name('snapin-ocr-chips');
+                langBar.add_child(currentRow);
+                rowChars = 0;
+            }
+            const chip = button(text, () => {
+                if (opt === language || job || aiJob) return;
+                request(() => {
+                    language = opt;
+                    run();
+                });
+            });
+            chip.name = 'snapin-ocr-lang-' + opt;
+            chip.add_style_class_name('snapin-ocr-chip');
+            if (opt === language) chip.add_style_class_name('snapin-ocr-chip-active');
+            currentRow.add_child(chip);
+            langButtons.set(opt, chip);
+            rowChars += text.length + 3;
+        }
+        langBar.show();
+    }
+
     const tools = new St.BoxLayout({
         name: 'snapin-ocr-tools',
         vertical: true,
@@ -93,6 +167,9 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     localRow.add_style_class_name('snapin-ocr-tools');
     const aiRow = row();
     aiRow.add_style_class_name('snapin-ocr-tools');
+    const customAiRow = row();
+    customAiRow.add_style_class_name('snapin-ocr-tools');
+
     const applyFormat = (transform: (text: string) => string) => {
         if (job || aiJob || pending || hasPreedit(input)) return;
         const current = entry.get_text();
@@ -143,6 +220,10 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         if (!aiJob) return;
         aiJob.cancel();
         aiJob = undefined;
+        if (preAiText !== undefined) {
+            entry.set_text(preAiText);
+            preAiText = undefined;
+        }
         entry.reactive = input.reactive = true;
         info.text = languageLabel(language, tr);
         updateTools();
@@ -150,33 +231,52 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         layout();
         input.grab_key_focus();
     };
-    const runAi = (mode: 'tidy' | 'markdown') => {
+    const runAi = (mode: AiBuiltinMode | 'custom', label: string, customPrompt?: string) => {
         if (!actions.ai || job || aiJob || pending || hasPreedit(input)) return;
         const current = entry.get_text();
         if (!current.trim()) return;
         const currentJob = (aiJob = new Gio.Cancellable());
+        preAiText = current;
         entry.reactive = input.reactive = false;
         root.grab_key_focus();
         info.text = tr('Organizing with AI…');
         updateTools();
         updateCopy();
         layout();
-        void actions
-            .ai(mode, current, currentJob)
+        void actions.ai
+            .run(mode, current, currentJob, {
+                customPrompt,
+                profileIndex: activeProfileIndex,
+                onProgress: (preview, totalChars, thinking) => {
+                    if (disposed || aiJob !== currentJob) return;
+                    if (preview) {
+                        entry.set_text(preview);
+                        layout();
+                    }
+                    info.text = thinking
+                        ? tr('AI thinking… (%1 chars)').replace('%1', String(totalChars))
+                        : tr('Organizing with AI… (%1 chars)').replace('%1', String(totalChars));
+                },
+            })
             .catch((): AiResult => ({status: 'failed'}))
             .then(result => {
                 if (disposed || aiJob !== currentJob) return;
                 aiJob = undefined;
+                const baseline = preAiText ?? current;
+                preAiText = undefined;
                 entry.reactive = input.reactive = true;
                 if (result.status === 'ok') {
-                    if (result.text !== current) {
-                        undoStack.push(current);
+                    if (result.text !== baseline) {
+                        undoStack.push(baseline);
                         entry.set_text(result.text);
                         input.set_cursor_position(0);
                         input.set_selection_bound(0);
+                    } else {
+                        entry.set_text(baseline);
                     }
-                    info.text = mode === 'markdown' ? tr('AI Markdown') : tr('AI Tidy');
+                    info.text = label;
                 } else {
+                    entry.set_text(baseline);
                     info.text = aiMessages(result);
                 }
                 updateTools();
@@ -185,38 +285,87 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
                 input.grab_key_focus();
             });
     };
+
     const cleanBtn = button(tr('Clean Paragraphs'), () => applyFormat(formatParagraphs));
     const mdBtn = button(tr('Markdown'), () => applyFormat(formatMarkdown));
     const undoBtn = button(tr('Undo Format'), undoFormat);
-    const aiTidyBtn = button(tr('AI Tidy'), () => runAi('tidy'));
-    const aiMdBtn = button(tr('AI Markdown'), () => runAi('markdown'));
+    const aiTidyBtn = button(tr('AI Tidy'), () => runAi('tidy', tr('AI Tidy')));
+    const aiMdBtn = button(tr('AI Markdown'), () => runAi('markdown', tr('AI Markdown')));
+    const aiTranslateBtn = button(tr('AI Translate'), () => runAi('translate', tr('AI Translate')));
+    const aiExtractBtn = button(tr('AI Code / Table'), () => runAi('extract', tr('AI Code / Table')));
+    const aiButtons: St.Button[] = [aiTidyBtn, aiMdBtn, aiTranslateBtn, aiExtractBtn];
+
     for (const b of [cleanBtn, mdBtn, undoBtn]) {
         b.add_style_class_name('snapin-ocr-tool');
         localRow.add_child(b);
     }
-    for (const b of [aiTidyBtn, aiMdBtn]) {
+    for (const b of aiButtons) {
         b.add_style_class_name('snapin-ocr-tool');
         aiRow.add_child(b);
     }
+
+    let profileSwitchBtn: St.Button | undefined;
+    const profiles = actions.ai?.profiles ?? [];
+    if (actions.ai && profiles.length > 1) {
+        const currentProfileLabel = () =>
+            profiles.find(p => p.index === activeProfileIndex)?.label ?? profiles[0].label;
+        profileSwitchBtn = button(tr('Profile · %1').replace('%1', currentProfileLabel()), () => {
+            if (job || aiJob) return;
+            const pos = profiles.findIndex(p => p.index === activeProfileIndex);
+            const next = profiles[(pos + 1) % profiles.length];
+            activeProfileIndex = next.index;
+            actions.ai?.onSelectProfile?.(activeProfileIndex);
+            profileSwitchBtn!.label = tr('Profile · %1').replace('%1', next.label);
+            profileSwitchBtn!.accessible_name = profileSwitchBtn!.label;
+            layout();
+        });
+        profileSwitchBtn.name = 'snapin-ocr-ai-profile';
+        profileSwitchBtn.add_style_class_name('snapin-ocr-tool');
+        profileSwitchBtn.add_style_class_name('snapin-ocr-chip');
+        customAiRow.add_child(profileSwitchBtn);
+    }
+
+    for (const preset of actions.ai?.customPresets ?? []) {
+        const b = button(preset.label, () => runAi('custom', preset.label, preset.prompt));
+        b.name = 'snapin-ocr-ai-custom-' + preset.id;
+        b.add_style_class_name('snapin-ocr-tool');
+        customAiRow.add_child(b);
+        aiButtons.push(b);
+    }
+
     tools.add_child(localRow);
-    if (actions.ai) tools.add_child(aiRow);
+    if (actions.ai) {
+        tools.add_child(aiRow);
+        if (customAiRow.get_n_children() > 0) tools.add_child(customAiRow);
+    }
+
     const updateTools = () => {
         const busy = Boolean(job || aiJob);
-        for (const b of [cleanBtn, mdBtn, aiTidyBtn, aiMdBtn]) {
+        for (const b of [cleanBtn, mdBtn, ...aiButtons]) {
             b.reactive = !busy;
             b.opacity = b.reactive ? 255 : 110;
+        }
+        if (profileSwitchBtn) {
+            profileSwitchBtn.reactive = !busy;
+            profileSwitchBtn.opacity = profileSwitchBtn.reactive ? 255 : 110;
+        }
+        for (const chip of langButtons.values()) {
+            chip.reactive = !busy;
+            chip.opacity = chip.reactive ? 255 : 110;
         }
         undoBtn.reactive = !busy && undoStack.length > 0;
         undoBtn.opacity = undoBtn.reactive ? 255 : 110;
     };
     const back = button(tr('Back'), () => request(actions.close));
     const retry = button(tr('Retry'), () => request(run));
-    const fallback = button('', () => request(() => {
-        if (alternative) {
-            language = alternative;
-            run();
-        }
-    }));
+    const fallback = button('', () =>
+        request(() => {
+            if (alternative) {
+                language = alternative;
+                run();
+            }
+        }),
+    );
     const copy = button(tr('Copy Text'), commit);
     copy.add_style_class_name('snapin-ocr-primary');
     const hint = new St.Label({
@@ -244,7 +393,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     header.add_child(title);
     header.add_child(back);
     for (const b of [hint, fallback, retry, copy, keep, discard]) footer.add_child(b);
-    for (const child of [header, info, tools, scroll, footer]) panel.add_child(child);
+    for (const child of [header, langBar, info, tools, scroll, footer]) panel.add_child(child);
     root.add_child(panel);
     const hasCandidates = showCandidates(root, entry, monitors);
     panel.connect('destroy', () => {
@@ -313,6 +462,8 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         fallback.hide();
         discard.hide();
         keep.hide();
+        if (installedPacks.length > 1) renderLangChips(installedPacks);
+        updateTools();
         layout();
         void actions
             .read(language, current)
@@ -320,6 +471,10 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
             .then((result) => {
                 if (disposed || job !== current) return;
                 job = undefined;
+                if (result.packs && result.packs.length > 0) {
+                    installedPacks = result.packs;
+                    renderLangChips(installedPacks);
+                }
                 if (result.status === 'ok') {
                     undoStack = [];
                     original = result.text;

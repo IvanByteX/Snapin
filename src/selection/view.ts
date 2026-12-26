@@ -2,9 +2,10 @@ import type {CursorKind} from '../platform/compat.js';
 import {eventActor, hasPreedit, setCursor} from '../platform/gnome50.js';
 import {createToolbar} from './toolbar.js';
 import {iconButton, surfaceTheme} from '../platform/controls.js';
-import {openOcrPanel} from './ocr-panel.js';
+import {openOcrPanel, type OcrAiContext} from './ocr-panel.js';
+import {openQrPanel} from './qr-panel.js';
 import type {OcrResult, OcrLanguage} from '../ocr/model.js';
-import type {AiResult} from '../ocr/ai.js';
+import type {QrScanResult} from '../qr/model.js';
 import type Gio from 'gi://Gio';
 import {showCandidates} from '../platform/candidates.js';
 import Clutter from 'gi://Clutter';
@@ -15,9 +16,12 @@ import {adjust, anchor, handles, hit, hoverTarget, isClickJitter, type Mode, typ
 import {
     type Annotation,
     type AnnotationHandleId,
+    type ArrowStyle,
     type ColorFormat,
     type MosaicAnnotation,
     type MosaicTile,
+    type StepAnnotation,
+    type StylePreset,
     type ToolKind,
     AnnotationHistory,
     DEFAULT_COLOR,
@@ -35,6 +39,7 @@ import {
     parseHexColor,
     placeMagnifier,
     recolorAnnotation,
+    recordRecentStyle,
     resizeAnnotationHandle,
 } from '../annotation/model.js';
 import {renderAnnotations} from '../annotation/render.js';
@@ -55,6 +60,7 @@ export interface SelectionOptions {
     strokeWidth: number;
     fontSize: number;
     mosaicBlock: number;
+    recentStyles?: StylePreset[];
     snapshotContent?: Clutter.Content;
     pinRect?: Rect;
     editMode?: 'capture' | 'pin' | 'image';
@@ -64,7 +70,9 @@ export interface SelectionOptions {
 
 export interface SelectionCallbacks {
     extract: (rect: Rect, annotations: Annotation[], language: OcrLanguage, job: Gio.Cancellable) => Promise<OcrResult>;
-    ai?: (mode: 'tidy' | 'markdown', text: string, job: Gio.Cancellable) => Promise<AiResult>;
+    scanQr?: (rect: Rect, annotations: Annotation[], job: Gio.Cancellable) => Promise<QrScanResult>;
+    ai?: OcrAiContext;
+    onRecentStylesChange?: (styles: StylePreset[]) => void;
     submit: (result: SelectionResult) => Promise<void>;
     editText: (initialText: string) => Promise<string | null>;
     pickColor: (x: number, y: number) => Promise<string | null>;
@@ -83,13 +91,17 @@ export interface SelectionSession {
     readonly magnifier: St.Widget;
     readonly lastPickedHex: string | null;
     readonly colorFormat: ColorFormat;
+    readonly arrowStyle: ArrowStyle;
+    readonly recentStyles: readonly StylePreset[];
     cycleColorFormat(): ColorFormat;
     showError(message: string): void;
     setTool(tool: ToolKind): void;
     setColor(color: string): void;
+    setArrowStyle(style: ArrowStyle): void;
     addAnnotation(ann: Omit<Annotation, 'id'>): number;
     selectAnnotation(id: number | null): void;
     pickAt(x: number, y: number): Promise<string | null>;
+    scanQr(): void;
     undo(): void;
     redo(): void;
     deleteSelected(): void;
@@ -158,11 +170,13 @@ export function select(
     const dots = handles.map(() => child('snapin-handle'));
 
     type TextAnnotation = Extract<Annotation, {type: 'text'}>;
-    let editor: {entry: St.Entry; origin: Point; existing?: TextAnnotation} | undefined;
+    let editor: {entry: St.Entry; origin: Point; existing?: TextAnnotation; stepTarget?: StepAnnotation} | undefined;
     const history = new AnnotationHistory();
     let nextAnnId = 1;
     let tool: ToolKind = 'select';
     let color: string = DEFAULT_COLOR;
+    let arrowStyle: ArrowStyle = 'solid';
+    let recentStyles: StylePreset[] = (options.recentStyles ?? []).slice(0, 3);
     let selectedId: number | null = null;
     let draft: Annotation | null = null;
     let movingAnn: {id: number; base: Annotation; fromLocal: Point; moved: boolean} | null = null;
@@ -182,7 +196,13 @@ export function select(
         mosaicInFlight.clear();
     });
     let ocr: ReturnType<typeof openOcrPanel> | undefined;
+    let qrPanel: ReturnType<typeof openQrPanel> | undefined;
     let contextMenu: St.BoxLayout | undefined;
+
+    function rememberStyleCombo(c: string, sw: number) {
+        recentStyles = recordRecentStyle(recentStyles, {color: c, strokeWidth: sw});
+        callbacks.onRecentStylesChange?.(recentStyles);
+    }
 
     const editMode = options.editMode ?? (options.pinRect ? 'pin' : 'capture');
     const editingPin = editMode === 'pin';
@@ -251,7 +271,13 @@ export function select(
                     if (cached && cached.key === mosaicKey(r, ann)) mosaicTilesById.set(ann.id, cached.tiles);
                 }
             }
-            renderAnnotations(cr, list, {scaleX: 1, scaleY: 1, selectedId, mosaicTilesById});
+            renderAnnotations(cr, list, {
+                scaleX: 1,
+                scaleY: 1,
+                selectedId,
+                mosaicTilesById,
+                canvasSize: {width: r.width, height: r.height},
+            });
         } finally {
             cr.$dispose();
         }
@@ -323,7 +349,7 @@ export function select(
     const controls = createToolbar(root, monitors, tr, {
         editMode,
         invoke(action) {
-            if (busy || ocr) return;
+            if (busy || ocr || qrPanel) return;
             closeContextMenu();
             try {
                 if (editor && !finishText(true)) return;
@@ -335,10 +361,27 @@ export function select(
         tool: setTool,
         color: setColor,
         size: setSize,
+        arrowStyle: setArrowStyle,
+        applyPreset(preset) {
+            color = preset.color;
+            strokeWidth = preset.strokeWidth;
+            if (selectedId != null) {
+                const target = history.items.find(a => a.id === selectedId);
+                if (target) {
+                    let next = recolorAnnotation(target, color);
+                    if ('strokeWidth' in next && next.type !== 'highlighter')
+                        next = {...next, strokeWidth};
+                    if (next !== target)
+                        history.commit(history.items.map(a => (a.id === selectedId ? next : a)));
+                }
+            }
+            repaint();
+        },
         undo: doUndo,
         redo: doRedo,
         remove: doDeleteSelected,
         extract: extractText,
+        scanQr: callbacks.scanQr ? scanQrCodes : undefined,
         scroll: () => triggerExport('scroll'),
         pin: () => triggerExport('pin'),
         copy: () => triggerExport('copy'),
@@ -414,6 +457,7 @@ export function select(
             [tr('Save As'), () => triggerExport('save')],
             [tr('Pin to Screen'), () => triggerExport('pin')],
             [tr('Extract Text'), extractText],
+            ...(callbacks.scanQr ? [[tr('Scan QR / Barcode'), scanQrCodes] as [string, () => void]] : []),
             [tr('Undo'), doUndo],
             [tr('Redo'), doRedo],
             [tr('Cancel'), stop],
@@ -422,6 +466,7 @@ export function select(
             [tr('Save As'), () => triggerExport('save')],
             [tr('Pin to Screen'), () => triggerExport('pin')],
             [tr('Extract Text'), extractText],
+            ...(callbacks.scanQr ? [[tr('Scan QR / Barcode'), scanQrCodes] as [string, () => void]] : []),
             [tr('Color Picker'), () => void sampleColorAt(x, y)],
             [tr('Undo'), () => doUndo()],
             [tr('Redo'), () => doRedo()],
@@ -490,9 +535,21 @@ export function select(
         repaint();
     }
 
+    function setArrowStyle(nextStyle: ArrowStyle) {
+        arrowStyle = nextStyle;
+        const selected = history.items.find(a => a.id === selectedId);
+        if (selected?.type === 'arrow' && (selected.style ?? 'solid') !== nextStyle) {
+            history.commit(
+                history.items.map(a => (a.id === selectedId ? {...selected, style: nextStyle} : a)),
+            );
+        }
+        repaint();
+    }
+
     function repaint(throttleMosaic = false) {
         if (!draft && !movingAnn && !resizingAnn) controls.refresh({
-            rect: r, tool, color, strokeWidth, highlightWidth, fontSize, editing: Boolean(editor),
+            rect: r, tool, color, strokeWidth, highlightWidth, fontSize, arrowStyle, recentStyles,
+            editing: Boolean(editor),
             selected: history.items.find(a => a.id === selectedId),
             canUndo: history.canUndo, canRedo: history.canRedo,
         });
@@ -511,7 +568,7 @@ export function select(
         color = hex;
         if (selectedId != null) {
             const target = history.items.find(a => a.id === selectedId);
-            if (target && target.type !== 'mosaic' && target.color !== hex) {
+            if (target && target.type !== 'mosaic' && target.type !== 'spotlight' && target.color !== hex) {
                 history.commit(history.items.map(a => (a.id === selectedId ? recolorAnnotation(a, hex) : a)));
             }
         }
@@ -543,7 +600,7 @@ export function select(
     }
 
     function extractText() {
-        if (editingPin || ocr || busy || editor || drag || draft || movingAnn || !r.width || !r.height || (!lockedImage && !crop(r, frame))) return;
+        if (editingPin || ocr || qrPanel || busy || editor || drag || draft || movingAnn || !r.width || !r.height || (!lockedImage && !crop(r, frame))) return;
         closeContextMenu();
         sampleId++;
         controls.hide();
@@ -573,6 +630,34 @@ export function select(
         });
     }
 
+    function scanQrCodes() {
+        if (editingPin || !callbacks.scanQr || ocr || qrPanel || busy || editor || drag || draft || movingAnn || !r.width || !r.height || (!lockedImage && !crop(r, frame))) return;
+        closeContextMenu();
+        sampleId++;
+        controls.hide();
+        magnifier.hide();
+        label.hide();
+        root.grab_key_focus();
+        const close = () => {
+            if (!qrPanel || destroyed) return;
+            const old = qrPanel;
+            qrPanel = undefined;
+            root.grab_key_focus();
+            old.panel.destroy();
+            label.show();
+            draw();
+        };
+        qrPanel = openQrPanel(root, r, monitors, tr, {
+            scan: job => callbacks.scanQr!({...r}, history.items.map(cloneAnnotation), job),
+            close,
+            copy: text => {
+                copyText(text);
+                callbacks.rememberSelection?.({...r});
+                stop();
+            },
+        });
+    }
+
     function triggerExport(action: ExportAction) {
         if (busy) return;
         closeContextMenu();
@@ -587,9 +672,19 @@ export function select(
         });
     }
 
-    function commitText(origin: Point, text: string, existing?: TextAnnotation) {
+    function commitText(origin: Point, text: string, existing?: TextAnnotation, stepTarget?: StepAnnotation) {
         text = text.replace(/\r\n/g, '\n');
-        if (existing) {
+        if (stepTarget) {
+            const note = text.replace(/\n+/g, ' ').trim();
+            if (note !== (stepTarget.note ?? '')) {
+                history.commit(
+                    history.items.map(a =>
+                        a.id === stepTarget.id ? {...stepTarget, note: note || undefined} : a,
+                    ),
+                );
+            }
+            selectedId = stepTarget.id;
+        } else if (existing) {
             if (text !== existing.text) {
                 history.commit(text ? history.items.map(a => a.id === existing.id ? {...existing, text} : a)
                     : history.items.filter(a => a.id !== existing.id));
@@ -604,45 +699,49 @@ export function select(
 
     function finishText(confirm: boolean): boolean {
         if (!editor) return true;
-        const {entry, origin, existing} = editor;
+        const {entry, origin, existing, stepTarget} = editor;
         if (hasPreedit(entry.clutter_text)) return false;
         const text = entry.get_text();
         editor = undefined;
         root.grab_key_focus();
         entry.destroy();
-        if (confirm) commitText(origin, text, existing);
+        if (confirm) commitText(origin, text, existing, stepTarget);
         draw();
         return true;
     }
 
-    function openTextEditor(localPos: Point, existing?: TextAnnotation) {
+    function openTextEditor(localPos: Point, existing?: TextAnnotation, stepTarget?: StepAnnotation) {
         if (busy || editor) return;
-        const size = existing?.fontSize ?? fontSize;
-        const origin = existing ? {x: existing.x, y: existing.y} : {
-            x: clamp(localPos.x, 0, Math.max(0, r.width - size)),
-            y: clamp(localPos.y, 0, Math.max(0, r.height - Math.ceil(size * 1.3))),
-        };
+        const size = stepTarget ? Math.max(12, Math.round(stepTarget.radius * 0.92)) : (existing?.fontSize ?? fontSize);
+        const origin = stepTarget
+            ? {x: Math.round(stepTarget.x + stepTarget.radius + 8), y: Math.round(stepTarget.y - size * 0.8)}
+            : existing
+              ? {x: existing.x, y: existing.y}
+              : {
+                    x: clamp(localPos.x, 0, Math.max(0, r.width - size)),
+                    y: clamp(localPos.y, 0, Math.max(0, r.height - Math.ceil(size * 1.3))),
+                };
         const x = r.x + origin.x, y = r.y + origin.y;
         const monitor = monitors.find(m => x >= m.x && x < m.x+m.width && y >= m.y && y < m.y+m.height) ?? monitors[0];
-        const ink = existing?.color ?? color;
+        const ink = stepTarget ? '#ffffff' : (existing?.color ?? color);
         const rgb = parseHexColor(ink);
-        const lightBackground = rgb.r * 0.299 + rgb.g * 0.587 + rgb.b * 0.114 < 0.36;
+        const lightBackground = !stepTarget && rgb.r * 0.299 + rgb.g * 0.587 + rgb.b * 0.114 < 0.36;
         const entry = new St.Entry({
             style_class: 'snapin-inline-text',
             style: `font-size: ${size}px; color: ${ink};` +
                 (lightBackground ? 'background-color: #f4f7fb; caret-color: #11161f;' : ''),
-            accessible_name: tr('Add Text'),
+            accessible_name: stepTarget ? tr('Step Note') : tr('Add Text'),
             can_focus: true, reactive: true,
         });
-        editor = {entry, origin, existing};
+        editor = {entry, origin, existing, stepTarget};
         selectedId = null;
         root.add_child(entry);
         const input = entry.clutter_text;
-        input.set_single_line_mode(false);
+        input.set_single_line_mode(Boolean(stepTarget));
         input.set_activatable(false);
         input.set_line_wrap(false);
         input.set_ellipsize(0);
-        entry.set_text(existing?.text ?? '');
+        entry.set_text(stepTarget ? (stepTarget.note ?? '') : (existing?.text ?? ''));
         input.set_cursor_position(-1);
         function layoutEditor() {
             if (editor?.entry !== entry) return;
@@ -670,7 +769,7 @@ export function select(
             }
             const ctrl = Boolean(e.get_state() & Clutter.ModifierType.CONTROL_MASK);
             if (key === Clutter.KEY_Escape) finishText(false);
-            else if (ctrl && (key === Clutter.KEY_Return || key === Clutter.KEY_KP_Enter)) finishText(true);
+            else if ((ctrl || stepTarget) && (key === Clutter.KEY_Return || key === Clutter.KEY_KP_Enter)) finishText(true);
             else if (ctrl && (key === Clutter.KEY_e || key === Clutter.KEY_E)) {
                 // Explicit GTK fallback for input methods unavailable to Shell.
                 const text = entry.get_text();
@@ -679,9 +778,9 @@ export function select(
                 void editText(text).then(result => {
                     if (destroyed) return;
                     busy = false;
-                    if (result !== null) commitText(origin, result, existing);
+                    if (result !== null) commitText(origin, result, existing, stepTarget);
                     else {
-                        openTextEditor(origin, existing);
+                        openTextEditor(origin, existing, stepTarget);
                         editor?.entry.set_text(text);
                     }
                 }).catch(fail);
@@ -806,6 +905,14 @@ export function select(
                     const target = eventActor(e);
                     return target && ocr.panel.contains(target) ? Clutter.EVENT_PROPAGATE : Clutter.EVENT_STOP;
                 }
+                if (qrPanel) {
+                    if (signal === 'key-press-event') {
+                        qrPanel.key(e);
+                        return Clutter.EVENT_STOP;
+                    }
+                    const target = eventActor(e);
+                    return target && qrPanel.panel.contains(target) ? Clutter.EVENT_PROPAGATE : Clutter.EVENT_STOP;
+                }
                 if (busy) {
                     if (signal === 'key-press-event' && e.get_key_symbol() === Clutter.KEY_Escape) stop();
                     return Clutter.EVENT_STOP;
@@ -851,6 +958,11 @@ export function select(
                 return;
             }
             if (tool === 'step') {
+                const hitStep = hitAnnotation(history.items, local);
+                if (hitStep?.type === 'step') {
+                    openTextEditor(local, undefined, hitStep);
+                    return;
+                }
                 const id = nextAnnId++;
                 const ann: Annotation = {
                     id,
@@ -872,11 +984,13 @@ export function select(
             } else if (tool === 'ellipse') {
                 draft = {id, type: 'ellipse', x: local.x, y: local.y, width: 0, height: 0, color, strokeWidth};
             } else if (tool === 'arrow') {
-                draft = {id, type: 'arrow', x1: local.x, y1: local.y, x2: local.x, y2: local.y, color, strokeWidth};
+                draft = {id, type: 'arrow', x1: local.x, y1: local.y, x2: local.x, y2: local.y, color, strokeWidth, style: arrowStyle};
             } else if (tool === 'pen') {
                 draft = {id, type: 'pen', points: [local], color, strokeWidth};
             } else if (tool === 'highlighter') {
                 draft = {id, type: 'highlighter', points: [local], color, strokeWidth: highlightWidth};
+            } else if (tool === 'spotlight') {
+                draft = {id, type: 'spotlight', x: local.x, y: local.y, width: 0, height: 0};
             } else if (tool === 'mosaic') {
                 draft = {id, type: 'mosaic', x: local.x, y: local.y, width: 0, height: 0, blockSize: mosaicBlock};
             } else if (tool === 'redact') {
@@ -917,6 +1031,15 @@ export function select(
                     openTextEditor(local, hitAnn);
                     return;
                 }
+                if (
+                    hitAnn.type === 'step' &&
+                    lastAnnClick?.id === hitAnn.id &&
+                    isDoubleClick(lastAnnClick.sample, sample)
+                ) {
+                    lastAnnClick = undefined;
+                    openTextEditor(local, undefined, hitAnn);
+                    return;
+                }
                 lastAnnClick = {id: hitAnn.id, sample};
                 selectedId = hitAnn.id;
                 movingAnn = {id: hitAnn.id, base: cloneAnnotation(hitAnn), fromLocal: local, moved: false};
@@ -948,7 +1071,13 @@ export function select(
 
         if (draft) {
             setCursor(root, tool === 'text' ? 'text' : 'crosshair');
-            if (draft.type === 'rect' || draft.type === 'ellipse' || draft.type === 'mosaic' || draft.type === 'redact') {
+            if (
+                draft.type === 'rect' ||
+                draft.type === 'ellipse' ||
+                draft.type === 'mosaic' ||
+                draft.type === 'redact' ||
+                draft.type === 'spotlight'
+            ) {
                 const startPt =
                     (draft as unknown as {_origin?: Point})._origin ??
                     ((draft as unknown as {_origin?: Point})._origin = {x: draft.x, y: draft.y});
@@ -1039,6 +1168,14 @@ export function select(
             if (valid) {
                 history.commit([...history.items, finished]);
                 selectedId = finished.id;
+                if (
+                    finished.type === 'rect' ||
+                    finished.type === 'ellipse' ||
+                    finished.type === 'arrow' ||
+                    finished.type === 'pen'
+                ) {
+                    rememberStyleCombo(finished.color, finished.strokeWidth);
+                }
             }
             repaint();
             return;
@@ -1106,6 +1243,10 @@ export function select(
         }
         if (!(state & pinModifiers) && (k === Clutter.KEY_o || k === Clutter.KEY_O)) {
             extractText();
+            return;
+        }
+        if (!(state & pinModifiers) && (k === Clutter.KEY_q || k === Clutter.KEY_Q)) {
+            scanQrCodes();
             return;
         }
         if (!lockedImage && !ctrl && !shift && (k === Clutter.KEY_c || k === Clutter.KEY_C)) {
@@ -1176,6 +1317,12 @@ export function select(
         get colorFormat() {
             return colorFormat;
         },
+        get arrowStyle() {
+            return arrowStyle;
+        },
+        get recentStyles() {
+            return recentStyles;
+        },
         cycleColorFormat,
         history,
         toolbar,
@@ -1189,6 +1336,7 @@ export function select(
         },
         setTool,
         setColor,
+        setArrowStyle,
         addAnnotation(annSpec) {
             const id = nextAnnId++;
             const ann = {...annSpec, id} as Annotation;
@@ -1202,6 +1350,7 @@ export function select(
             repaint();
         },
         pickAt: sampleColorAt,
+        scanQr: scanQrCodes,
         undo: doUndo,
         redo: doRedo,
         deleteSelected: doDeleteSelected,

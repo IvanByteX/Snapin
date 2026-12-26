@@ -28,17 +28,19 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
-      - name: Static privacy and security audit
+      - name: Static privacy, security and EGO compliance audit
         run: |
           ! grep -rn "owner-changed" src/
           ! grep -rnE "gi://Soup|fetch\(|SocketClient" src/ --exclude="ai-worker.ts"
           ! grep -rnE "https?://[A-Za-z0-9]" src/
           ! grep -rnE "grab_accelerator\(['\"]Print|['\"]<.*>Print['\"]" src/
           ! grep -rnE "console\.(log|info|warn|error).*(bytes|pixels|text|clipboard)" src/
+          pnpm run audit:ego
       - run: pnpm run package
-      - name: Verify package and translation catalog
+      - name: Verify package, EGO archive rules and translation catalog
         run: |
           git diff --exit-code -- po
+          pnpm run audit:ego
           version=$(node -p "require('./metadata.json')['version-name']")
           cd "dist/v$version"
           sha256sum -c SHA256SUMS
@@ -50,3 +52,22 @@ jobs:
             dist/v*/*.zip
             dist/v*/SHA256SUMS
           if-no-files-found: error
+
+  fedora-check:
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:42
+    timeout-minutes: 12
+    steps:
+      - name: Install Node 24, GLib schema compiler, zip and GJS
+        run: |
+          dnf install -y git nodejs npm glib2 zip unzip gjs libsoup3
+          corepack enable || npm install -g pnpm@12.31.0
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm run package
+      - run: pnpm run audit:ego

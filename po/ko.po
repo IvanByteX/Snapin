@@ -583,3 +583,132 @@ msgstr "작성자"
 
 msgid "GitHub"
 msgstr "GitHub 저장소"
+
+msgid "AI Code / Table"
+msgstr "AI 코드 / 표"
+
+msgid "AI Translate"
+msgstr "AI 번역"
+
+msgid "AI thinking… (%1 chars)"
+msgstr "AI 생각 중… (%1자)"
+
+msgid "Active Profile"
+msgstr "활성 프로필"
+
+msgid "Add"
+msgstr "추가"
+
+msgid "Add Custom Preset"
+msgstr "사용자 프리셋 추가"
+
+msgid "Add up to 4 custom AI instructions for OCR review."
+msgstr "OCR 검토 패널에서 사용할 사용자 지정 AI 지침을 최대 4개 추가합니다."
+
+msgid "Copy All"
+msgstr "모두 복사"
+
+msgid "Copy File Path After Saving"
+msgstr "저장 후 파일 경로 복사"
+
+msgid "Copy the saved file path to the clipboard when Save As succeeds."
+msgstr "다른 이름으로 저장이 완료되면 파일 경로를 클립보드에 복사합니다."
+
+msgid "Could not scan this image."
+msgstr "이 이미지를 스캔할 수 없습니다."
+
+msgid "Custom Prompt Presets"
+msgstr "사용자 지정 프롬프트 프리셋"
+
+msgid "Dashed Arrow"
+msgstr "점선 화살표"
+
+msgid "Default Export Format"
+msgstr "기본 내보내기 형식"
+
+msgid "Double Arrow"
+msgstr "양방향 화살표"
+
+msgid "Export and Saving"
+msgstr "내보내기 및 저장"
+
+msgid "Filename Preview"
+msgstr "파일 이름 미리보기"
+
+msgid "Filename Template"
+msgstr "파일 이름 템플릿"
+
+msgid "Files are only written when you confirm Save As."
+msgstr "다른 이름으로 저장을 확인한 경우에만 파일이 기록됩니다."
+
+msgid "Found %1 code(s)"
+msgstr "%1개의 코드 발견"
+
+msgid "Instruction Prompt"
+msgstr "지침 프롬프트"
+
+msgid "JPEG Image"
+msgstr "JPEG 이미지"
+
+msgid "No QR code or barcode found in this area."
+msgstr "이 영역에서 QR 코드나 바코드를 찾지 못했습니다."
+
+msgid "Open Folder"
+msgstr "폴더 열기"
+
+msgid "Organizing with AI… (%1 chars)"
+msgstr "AI로 정리 중… (%1자)"
+
+msgid "Plain text only — links are never opened automatically."
+msgstr "일반 텍스트로만 표시되며 링크를 자동으로 열지 않습니다."
+
+msgid "Preset Label"
+msgstr "프리셋 이름"
+
+msgid "Profile %1"
+msgstr "프로필 %1"
+
+msgid "Profile Name"
+msgstr "프로필 이름"
+
+msgid "Profile · %1"
+msgstr "프로필 · %1"
+
+msgid "QR / Barcode"
+msgstr "QR / 바코드"
+
+msgid "Recent Style"
+msgstr "최근 스타일"
+
+msgid "Saved · %1"
+msgstr "저장됨 · %1"
+
+msgid "Scan QR / Barcode"
+msgstr "QR / 바코드 스캔"
+
+msgid "Scan timed out. Try a smaller selection."
+msgstr "스캔 시간이 초과되었습니다. 더 작은 영역을 선택해 보세요."
+
+msgid "Scanning locally…"
+msgstr "로컬에서 스캔 중…"
+
+msgid "Selected image format is not supported on this system."
+msgstr "선택한 이미지 형식은 이 시스템에서 지원되지 않습니다."
+
+msgid "Show \"Open Folder\" Notification"
+msgstr "저장 후 \"폴더 열기\" 알림 표시"
+
+msgid "Show a notification button to open the containing folder after saving."
+msgstr "저장 완료 후 폴더를 여는 버튼이 포함된 알림을 표시합니다."
+
+msgid "Solid Arrow"
+msgstr "실선 화살표"
+
+msgid "Spotlight"
+msgstr "스포트라이트"
+
+msgid "Step Note"
+msgstr "단계 메모"
+
+msgid "WebP Image"
+msgstr "WebP 이미지"

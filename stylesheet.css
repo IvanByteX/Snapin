@@ -176,6 +176,56 @@
 .snapin-ocr-tools-wrap { spacing: 5px; }
 .snapin-ocr-tools { spacing: 6px; }
 .snapin-ocr-tool { padding: 4px 10px; font-size: 12px; }
+.snapin-ocr-chips-wrap { spacing: 4px; }
+.snapin-ocr-chips { spacing: 5px; }
+.snapin-ocr-chip {
+    padding: 3px 9px;
+    font-size: 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+}
+.snapin-ocr-chip-active, .snapin-ocr-chip-active:hover {
+    background-color: #324e78;
+    color: #d6e9ff;
+    border-color: #69aeff;
+}
+.snapin-light .snapin-ocr-chip-active, .snapin-light .snapin-ocr-chip-active:hover {
+    background-color: #dce9ff;
+    color: #174fc1;
+    border-color: #235edb;
+}
+.snapin-recent-style { padding: 0 6px; min-height: 27px; }
+.snapin-recent-chip { spacing: 4px; }
+.snapin-recent-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+}
+.snapin-light .snapin-recent-dot { border-color: rgba(27, 32, 41, 0.35); }
+.snapin-qr-list { spacing: 8px; }
+.snapin-qr-item {
+    background-color: #151923;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 8px;
+    padding: 8px 10px;
+    spacing: 5px;
+}
+.snapin-light .snapin-qr-item {
+    background-color: #f2f5fa;
+    border-color: rgba(27, 32, 41, 0.16);
+}
+.snapin-qr-badge {
+    font-size: 11px;
+    font-weight: bold;
+    color: #7dd3fc;
+}
+.snapin-light .snapin-qr-badge { color: #174fc1; }
+.snapin-qr-text {
+    font-size: 14px;
+    font-family: monospace;
+    color: inherit;
+}
 .snapin-ocr-primary { background-color: #235edb; color: #fff; }
 .snapin-ocr-primary:hover { background-color: #3574ee; }
 .snapin-ocr-text:focus { box-shadow: none; }
@@ -311,8 +361,12 @@
     color: #000000;
     border: 2px solid #000000;
 }
-.snapin-high-contrast .snapin-clip-card-selected { border: 2px solid #ffdd00; }
-.snapin-light.snapin-high-contrast .snapin-clip-card-selected { border: 2px solid #0044cc; }
+.snapin-high-contrast .snapin-clip-card-selected,
+.snapin-high-contrast .snapin-ocr-chip-active,
+.snapin-high-contrast .snapin-qr-item { border: 2px solid #ffdd00; }
+.snapin-light.snapin-high-contrast .snapin-clip-card-selected,
+.snapin-light.snapin-high-contrast .snapin-ocr-chip-active,
+.snapin-light.snapin-high-contrast .snapin-qr-item { border: 2px solid #0044cc; }
 .snapin-high-contrast .snapin-border { border: 2px solid #ffdd00; }
 .snapin-high-contrast .snapin-toolbar .snapin-key-focus { border: 2px solid #ffdd00; }
 .snapin-light.snapin-high-contrast .snapin-border { border: 2px solid #0044cc; }
