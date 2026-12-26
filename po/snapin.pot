@@ -44,10 +44,10 @@ msgstr ""
 msgid "Checking language packs…"
 msgstr ""
 
-msgid "Chinese only"
+msgid "Click Through"
 msgstr ""
 
-msgid "Click Through"
+msgid "Click to select screen   ·   Drag to select area   ·   Esc to cancel"
 msgstr ""
 
 msgid "Click to select window   ·   Drag to select area   ·   Esc to cancel"
@@ -131,9 +131,6 @@ msgstr ""
 msgid "English"
 msgstr ""
 
-msgid "English only"
-msgstr ""
-
 msgid "Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor"
 msgstr ""
 
@@ -155,10 +152,22 @@ msgstr ""
 msgid "Freeze the desktop and select an area"
 msgstr ""
 
+msgid "French"
+msgstr ""
+
+msgid "French + English"
+msgstr ""
+
 msgid "GNOME Print shortcut is always preserved."
 msgstr ""
 
 msgid "General"
+msgstr ""
+
+msgid "German"
+msgstr ""
+
+msgid "German + English"
 msgstr ""
 
 msgid "Hide All Pins"
@@ -179,10 +188,28 @@ msgstr ""
 msgid "Interface Language"
 msgstr ""
 
+msgid "Italian"
+msgstr ""
+
+msgid "Italian + English"
+msgstr ""
+
+msgid "Japanese"
+msgstr ""
+
+msgid "Japanese + English"
+msgstr ""
+
 msgid "Keep editing"
 msgstr ""
 
 msgid "Keyboard Shortcuts"
+msgstr ""
+
+msgid "Korean"
+msgstr ""
+
+msgid "Korean + English"
 msgstr ""
 
 msgid "Language"
@@ -239,6 +266,12 @@ msgstr ""
 msgid "Pins"
 msgstr ""
 
+msgid "Portuguese"
+msgstr ""
+
+msgid "Portuguese + English"
+msgstr ""
+
 msgid "Preferences"
 msgstr ""
 
@@ -266,6 +299,9 @@ msgstr ""
 msgid "Redo"
 msgstr ""
 
+msgid "Repeat Last Selection"
+msgstr ""
+
 msgid "Reset"
 msgstr ""
 
@@ -285,6 +321,12 @@ msgid "Retry"
 msgstr ""
 
 msgid "Review text"
+msgstr ""
+
+msgid "Russian"
+msgstr ""
+
+msgid "Russian + English"
 msgstr ""
 
 msgid "Save As"
@@ -326,6 +368,12 @@ msgstr ""
 msgid "Simplified Chinese + English"
 msgstr ""
 
+msgid "Spanish"
+msgstr ""
+
+msgid "Spanish + English"
+msgstr ""
+
 msgid "Steps"
 msgstr ""
 
@@ -344,7 +392,16 @@ msgstr ""
 msgid "Toggle visibility of all floating pins"
 msgstr ""
 
+msgid "Traditional Chinese"
+msgstr ""
+
+msgid "Traditional Chinese + English"
+msgstr ""
+
 msgid "Undo"
+msgstr ""
+
+msgid "Use %1"
 msgstr ""
 
 msgid "Version"

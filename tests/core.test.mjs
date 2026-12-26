@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {crop,mapAxis,validFrame} from '../build/capture/geometry.js';
-import {adjust,anchor,handles,hit,windowAt} from '../build/selection/model.js';
-import {translator} from '../build/i18n/index.js';
+import {adjust,anchor,handles,hit,hoverTarget,resolveLastSelection,windowAt} from '../build/selection/model.js';
+import {INTERFACE_LANGUAGES,translator} from '../build/i18n/index.js';
 import {
     PIN_LIMITS,
     adjustPinOpacity,
@@ -101,6 +101,12 @@ test('language modes and fallback',()=>{
     assert.equal(translator('zh_CN',system)('Missing'),'Missing');
     assert.equal(translator('en',system)('Capture'),'Capture');
     assert.equal(translator('system',system)('Capture'),'automatic');
+    for (const {code} of INTERFACE_LANGUAGES) {
+        if (code === 'system' || code === 'en') continue;
+        const tr = translator(code, system);
+        assert.notEqual(tr('Repeat Last Selection'), 'Repeat Last Selection', code);
+        assert.notEqual(tr('Capture'), 'Capture', code);
+    }
 });
 
 test('pin placement fits within active monitor, scales by monitor DPI, and cascades',()=>{
@@ -361,6 +367,10 @@ test('window preview picks the top frame with half-open edges and clips off-scre
     assert.deepEqual(windowAt([top, back], {x: 300, y: 115}, bounds), back);
     assert.equal(windowAt([top, back], {x: 980, y: 750}, bounds), null);
     assert.equal(windowAt([], {x: 50, y: 20}, bounds), null);
+    assert.deepEqual(hoverTarget([top, back], frame.monitors, {x: 100, y: 115}, bounds), {rect: rect(0, 0, 300, 195), kind: 'window'});
+    assert.deepEqual(hoverTarget([top, back], frame.monitors, {x: 1200, y: 500}, bounds), {rect: frame.monitors[0], kind: 'screen'});
+    assert.deepEqual(hoverTarget([], frame.monitors, {x: 2400, y: 500}, bounds), {rect: frame.monitors[1], kind: 'screen'});
+    assert.equal(hoverTarget([], frame.monitors, {x: 200, y: 1200}, bounds), null);
 });
 
 test('window preview stays in logical coordinates across monitors and preserves gaps on export', () => {
@@ -389,4 +399,24 @@ test('pin editor rect centers small images at 1:1 and scales large images inside
     assert.ok(onRight.x >= right.x + 32 && onRight.x + onRight.width <= right.x + right.width - 32);
     assert.ok(onRight.y >= right.y + 68 && onRight.y + onRight.height <= right.y + right.height - 172);
     assert.ok(Math.abs(onRight.width / onRight.height - 3840 / 2160) < 0.01);
+});
+
+test('repeat last selection requires matching monitor layout and visible bounds', () => {
+    const saved = {
+        rect: rect(120, 140, 480, 300),
+        bounds,
+        monitors: frame.monitors,
+    };
+    const restored = resolveLastSelection(saved, frame);
+    assert.deepEqual(restored, saved.rect);
+    assert.notEqual(restored, saved.rect);
+
+    assert.equal(resolveLastSelection(null, frame), null);
+    assert.equal(
+        resolveLastSelection(saved, {bounds, monitors: [rect(0, 0, 2560, 1440), rect(2560, 0, 1920, 1080)]}),
+        null,
+    );
+    assert.equal(resolveLastSelection(saved, {bounds: rect(0, 0, 1920, 1080), monitors: [rect(0, 0, 1920, 1080)]}), null);
+    assert.equal(resolveLastSelection({...saved, rect: rect(100, 1150, 300, 100)}, frame), null);
+    assert.equal(resolveLastSelection({...saved, rect: rect(4400, 100, 200, 100)}, frame), null);
 });

@@ -1,0 +1,417 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Snapin 1.1.0\n"
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "About"
+msgstr "この拡張機能について"
+
+msgid "Add Text"
+msgstr "テキストを追加"
+
+msgid "Apply"
+msgstr "適用"
+
+msgid "Arrow"
+msgstr "矢印"
+
+msgid "Available languages · %1"
+msgstr "利用可能な言語 · %1"
+
+msgid "Back"
+msgstr "戻る"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Capture"
+msgstr "キャプチャ"
+
+msgid "Capture and Annotations"
+msgstr "キャプチャと注釈"
+
+msgid "Capture failed. Try again or use Print."
+msgstr "キャプチャに失敗しました。再試行するか Print キーを使用してください。"
+
+msgid "Change"
+msgstr "変更"
+
+msgid "Changes take effect the next time you reopen Snapin or Preferences."
+msgstr "変更は次回 Snapin または設定を開いたときに反映されます。"
+
+msgid "Check language packs again"
+msgstr "言語パックを再確認"
+
+msgid "Checking language packs…"
+msgstr "言語パックを確認中…"
+
+msgid "Click Through"
+msgstr "クリック透過"
+
+msgid "Click to select window   ·   Drag to select area   ·   Esc to cancel"
+msgstr "クリックでウィンドウ選択   ·   ドラッグで範囲選択   ·   Esc でキャンセル"
+
+msgid "Click to select screen   ·   Drag to select area   ·   Esc to cancel"
+msgstr "クリックで全画面選択   ·   ドラッグで範囲選択   ·   Esc でキャンセル"
+
+msgid "Click-through pins can always be restored from the top panel or shortcut."
+msgstr "クリック透過のピンは上部パネルまたはショートカットからいつでも復元できます。"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Close All Pins"
+msgstr "すべてのピンを閉じる"
+
+msgid "Collapse tools"
+msgstr "ツールを折りたたむ"
+
+msgid "Color Picker"
+msgstr "スポイト"
+
+msgid "Confirm"
+msgstr "確定"
+
+msgid "Copy"
+msgstr "コピー"
+
+msgid "Copy Text"
+msgstr "テキストをコピー"
+
+msgid "Could not check Tesseract. Try again."
+msgstr "Tesseract を確認できませんでした。再試行してください。"
+
+msgid "Could not edit this pin. The original is unchanged."
+msgstr "注釈を適用できませんでした。元の画像は変更されていません。"
+
+msgid "Could not read this image. Retry or change the selection."
+msgstr "画像を読み取れませんでした。再試行するか範囲を変更してください。"
+
+msgid "Ctrl+Enter to confirm · Enter for new line"
+msgstr "Ctrl+Enter で確定 · Enter で改行"
+
+msgid "Default Font Size"
+msgstr "デフォルトのフォントサイズ"
+
+msgid "Default Mosaic Block Size"
+msgstr "デフォルトのモザイクサイズ"
+
+msgid "Default Pin Opacity"
+msgstr "デフォルトのピン不透明度"
+
+msgid "Default Save Directory"
+msgstr "デフォルトの保存先フォルダー"
+
+msgid "Default Stroke Width"
+msgstr "デフォルトの線幅"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Disable click-through on all floating pins"
+msgstr "すべてのピンのクリック透過を解除"
+
+msgid "Discard changes"
+msgstr "変更を破棄"
+
+msgid "Display a zoomed loupe and pixel color readout near the pointer"
+msgstr "ポインター付近に拡大ルーペと色コードを表示"
+
+msgid "Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel"
+msgstr "ドラッグで選択   ·   F3 でピン留め   ·   Enter でコピー   ·   Esc でキャンセル"
+
+msgid "Edit Pin"
+msgstr "ピンを編集"
+
+msgid "Edit Pin   ·   Enter to apply   ·   Esc to cancel"
+msgstr "ピンを編集   ·   Enter で適用   ·   Esc でキャンセル"
+
+msgid "Ellipse"
+msgstr "楕円"
+
+msgid "English"
+msgstr "英語"
+
+msgid "Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor"
+msgstr "Enter で改行   ·   Ctrl+Enter で確定   ·   Esc で中止   ·   Ctrl+E で外部エディター"
+
+msgid "Extract Text"
+msgstr "テキスト抽出"
+
+msgid "Failed to decode clipboard image."
+msgstr "クリップボードの画像をデコードできませんでした。"
+
+msgid "Floating Pins"
+msgstr "フローティングピン"
+
+msgid "Follow System"
+msgstr "システムに従う"
+
+msgid "Font size"
+msgstr "フォントサイズ"
+
+msgid "Freeze the desktop and select an area"
+msgstr "画面を固定して範囲を選択"
+
+msgid "French"
+msgstr "フランス語"
+
+msgid "French + English"
+msgstr "フランス語 + 英語"
+
+msgid "GNOME Print shortcut is always preserved."
+msgstr "GNOME 標準の Print ショートカットは常に維持されます。"
+
+msgid "General"
+msgstr "一般"
+
+msgid "German"
+msgstr "ドイツ語"
+
+msgid "German + English"
+msgstr "ドイツ語 + 英語"
+
+msgid "Hide All Pins"
+msgstr "すべてのピンを非表示"
+
+msgid "Highlighter"
+msgstr "マーカー"
+
+msgid "If a new shortcut is already in use, the previous shortcut is kept."
+msgstr "新しいショートカットがすでに使用中の場合、元の設定が維持されます。"
+
+msgid "Image is too large to pin."
+msgstr "画像が大きすぎるためピン留めできません。"
+
+msgid "Install Tesseract OCR and the Chinese and English language packs to extract text."
+msgstr "文字認識には tesseract-ocr と必要な言語パックをインストールしてください。"
+
+msgid "Interface Language"
+msgstr "表示言語"
+
+msgid "Italian"
+msgstr "イタリア語"
+
+msgid "Italian + English"
+msgstr "イタリア語 + 英語"
+
+msgid "Japanese"
+msgstr "日本語"
+
+msgid "Japanese + English"
+msgstr "日本語 + 英語"
+
+msgid "Keep editing"
+msgstr "編集を続ける"
+
+msgid "Keyboard Shortcuts"
+msgstr "キーボードショートカット"
+
+msgid "Korean"
+msgstr "韓国語"
+
+msgid "Korean + English"
+msgstr "韓国語 + 英語"
+
+msgid "Language"
+msgstr "言語"
+
+msgid "Line width"
+msgstr "線幅"
+
+msgid "Logical %1 × %2   ·   PNG %3 × %4 px"
+msgstr "論理 %1 × %2   ·   PNG %3 × %4 px"
+
+msgid "Maintenance"
+msgstr "メンテナンス"
+
+msgid "Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng."
+msgstr "言語データが見つかりません。必要な tesseract-ocr 言語パックをインストールしてください。"
+
+msgid "More tools"
+msgstr "その他のツール"
+
+msgid "Mosaic"
+msgstr "モザイク"
+
+msgid "Native GNOME Shell 50 screenshot, annotation and floating pin extension."
+msgstr "GNOME Shell 50 向けネイティブスクリーンショット・注釈・ピン留め拡張機能。"
+
+msgid "No image on the clipboard"
+msgstr "クリップボードに画像がありません"
+
+msgid "No text found. Try selecting a smaller area around the text."
+msgstr "テキストが見つかりませんでした。文字周辺を狭く選択してみてください。"
+
+msgid "Offline Text Recognition"
+msgstr "オフライン文字認識"
+
+msgid "PNG Image"
+msgstr "PNG 画像"
+
+msgid "Pen"
+msgstr "ペン"
+
+msgid "Pin"
+msgstr "ピン留め"
+
+msgid "Pin memory limit reached. Close an existing pin and try again."
+msgstr "ピンのメモリ上限に達しました。既存のピンを閉じて再試行してください。"
+
+msgid "Pin the current clipboard image"
+msgstr "クリップボードの画像を画面にピン留め"
+
+msgid "Pin to Screen"
+msgstr "画面にピン留め"
+
+msgid "Pins"
+msgstr "ピン"
+
+msgid "Portuguese"
+msgstr "ポルトガル語"
+
+msgid "Portuguese + English"
+msgstr "ポルトガル語 + 英語"
+
+msgid "Preferences"
+msgstr "設定"
+
+msgid "Press O on a selection or focused pin. Images stay on this device."
+msgstr "選択範囲またはフォーカス中のピンで O を押すとローカルで文字抽出します。"
+
+msgid "Press a new shortcut key, or Esc to cancel."
+msgstr "新しいショートカットキーを押してください（Esc でキャンセル）。"
+
+msgid "Recognition Language"
+msgstr "認識言語"
+
+msgid "Recognition timed out. Try a smaller selection."
+msgstr "認識がタイムアウトしました。範囲を小さくして再試行してください。"
+
+msgid "Recognizing locally…"
+msgstr "ローカルで認識中…"
+
+msgid "Rectangle"
+msgstr "四角形"
+
+msgid "Redact"
+msgstr "黒塗り"
+
+msgid "Redo"
+msgstr "やり直し"
+
+msgid "Repeat Last Selection"
+msgstr "前回の選択範囲を再利用"
+
+msgid "Reset"
+msgstr "リセット"
+
+msgid "Reset Snapin Settings"
+msgstr "Snapin の設定をリセット"
+
+msgid "Reset Zoom"
+msgstr "元のサイズに戻す"
+
+msgid "Restore Click-Through Pins"
+msgstr "クリック透過ピンを復元"
+
+msgid "Restore default values for Snapin without affecting other GNOME settings."
+msgstr "他の GNOME 設定に影響せず、Snapin の設定のみ初期化します。"
+
+msgid "Retry"
+msgstr "再試行"
+
+msgid "Review text"
+msgstr "認識結果の確認"
+
+msgid "Russian"
+msgstr "ロシア語"
+
+msgid "Russian + English"
+msgstr "ロシア語 + 英語"
+
+msgid "Save As"
+msgstr "名前を付けて保存"
+
+msgid "Save failed. Choose another location and try again."
+msgstr "保存に失敗しました。別の場所を選択して再試行してください。"
+
+msgid "Select"
+msgstr "選択"
+
+msgid "Select an area on a display"
+msgstr "ディスプレイ内の範囲を選択してください"
+
+msgid "Selected language unavailable. Choose an installed language."
+msgstr "選択した言語パックは未インストールです。利用可能な言語を選んでください。"
+
+msgid "Selection or result too large. Try a smaller area."
+msgstr "範囲または結果が大きすぎます。狭い範囲を選択してください。"
+
+msgid "Shortcut already in use (%1)"
+msgstr "ショートカットはすでに使用中です (%1)"
+
+msgid "Shortcuts"
+msgstr "ショートカット"
+
+msgid "Show All Pins"
+msgstr "すべてのピンを表示"
+
+msgid "Show Magnifier"
+msgstr "拡大鏡を表示"
+
+msgid "Show Pin Border and Shadow"
+msgstr "ピンの枠線と影を表示"
+
+msgid "Simplified Chinese"
+msgstr "簡体字中国語"
+
+msgid "Simplified Chinese + English"
+msgstr "簡体字中国語 + 英語"
+
+msgid "Spanish"
+msgstr "スペイン語"
+
+msgid "Spanish + English"
+msgstr "スペイン語 + 英語"
+
+msgid "Steps"
+msgstr "連番"
+
+msgid "System Screenshot"
+msgstr "システムスクリーンショット"
+
+msgid "Target Platform"
+msgstr "対象プラットフォーム"
+
+msgid "Text"
+msgstr "テキスト"
+
+msgid "Text input failed."
+msgstr "テキスト入力に失敗しました。"
+
+msgid "Toggle visibility of all floating pins"
+msgstr "すべてのピンの表示・非表示を切り替え"
+
+msgid "Traditional Chinese"
+msgstr "繁体字中国語"
+
+msgid "Traditional Chinese + English"
+msgstr "繁体字中国語 + 英語"
+
+msgid "Undo"
+msgstr "元に戻す"
+
+msgid "Use %1"
+msgstr "%1 を使用"
+
+msgid "Version"
+msgstr "バージョン"
+
+msgid "Zoom in"
+msgstr "拡大"
+
+msgid "Zoom out"
+msgstr "縮小"

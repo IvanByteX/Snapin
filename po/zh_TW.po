@@ -1,0 +1,417 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Snapin 1.1.0\n"
+"Language: zh_TW\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "About"
+msgstr "關於"
+
+msgid "Add Text"
+msgstr "新增文字"
+
+msgid "Apply"
+msgstr "套用"
+
+msgid "Arrow"
+msgstr "箭頭"
+
+msgid "Available languages · %1"
+msgstr "可用語言 · %1"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Capture"
+msgstr "擷取"
+
+msgid "Capture and Annotations"
+msgstr "擷取與標註"
+
+msgid "Capture failed. Try again or use Print."
+msgstr "擷取失敗，請重試或使用 Print 鍵。"
+
+msgid "Change"
+msgstr "變更"
+
+msgid "Changes take effect the next time you reopen Snapin or Preferences."
+msgstr "變更將在下次重新開啟 Snapin 或偏好設定時生效。"
+
+msgid "Check language packs again"
+msgstr "重新偵測語言包"
+
+msgid "Checking language packs…"
+msgstr "正在偵測語言包…"
+
+msgid "Click Through"
+msgstr "滑鼠穿透"
+
+msgid "Click to select window   ·   Drag to select area   ·   Esc to cancel"
+msgstr "點一下選取視窗   ·   拖曳自由框選   ·   Esc 取消"
+
+msgid "Click to select screen   ·   Drag to select area   ·   Esc to cancel"
+msgstr "點一下選取全螢幕   ·   拖曳自由框選   ·   Esc 取消"
+
+msgid "Click-through pins can always be restored from the top panel or shortcut."
+msgstr "滑鼠穿透的貼圖可隨時透過頂部面板按鈕或快速鍵恢復。"
+
+msgid "Close"
+msgstr "關閉"
+
+msgid "Close All Pins"
+msgstr "關閉全部貼圖"
+
+msgid "Collapse tools"
+msgstr "收合工具"
+
+msgid "Color Picker"
+msgstr "取色"
+
+msgid "Confirm"
+msgstr "確定"
+
+msgid "Copy"
+msgstr "複製"
+
+msgid "Copy Text"
+msgstr "複製文字"
+
+msgid "Could not check Tesseract. Try again."
+msgstr "無法偵測 Tesseract，請重試。"
+
+msgid "Could not edit this pin. The original is unchanged."
+msgstr "無法套用標註，原貼圖已保留。"
+
+msgid "Could not read this image. Retry or change the selection."
+msgstr "辨識失敗，請重試或調整選區。"
+
+msgid "Ctrl+Enter to confirm · Enter for new line"
+msgstr "Ctrl+Enter 確認 · Enter 換行"
+
+msgid "Default Font Size"
+msgstr "預設字體大小"
+
+msgid "Default Mosaic Block Size"
+msgstr "預設馬賽克區塊大小"
+
+msgid "Default Pin Opacity"
+msgstr "預設貼圖不透明度"
+
+msgid "Default Save Directory"
+msgstr "預設儲存目錄"
+
+msgid "Default Stroke Width"
+msgstr "預設線條寬度"
+
+msgid "Delete"
+msgstr "刪除"
+
+msgid "Disable click-through on all floating pins"
+msgstr "取消全部懸浮貼圖的滑鼠穿透狀態"
+
+msgid "Discard changes"
+msgstr "放棄修改"
+
+msgid "Display a zoomed loupe and pixel color readout near the pointer"
+msgstr "在游標旁顯示放大鏡與像素色碼"
+
+msgid "Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel"
+msgstr "拖曳框選   ·   F3 貼圖置頂   ·   Enter 複製   ·   Esc 取消"
+
+msgid "Edit Pin"
+msgstr "編輯貼圖"
+
+msgid "Edit Pin   ·   Enter to apply   ·   Esc to cancel"
+msgstr "編輯貼圖   ·   Enter 套用   ·   Esc 取消"
+
+msgid "Ellipse"
+msgstr "橢圓"
+
+msgid "English"
+msgstr "英語"
+
+msgid "Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor"
+msgstr "Enter 換行   ·   Ctrl+Enter 確認   ·   Esc 取消文字   ·   Ctrl+E 外部編輯"
+
+msgid "Extract Text"
+msgstr "擷取文字"
+
+msgid "Failed to decode clipboard image."
+msgstr "無法解碼剪貼簿中的圖片。"
+
+msgid "Floating Pins"
+msgstr "懸浮貼圖"
+
+msgid "Follow System"
+msgstr "跟隨系統"
+
+msgid "Font size"
+msgstr "字級"
+
+msgid "Freeze the desktop and select an area"
+msgstr "凍結桌面並框選區域"
+
+msgid "French"
+msgstr "法語"
+
+msgid "French + English"
+msgstr "法語 + English"
+
+msgid "GNOME Print shortcut is always preserved."
+msgstr "始終保留系統原生 Print 擷取快速鍵。"
+
+msgid "General"
+msgstr "一般"
+
+msgid "German"
+msgstr "德語"
+
+msgid "German + English"
+msgstr "德語 + English"
+
+msgid "Hide All Pins"
+msgstr "隱藏全部貼圖"
+
+msgid "Highlighter"
+msgstr "螢光筆"
+
+msgid "If a new shortcut is already in use, the previous shortcut is kept."
+msgstr "如果新快速鍵已被佔用，將自動保留原有快速鍵。"
+
+msgid "Image is too large to pin."
+msgstr "圖片過大，無法貼圖。"
+
+msgid "Install Tesseract OCR and the Chinese and English language packs to extract text."
+msgstr "請安裝 tesseract-ocr 及所需語言包（如 tesseract-ocr-chi-tra、tesseract-ocr-eng）後重試。"
+
+msgid "Interface Language"
+msgstr "介面語言"
+
+msgid "Italian"
+msgstr "義大利語"
+
+msgid "Italian + English"
+msgstr "義大利語 + English"
+
+msgid "Japanese"
+msgstr "日語"
+
+msgid "Japanese + English"
+msgstr "日語 + English"
+
+msgid "Keep editing"
+msgstr "繼續編輯"
+
+msgid "Keyboard Shortcuts"
+msgstr "鍵盤快速鍵"
+
+msgid "Korean"
+msgstr "韓語"
+
+msgid "Korean + English"
+msgstr "韓語 + English"
+
+msgid "Language"
+msgstr "語言"
+
+msgid "Line width"
+msgstr "線寬"
+
+msgid "Logical %1 × %2   ·   PNG %3 × %4 px"
+msgstr "邏輯尺寸 %1 × %2   ·   PNG %3 × %4 像素"
+
+msgid "Maintenance"
+msgstr "維護"
+
+msgid "Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng."
+msgstr "缺少語言包，請安裝對應的 tesseract-ocr 語言資料（如 tesseract-ocr-chi-sim、tesseract-ocr-eng）。"
+
+msgid "More tools"
+msgstr "更多工具"
+
+msgid "Mosaic"
+msgstr "馬賽克"
+
+msgid "Native GNOME Shell 50 screenshot, annotation and floating pin extension."
+msgstr "專為 GNOME Shell 50 打造的原生螢幕擷取、標註與懸浮貼圖擴充套件。"
+
+msgid "No image on the clipboard"
+msgstr "剪貼簿中沒有圖片"
+
+msgid "No text found. Try selecting a smaller area around the text."
+msgstr "未辨識到文字，請嘗試框緊文字區域。"
+
+msgid "Offline Text Recognition"
+msgstr "離線文字辨識"
+
+msgid "PNG Image"
+msgstr "PNG 圖片"
+
+msgid "Pen"
+msgstr "畫筆"
+
+msgid "Pin"
+msgstr "貼圖"
+
+msgid "Pin memory limit reached. Close an existing pin and try again."
+msgstr "貼圖已達記憶體上限，請關閉舊貼圖後重試。"
+
+msgid "Pin the current clipboard image"
+msgstr "將目前剪貼簿中的圖片貼圖置頂"
+
+msgid "Pin to Screen"
+msgstr "貼圖置頂"
+
+msgid "Pins"
+msgstr "貼圖"
+
+msgid "Portuguese"
+msgstr "葡萄牙語"
+
+msgid "Portuguese + English"
+msgstr "葡萄牙語 + English"
+
+msgid "Preferences"
+msgstr "偏好設定"
+
+msgid "Press O on a selection or focused pin. Images stay on this device."
+msgstr "框選或點選貼圖後按 O 擷取文字，圖片僅在本機處理。"
+
+msgid "Press a new shortcut key, or Esc to cancel."
+msgstr "請按下新的快速鍵，或按 Esc 取消。"
+
+msgid "Recognition Language"
+msgstr "辨識語言"
+
+msgid "Recognition timed out. Try a smaller selection."
+msgstr "辨識逾時，請縮小選區後重試。"
+
+msgid "Recognizing locally…"
+msgstr "正在本機辨識…"
+
+msgid "Rectangle"
+msgstr "矩形"
+
+msgid "Redact"
+msgstr "遮蔽"
+
+msgid "Redo"
+msgstr "重做"
+
+msgid "Repeat Last Selection"
+msgstr "重複上次選區"
+
+msgid "Reset"
+msgstr "重設"
+
+msgid "Reset Snapin Settings"
+msgstr "重設 Snapin 設定"
+
+msgid "Reset Zoom"
+msgstr "恢復原始大小"
+
+msgid "Restore Click-Through Pins"
+msgstr "恢復滑鼠穿透貼圖"
+
+msgid "Restore default values for Snapin without affecting other GNOME settings."
+msgstr "僅恢復 Snapin 的預設值，不影響其他 GNOME 設定。"
+
+msgid "Retry"
+msgstr "重試"
+
+msgid "Review text"
+msgstr "校對辨識結果"
+
+msgid "Russian"
+msgstr "俄語"
+
+msgid "Russian + English"
+msgstr "俄語 + English"
+
+msgid "Save As"
+msgstr "另存新檔"
+
+msgid "Save failed. Choose another location and try again."
+msgstr "儲存失敗，請選擇其他位置重試。"
+
+msgid "Select"
+msgstr "選取"
+
+msgid "Select an area on a display"
+msgstr "請在顯示器範圍內框選"
+
+msgid "Selected language unavailable. Choose an installed language."
+msgstr "所選語言包未安裝，請選擇已安裝的語言。"
+
+msgid "Selection or result too large. Try a smaller area."
+msgstr "圖片或辨識結果過大，請縮小選區。"
+
+msgid "Shortcut already in use (%1)"
+msgstr "快速鍵已被佔用 (%1)"
+
+msgid "Shortcuts"
+msgstr "快速鍵"
+
+msgid "Show All Pins"
+msgstr "顯示全部貼圖"
+
+msgid "Show Magnifier"
+msgstr "顯示放大鏡"
+
+msgid "Show Pin Border and Shadow"
+msgstr "顯示貼圖邊框與陰影"
+
+msgid "Simplified Chinese"
+msgstr "簡體中文"
+
+msgid "Simplified Chinese + English"
+msgstr "簡體中文 + English"
+
+msgid "Spanish"
+msgstr "西班牙語"
+
+msgid "Spanish + English"
+msgstr "西班牙語 + English"
+
+msgid "Steps"
+msgstr "序號"
+
+msgid "System Screenshot"
+msgstr "系統截圖"
+
+msgid "Target Platform"
+msgstr "目標平台"
+
+msgid "Text"
+msgstr "文字"
+
+msgid "Text input failed."
+msgstr "文字輸入失敗。"
+
+msgid "Toggle visibility of all floating pins"
+msgstr "隱藏或恢復全部懸浮貼圖"
+
+msgid "Traditional Chinese"
+msgstr "繁體中文"
+
+msgid "Traditional Chinese + English"
+msgstr "繁體中文 + English"
+
+msgid "Undo"
+msgstr "復原"
+
+msgid "Use %1"
+msgstr "使用 %1"
+
+msgid "Version"
+msgstr "版本"
+
+msgid "Zoom in"
+msgstr "放大"
+
+msgid "Zoom out"
+msgstr "縮小"

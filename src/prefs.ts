@@ -2,11 +2,11 @@ import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {OCR_LANGUAGES, type OcrLanguage, languageLabel, ocrLanguage} from './ocr/model.js';
+import {OCR_LANGUAGES, type OcrLanguage, availableLanguagesLabel, languageLabel, ocrLanguage} from './ocr/model.js';
 import {probeOcr} from './platform/ocr.js';
 import Gtk from 'gi://Gtk?version=4.0';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
-import {translator} from './i18n/index.js';
+import {INTERFACE_LANGUAGES, translator} from './i18n/index.js';
 import {
     type ShortcutSettingKey,
     formatAcceleratorLabel,
@@ -14,7 +14,7 @@ import {
     resetOnlySnapinKeys,
 } from './settings/model.js';
 
-const LANGUAGE_VALUES = ['system', 'zh_CN', 'en'] as const;
+const LANGUAGE_VALUES = INTERFACE_LANGUAGES.map(item => item.code);
 
 export default class SnapinPreferences extends ExtensionPreferences {
     async fillPreferencesWindow(window: Adw.PreferencesWindow): Promise<void> {
@@ -33,11 +33,9 @@ export default class SnapinPreferences extends ExtensionPreferences {
             title: tr('Language'),
             description: tr('Changes take effect the next time you reopen Snapin or Preferences.'),
         });
-        const langModel = Gtk.StringList.new([
-            tr('Follow System'),
-            '简体中文',
-            'English',
-        ]);
+        const langModel = Gtk.StringList.new(
+            INTERFACE_LANGUAGES.map(item => (item.code === 'system' ? tr('Follow System') : item.label)),
+        );
         const langRow = new Adw.ComboRow({
             title: tr('Interface Language'),
             model: langModel,
@@ -191,7 +189,7 @@ export default class SnapinPreferences extends ExtensionPreferences {
             else if (!packs.length)
                 engine.subtitle = tr('Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng.');
             else
-                engine.subtitle = tr('Available languages · %1').replace('%1', languageLabel(packs[0], tr));
+                engine.subtitle = tr('Available languages · %1').replace('%1', availableLanguagesLabel(packs, tr));
             syncLanguage();
         };
         engine.connect('map', () => void checkEngine());

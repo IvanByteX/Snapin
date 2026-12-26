@@ -4,6 +4,7 @@ node_modules/
 build/
 dist/
 src/i18n/zh.ts
+src/i18n/catalogs.ts
 
 # Local settings and editor state
 .env

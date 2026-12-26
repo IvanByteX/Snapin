@@ -1,0 +1,417 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Snapin 1.1.0\n"
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "About"
+msgstr "Acerca de"
+
+msgid "Add Text"
+msgstr "Añadir texto"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "Arrow"
+msgstr "Flecha"
+
+msgid "Available languages · %1"
+msgstr "Idiomas disponibles · %1"
+
+msgid "Back"
+msgstr "Volver"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Capture"
+msgstr "Capturar"
+
+msgid "Capture and Annotations"
+msgstr "Captura y anotaciones"
+
+msgid "Capture failed. Try again or use Print."
+msgstr "Error al capturar. Inténtelo de nuevo o use la tecla Impr Pant."
+
+msgid "Change"
+msgstr "Cambiar"
+
+msgid "Changes take effect the next time you reopen Snapin or Preferences."
+msgstr "Los cambios se aplicarán al volver a abrir Snapin o Preferencias."
+
+msgid "Check language packs again"
+msgstr "Comprobar paquetes de idioma"
+
+msgid "Checking language packs…"
+msgstr "Comprobando paquetes de idioma…"
+
+msgid "Click Through"
+msgstr "Clic transparente"
+
+msgid "Click to select window   ·   Drag to select area   ·   Esc to cancel"
+msgstr "Clic para ventana   ·   Arrastrar para área   ·   Esc cancelar"
+
+msgid "Click to select screen   ·   Drag to select area   ·   Esc to cancel"
+msgstr "Clic para pantalla completa   ·   Arrastrar para área   ·   Esc cancelar"
+
+msgid "Click-through pins can always be restored from the top panel or shortcut."
+msgstr "Los pines con clic transparente se pueden restaurar desde el panel superior o con el atajo."
+
+msgid "Close"
+msgstr "Cerrar"
+
+msgid "Close All Pins"
+msgstr "Cerrar todos los pines"
+
+msgid "Collapse tools"
+msgstr "Contraer herramientas"
+
+msgid "Color Picker"
+msgstr "Cuentagotas"
+
+msgid "Confirm"
+msgstr "Confirmar"
+
+msgid "Copy"
+msgstr "Copiar"
+
+msgid "Copy Text"
+msgstr "Copiar texto"
+
+msgid "Could not check Tesseract. Try again."
+msgstr "No se pudo comprobar Tesseract. Inténtelo de nuevo."
+
+msgid "Could not edit this pin. The original is unchanged."
+msgstr "No se pudieron aplicar las anotaciones. El original se mantiene sin cambios."
+
+msgid "Could not read this image. Retry or change the selection."
+msgstr "No se pudo leer la imagen. Reintente o cambie la selección."
+
+msgid "Ctrl+Enter to confirm · Enter for new line"
+msgstr "Ctrl+Intro confirmar · Intro nueva línea"
+
+msgid "Default Font Size"
+msgstr "Tamaño de fuente predeterminado"
+
+msgid "Default Mosaic Block Size"
+msgstr "Tamaño de mosaico predeterminado"
+
+msgid "Default Pin Opacity"
+msgstr "Opacidad predeterminada del pin"
+
+msgid "Default Save Directory"
+msgstr "Carpeta de guardado predeterminada"
+
+msgid "Default Stroke Width"
+msgstr "Grosor de trazo predeterminado"
+
+msgid "Delete"
+msgstr "Eliminar"
+
+msgid "Disable click-through on all floating pins"
+msgstr "Desactivar clic transparente en todos los pines flotantes"
+
+msgid "Discard changes"
+msgstr "Descartar cambios"
+
+msgid "Display a zoomed loupe and pixel color readout near the pointer"
+msgstr "Mostrar lupa y lectura de color junto al puntero"
+
+msgid "Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel"
+msgstr "Arrastrar para seleccionar   ·   F3 fijar   ·   Intro copiar   ·   Esc cancelar"
+
+msgid "Edit Pin"
+msgstr "Editar pin"
+
+msgid "Edit Pin   ·   Enter to apply   ·   Esc to cancel"
+msgstr "Editar pin   ·   Intro aplicar   ·   Esc cancelar"
+
+msgid "Ellipse"
+msgstr "Elipse"
+
+msgid "English"
+msgstr "Inglés"
+
+msgid "Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor"
+msgstr "Intro nueva línea   ·   Ctrl+Intro confirmar   ·   Esc cancelar   ·   Ctrl+E editor externo"
+
+msgid "Extract Text"
+msgstr "Extraer texto"
+
+msgid "Failed to decode clipboard image."
+msgstr "No se pudo decodificar la imagen del portapapeles."
+
+msgid "Floating Pins"
+msgstr "Pines flotantes"
+
+msgid "Follow System"
+msgstr "Seguir el sistema"
+
+msgid "Font size"
+msgstr "Tamaño de fuente"
+
+msgid "Freeze the desktop and select an area"
+msgstr "Congelar el escritorio y seleccionar un área"
+
+msgid "French"
+msgstr "Francés"
+
+msgid "French + English"
+msgstr "Francés + Inglés"
+
+msgid "GNOME Print shortcut is always preserved."
+msgstr "El atajo Impr Pant de GNOME siempre se conserva."
+
+msgid "General"
+msgstr "General"
+
+msgid "German"
+msgstr "Alemán"
+
+msgid "German + English"
+msgstr "Alemán + Inglés"
+
+msgid "Hide All Pins"
+msgstr "Ocultar todos los pines"
+
+msgid "Highlighter"
+msgstr "Resaltador"
+
+msgid "If a new shortcut is already in use, the previous shortcut is kept."
+msgstr "Si un atajo nuevo ya está en uso, se mantiene el anterior."
+
+msgid "Image is too large to pin."
+msgstr "La imagen es demasiado grande para fijarla."
+
+msgid "Install Tesseract OCR and the Chinese and English language packs to extract text."
+msgstr "Instale tesseract-ocr y los paquetes de idioma necesarios para extraer texto."
+
+msgid "Interface Language"
+msgstr "Idioma de la interfaz"
+
+msgid "Italian"
+msgstr "Italiano"
+
+msgid "Italian + English"
+msgstr "Italiano + Inglés"
+
+msgid "Japanese"
+msgstr "Japonés"
+
+msgid "Japanese + English"
+msgstr "Japonés + Inglés"
+
+msgid "Keep editing"
+msgstr "Seguir editando"
+
+msgid "Keyboard Shortcuts"
+msgstr "Atajos de teclado"
+
+msgid "Korean"
+msgstr "Coreano"
+
+msgid "Korean + English"
+msgstr "Coreano + Inglés"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Line width"
+msgstr "Grosor de línea"
+
+msgid "Logical %1 × %2   ·   PNG %3 × %4 px"
+msgstr "Lógico %1 × %2   ·   PNG %3 × %4 px"
+
+msgid "Maintenance"
+msgstr "Mantenimiento"
+
+msgid "Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng."
+msgstr "Faltan datos de idioma. Instale los paquetes tesseract-ocr necesarios."
+
+msgid "More tools"
+msgstr "Más herramientas"
+
+msgid "Mosaic"
+msgstr "Mosaico"
+
+msgid "Native GNOME Shell 50 screenshot, annotation and floating pin extension."
+msgstr "Extensión nativa de GNOME Shell 50 para capturas, anotaciones y pines flotantes."
+
+msgid "No image on the clipboard"
+msgstr "No hay ninguna imagen en el portapapeles"
+
+msgid "No text found. Try selecting a smaller area around the text."
+msgstr "No se encontró texto. Pruebe a seleccionar un área más ajustada al texto."
+
+msgid "Offline Text Recognition"
+msgstr "Reconocimiento de texto sin conexión"
+
+msgid "PNG Image"
+msgstr "Imagen PNG"
+
+msgid "Pen"
+msgstr "Lápiz"
+
+msgid "Pin"
+msgstr "Fijar"
+
+msgid "Pin memory limit reached. Close an existing pin and try again."
+msgstr "Límite de memoria de pines alcanzado. Cierre algún pin e inténtelo de nuevo."
+
+msgid "Pin the current clipboard image"
+msgstr "Fijar la imagen actual del portapapeles"
+
+msgid "Pin to Screen"
+msgstr "Fijar en pantalla"
+
+msgid "Pins"
+msgstr "Pines"
+
+msgid "Portuguese"
+msgstr "Portugués"
+
+msgid "Portuguese + English"
+msgstr "Portugués + Inglés"
+
+msgid "Preferences"
+msgstr "Preferencias"
+
+msgid "Press O on a selection or focused pin. Images stay on this device."
+msgstr "Pulse O en una selección o pin enfocado. Las imágenes no salen del dispositivo."
+
+msgid "Press a new shortcut key, or Esc to cancel."
+msgstr "Pulse una nueva tecla de atajo o Esc para cancelar."
+
+msgid "Recognition Language"
+msgstr "Idioma de reconocimiento"
+
+msgid "Recognition timed out. Try a smaller selection."
+msgstr "Tiempo de reconocimiento agotado. Pruebe con un área más pequeña."
+
+msgid "Recognizing locally…"
+msgstr "Reconociendo localmente…"
+
+msgid "Rectangle"
+msgstr "Rectángulo"
+
+msgid "Redact"
+msgstr "Ocultar"
+
+msgid "Redo"
+msgstr "Rehacer"
+
+msgid "Repeat Last Selection"
+msgstr "Repetir última selección"
+
+msgid "Reset"
+msgstr "Restablecer"
+
+msgid "Reset Snapin Settings"
+msgstr "Restablecer ajustes de Snapin"
+
+msgid "Reset Zoom"
+msgstr "Tamaño original"
+
+msgid "Restore Click-Through Pins"
+msgstr "Restaurar pines transparentes"
+
+msgid "Restore default values for Snapin without affecting other GNOME settings."
+msgstr "Restaura solo los valores predeterminados de Snapin sin afectar otros ajustes de GNOME."
+
+msgid "Retry"
+msgstr "Reintentar"
+
+msgid "Review text"
+msgstr "Revisar texto"
+
+msgid "Russian"
+msgstr "Ruso"
+
+msgid "Russian + English"
+msgstr "Ruso + Inglés"
+
+msgid "Save As"
+msgstr "Guardar como"
+
+msgid "Save failed. Choose another location and try again."
+msgstr "Error al guardar. Elija otra ubicación e inténtelo de nuevo."
+
+msgid "Select"
+msgstr "Seleccionar"
+
+msgid "Select an area on a display"
+msgstr "Seleccione un área en una pantalla"
+
+msgid "Selected language unavailable. Choose an installed language."
+msgstr "El idioma seleccionado no está disponible. Elija un idioma instalado."
+
+msgid "Selection or result too large. Try a smaller area."
+msgstr "La selección o el resultado es demasiado grande. Pruebe un área menor."
+
+msgid "Shortcut already in use (%1)"
+msgstr "Atajo ya en uso (%1)"
+
+msgid "Shortcuts"
+msgstr "Atajos"
+
+msgid "Show All Pins"
+msgstr "Mostrar todos los pines"
+
+msgid "Show Magnifier"
+msgstr "Mostrar lupa"
+
+msgid "Show Pin Border and Shadow"
+msgstr "Mostrar borde y sombra del pin"
+
+msgid "Simplified Chinese"
+msgstr "Chino simplificado"
+
+msgid "Simplified Chinese + English"
+msgstr "Chino simplificado + Inglés"
+
+msgid "Spanish"
+msgstr "Español"
+
+msgid "Spanish + English"
+msgstr "Español + Inglés"
+
+msgid "Steps"
+msgstr "Pasos"
+
+msgid "System Screenshot"
+msgstr "Captura del sistema"
+
+msgid "Target Platform"
+msgstr "Plataforma objetivo"
+
+msgid "Text"
+msgstr "Texto"
+
+msgid "Text input failed."
+msgstr "Error en la entrada de texto."
+
+msgid "Toggle visibility of all floating pins"
+msgstr "Mostrar u ocultar todos los pines flotantes"
+
+msgid "Traditional Chinese"
+msgstr "Chino tradicional"
+
+msgid "Traditional Chinese + English"
+msgstr "Chino tradicional + Inglés"
+
+msgid "Undo"
+msgstr "Deshacer"
+
+msgid "Use %1"
+msgstr "Usar %1"
+
+msgid "Version"
+msgstr "Versión"
+
+msgid "Zoom in"
+msgstr "Acercar"
+
+msgid "Zoom out"
+msgstr "Alejar"

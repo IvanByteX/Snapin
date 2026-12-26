@@ -1,3 +1,10 @@
+# 1.1.0-alpha.6 · 重复上次选区与多语言适配
+
+[验证记录](v1.1.0-alpha.6/verification.log) · [交接](../STATUS.md)
+
+- `pnpm typecheck` 校验 8 份翻译目录（`zh_CN`、`zh_TW`、`ja`、`ko`、`de`、`fr`、`es`、`ru`，各 137 条及占位符一致）并生成 `.mo`；34 项单测通过（覆盖 `hoverTarget` 窗口优先与桌面空白处回退全屏、`resolveLastSelection` 显示器布局匹配与边界检查、全部 9 种界面语言映射、21 项 OCR 语言包组合与回退选择）。
+- 一次隔离 GNOME Shell 50.1 会话验证了 T08 与空白处全屏选取全链路：桌面空白处单击选中 1920 × 1080 整屏、初始/取消不记忆、F3 贴图后顶部按钮与 `R` 键恢复完全一致的逻辑选区与导出像素、`monitors-changed` 与 `disable()` 清除记忆；同会话内通过 GTK4 首选项在 `en`、`zh_CN`、`ja` 下的渲染与 `eng`/`jpn+eng` 识别语言持久化与重置检查。本轮未重跑全套回归、Fcitx、OCR 引擎或发布基准，实体桌面复测仍待 T01。
+
 # 1.1.0-alpha.5 · 贴图二次标注
 
 [深色编辑](v1.1.0-alpha.5/pin-edit-dark.png) · [浅色编辑](v1.1.0-alpha.5/pin-edit-light.png) · [验证记录](v1.1.0-alpha.5/verification.log) · [交接](../STATUS.md)

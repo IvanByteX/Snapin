@@ -46,3 +46,47 @@ export function windowAt(windows: readonly Rect[], p: Point, bounds: Rect): Rect
         p.y >= w.y && p.y < w.y + w.height);
     return win ? intersect(win, bounds) : null;
 }
+
+export function hoverTarget(
+    windows: readonly Rect[],
+    monitors: readonly Rect[],
+    p: Point,
+    bounds: Rect,
+): {rect: Rect; kind: 'window' | 'screen'} | null {
+    const win = windowAt(windows, p, bounds);
+    if (win) return {rect: win, kind: 'window'};
+    const mon = monitors.find(
+        m => p.x >= m.x && p.x < m.x + m.width && p.y >= m.y && p.y < m.y + m.height,
+    );
+    const screen = mon ? intersect(mon, bounds) : null;
+    return screen ? {rect: screen, kind: 'screen'} : null;
+}
+
+export interface SavedSelection {
+    rect: Rect;
+    bounds: Rect;
+    monitors: Rect[];
+}
+
+export function sameRect(a: Rect, b: Rect): boolean {
+    return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
+
+export function sameMonitorLayout(a: readonly Rect[], b: readonly Rect[]): boolean {
+    return a.length === b.length && a.every((m, i) => sameRect(m, b[i]));
+}
+
+export function resolveLastSelection(
+    saved: SavedSelection | null,
+    frame: {bounds: Rect; monitors: readonly Rect[]},
+): Rect | null {
+    if (!saved) return null;
+    if (!sameRect(saved.bounds, frame.bounds) || !sameMonitorLayout(saved.monitors, frame.monitors))
+        return null;
+    const {rect} = saved;
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const clipped = intersect(rect, frame.bounds);
+    if (!clipped || !sameRect(clipped, rect)) return null;
+    if (!frame.monitors.some(m => intersect(rect, m) !== null)) return null;
+    return {...rect};
+}

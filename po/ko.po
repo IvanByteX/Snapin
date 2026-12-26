@@ -1,0 +1,417 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Snapin 1.1.0\n"
+"Language: ko\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "About"
+msgstr "정보"
+
+msgid "Add Text"
+msgstr "텍스트 추가"
+
+msgid "Apply"
+msgstr "적용"
+
+msgid "Arrow"
+msgstr "화살표"
+
+msgid "Available languages · %1"
+msgstr "사용 가능한 언어 · %1"
+
+msgid "Back"
+msgstr "뒤로"
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Capture"
+msgstr "캡처"
+
+msgid "Capture and Annotations"
+msgstr "캡처 및 주석"
+
+msgid "Capture failed. Try again or use Print."
+msgstr "캡처에 실패했습니다. 다시 시도하거나 Print 키를 사용하세요."
+
+msgid "Change"
+msgstr "변경"
+
+msgid "Changes take effect the next time you reopen Snapin or Preferences."
+msgstr "변경 사항은 Snapin 또는 설정을 다시 열 때 적용됩니다."
+
+msgid "Check language packs again"
+msgstr "언어 팩 다시 확인"
+
+msgid "Checking language packs…"
+msgstr "언어 팩 확인 중…"
+
+msgid "Click Through"
+msgstr "클릭 통과"
+
+msgid "Click to select window   ·   Drag to select area   ·   Esc to cancel"
+msgstr "클릭하여 창 선택   ·   드래그하여 영역 선택   ·   Esc 취소"
+
+msgid "Click to select screen   ·   Drag to select area   ·   Esc to cancel"
+msgstr "클릭하여 전체 화면 선택   ·   드래그하여 영역 선택   ·   Esc 취소"
+
+msgid "Click-through pins can always be restored from the top panel or shortcut."
+msgstr "클릭 통과 핀은 상단 패널이나 단축키로 언제든 복원할 수 있습니다."
+
+msgid "Close"
+msgstr "닫기"
+
+msgid "Close All Pins"
+msgstr "모든 핀 닫기"
+
+msgid "Collapse tools"
+msgstr "도구 접기"
+
+msgid "Color Picker"
+msgstr "색상 추출"
+
+msgid "Confirm"
+msgstr "확인"
+
+msgid "Copy"
+msgstr "복사"
+
+msgid "Copy Text"
+msgstr "텍스트 복사"
+
+msgid "Could not check Tesseract. Try again."
+msgstr "Tesseract를 확인할 수 없습니다. 다시 시도하세요."
+
+msgid "Could not edit this pin. The original is unchanged."
+msgstr "주석을 적용할 수 없습니다. 원본 핀은 유지됩니다."
+
+msgid "Could not read this image. Retry or change the selection."
+msgstr "이미지를 읽지 못했습니다. 다시 시도하거나 영역을 조정하세요."
+
+msgid "Ctrl+Enter to confirm · Enter for new line"
+msgstr "Ctrl+Enter 확인 · Enter 줄바꿈"
+
+msgid "Default Font Size"
+msgstr "기본 글꼴 크기"
+
+msgid "Default Mosaic Block Size"
+msgstr "기본 모자이크 블록 크기"
+
+msgid "Default Pin Opacity"
+msgstr "기본 핀 불투명도"
+
+msgid "Default Save Directory"
+msgstr "기본 저장 폴더"
+
+msgid "Default Stroke Width"
+msgstr "기본 선 두께"
+
+msgid "Delete"
+msgstr "삭제"
+
+msgid "Disable click-through on all floating pins"
+msgstr "모든 플로팅 핀의 클릭 통과 해제"
+
+msgid "Discard changes"
+msgstr "변경 사항 버리기"
+
+msgid "Display a zoomed loupe and pixel color readout near the pointer"
+msgstr "포인터 근처에 확대경과 픽셀 색상 표시"
+
+msgid "Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel"
+msgstr "드래그하여 선택   ·   F3 고정   ·   Enter 복사   ·   Esc 취소"
+
+msgid "Edit Pin"
+msgstr "핀 편집"
+
+msgid "Edit Pin   ·   Enter to apply   ·   Esc to cancel"
+msgstr "핀 편집   ·   Enter 적용   ·   Esc 취소"
+
+msgid "Ellipse"
+msgstr "타원"
+
+msgid "English"
+msgstr "영어"
+
+msgid "Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor"
+msgstr "Enter 줄바꿈   ·   Ctrl+Enter 확인   ·   Esc 취소   ·   Ctrl+E 외부 편집기"
+
+msgid "Extract Text"
+msgstr "텍스트 추출"
+
+msgid "Failed to decode clipboard image."
+msgstr "클립보드 이미지를 디코딩하지 못했습니다."
+
+msgid "Floating Pins"
+msgstr "플로팅 핀"
+
+msgid "Follow System"
+msgstr "시스템 설정 따르기"
+
+msgid "Font size"
+msgstr "글꼴 크기"
+
+msgid "Freeze the desktop and select an area"
+msgstr "화면을 고정하고 영역 선택"
+
+msgid "French"
+msgstr "프랑스어"
+
+msgid "French + English"
+msgstr "프랑스어 + 영어"
+
+msgid "GNOME Print shortcut is always preserved."
+msgstr "GNOME 기본 Print 단축키는 항상 유지됩니다."
+
+msgid "General"
+msgstr "일반"
+
+msgid "German"
+msgstr "독일어"
+
+msgid "German + English"
+msgstr "독일어 + 영어"
+
+msgid "Hide All Pins"
+msgstr "모든 핀 숨기기"
+
+msgid "Highlighter"
+msgstr "형광펜"
+
+msgid "If a new shortcut is already in use, the previous shortcut is kept."
+msgstr "새 단축키가 이미 사용 중이면 기존 단축키가 유지됩니다."
+
+msgid "Image is too large to pin."
+msgstr "이미지가 너무 커서 고정할 수 없습니다."
+
+msgid "Install Tesseract OCR and the Chinese and English language packs to extract text."
+msgstr "텍스트 추출을 위해 tesseract-ocr과 필요한 언어 팩을 설치하세요."
+
+msgid "Interface Language"
+msgstr "인터페이스 언어"
+
+msgid "Italian"
+msgstr "이탈리아어"
+
+msgid "Italian + English"
+msgstr "이탈리아어 + 영어"
+
+msgid "Japanese"
+msgstr "일본어"
+
+msgid "Japanese + English"
+msgstr "일본어 + 영어"
+
+msgid "Keep editing"
+msgstr "계속 편집"
+
+msgid "Keyboard Shortcuts"
+msgstr "키보드 단축키"
+
+msgid "Korean"
+msgstr "한국어"
+
+msgid "Korean + English"
+msgstr "한국어 + 영어"
+
+msgid "Language"
+msgstr "언어"
+
+msgid "Line width"
+msgstr "선 두께"
+
+msgid "Logical %1 × %2   ·   PNG %3 × %4 px"
+msgstr "논리 %1 × %2   ·   PNG %3 × %4 px"
+
+msgid "Maintenance"
+msgstr "유지 관리"
+
+msgid "Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng."
+msgstr "언어 데이터가 없습니다. 필요한 tesseract-ocr 언어 팩을 설치하세요."
+
+msgid "More tools"
+msgstr "더 많은 도구"
+
+msgid "Mosaic"
+msgstr "모자이크"
+
+msgid "Native GNOME Shell 50 screenshot, annotation and floating pin extension."
+msgstr "GNOME Shell 50용 네이티브 스크린샷, 주석 및 화면 고정 확장 기능."
+
+msgid "No image on the clipboard"
+msgstr "클립보드에 이미지가 없습니다"
+
+msgid "No text found. Try selecting a smaller area around the text."
+msgstr "텍스트를 찾지 못했습니다. 글자 주변을 더 좁게 선택해 보세요."
+
+msgid "Offline Text Recognition"
+msgstr "오프라인 문자 인식"
+
+msgid "PNG Image"
+msgstr "PNG 이미지"
+
+msgid "Pen"
+msgstr "펜"
+
+msgid "Pin"
+msgstr "고정"
+
+msgid "Pin memory limit reached. Close an existing pin and try again."
+msgstr "핀 메모리 한도에 도달했습니다. 기존 핀을 닫고 다시 시도하세요."
+
+msgid "Pin the current clipboard image"
+msgstr "현재 클립보드 이미지를 화면에 고정"
+
+msgid "Pin to Screen"
+msgstr "화면에 고정"
+
+msgid "Pins"
+msgstr "핀"
+
+msgid "Portuguese"
+msgstr "포르투갈어"
+
+msgid "Portuguese + English"
+msgstr "포르투갈어 + 영어"
+
+msgid "Preferences"
+msgstr "환경설정"
+
+msgid "Press O on a selection or focused pin. Images stay on this device."
+msgstr "선택 영역이나 포커스된 핀에서 O를 누르세요. 이미지는 기기 내에서만 처리됩니다."
+
+msgid "Press a new shortcut key, or Esc to cancel."
+msgstr "새 단축키를 누르거나 Esc로 취소하세요."
+
+msgid "Recognition Language"
+msgstr "인식 언어"
+
+msgid "Recognition timed out. Try a smaller selection."
+msgstr "인식 시간이 초과되었습니다. 더 작은 영역을 선택하세요."
+
+msgid "Recognizing locally…"
+msgstr "로컬에서 인식 중…"
+
+msgid "Rectangle"
+msgstr "사각형"
+
+msgid "Redact"
+msgstr "가리기"
+
+msgid "Redo"
+msgstr "다시 실행"
+
+msgid "Repeat Last Selection"
+msgstr "이전 선택 영역 반복"
+
+msgid "Reset"
+msgstr "초기화"
+
+msgid "Reset Snapin Settings"
+msgstr "Snapin 설정 초기화"
+
+msgid "Reset Zoom"
+msgstr "원래 크기로"
+
+msgid "Restore Click-Through Pins"
+msgstr "클릭 통과 핀 복원"
+
+msgid "Restore default values for Snapin without affecting other GNOME settings."
+msgstr "다른 GNOME 설정에 영향을 주지 않고 Snapin 기본값만 복원합니다."
+
+msgid "Retry"
+msgstr "다시 시도"
+
+msgid "Review text"
+msgstr "인식 결과 검토"
+
+msgid "Russian"
+msgstr "러시아어"
+
+msgid "Russian + English"
+msgstr "러시아어 + 영어"
+
+msgid "Save As"
+msgstr "다른 이름으로 저장"
+
+msgid "Save failed. Choose another location and try again."
+msgstr "저장에 실패했습니다. 다른 위치를 선택해 다시 시도하세요."
+
+msgid "Select"
+msgstr "선택"
+
+msgid "Select an area on a display"
+msgstr "디스플레이 내 영역을 선택하세요"
+
+msgid "Selected language unavailable. Choose an installed language."
+msgstr "선택한 언어를 사용할 수 없습니다. 설치된 언어를 선택하세요."
+
+msgid "Selection or result too large. Try a smaller area."
+msgstr "영역이나 결과가 너무 큽니다. 더 작은 영역을 선택하세요."
+
+msgid "Shortcut already in use (%1)"
+msgstr "이미 사용 중인 단축키입니다 (%1)"
+
+msgid "Shortcuts"
+msgstr "단축키"
+
+msgid "Show All Pins"
+msgstr "모든 핀 표시"
+
+msgid "Show Magnifier"
+msgstr "확대경 표시"
+
+msgid "Show Pin Border and Shadow"
+msgstr "핀 테두리 및 그림자 표시"
+
+msgid "Simplified Chinese"
+msgstr "중국어 간체"
+
+msgid "Simplified Chinese + English"
+msgstr "중국어 간체 + 영어"
+
+msgid "Spanish"
+msgstr "스페인어"
+
+msgid "Spanish + English"
+msgstr "스페인어 + 영어"
+
+msgid "Steps"
+msgstr "번호"
+
+msgid "System Screenshot"
+msgstr "시스템 스크린샷"
+
+msgid "Target Platform"
+msgstr "대상 플랫폼"
+
+msgid "Text"
+msgstr "텍스트"
+
+msgid "Text input failed."
+msgstr "텍스트 입력에 실패했습니다."
+
+msgid "Toggle visibility of all floating pins"
+msgstr "모든 플로팅 핀 표시/숨기기 전환"
+
+msgid "Traditional Chinese"
+msgstr "중국어 번체"
+
+msgid "Traditional Chinese + English"
+msgstr "중국어 번체 + 영어"
+
+msgid "Undo"
+msgstr "실행 취소"
+
+msgid "Use %1"
+msgstr "%1 사용"
+
+msgid "Version"
+msgstr "버전"
+
+msgid "Zoom in"
+msgstr "확대"
+
+msgid "Zoom out"
+msgstr "축소"

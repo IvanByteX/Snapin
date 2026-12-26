@@ -193,3 +193,4 @@
 
 .snapin-pin-editor { background-color: #252b37; }
 .snapin-pin-editor.snapin-light { background-color: #edf1f7; }
+.snapin-repeat-bar { padding: 4px 6px; border-radius: 12px; }

@@ -5,7 +5,7 @@ import {clamp, type Rect} from '../capture/geometry.js';
 import Pango from 'gi://Pango';
 import type {Translator} from '../i18n/index.js';
 import {showCandidates} from '../platform/candidates.js';
-import {languageLabel, placeResult, resultMonitor, type OcrLanguage, type OcrResult} from '../ocr/model.js';
+import {fallbackLanguage, languageLabel, placeResult, resultMonitor, type OcrLanguage, type OcrResult} from '../ocr/model.js';
 
 interface Actions {
     language: OcrLanguage;
@@ -186,11 +186,13 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
                     info.text = languageLabel(language, tr);
                 } else {
                     info.text = messages[result.status];
-                    if (result.status === 'languages' && result.packs.length === 1) {
-                        alternative = result.packs[0];
-                        fallback.label = alternative === 'eng' ? tr('English only') : tr('Chinese only');
-                        fallback.accessible_name = fallback.label;
-                        fallback.show();
+                    if (result.status === 'languages') {
+                        alternative = fallbackLanguage(language, result.packs);
+                        if (alternative) {
+                            fallback.label = tr('Use %1').replace('%1', languageLabel(alternative, tr));
+                            fallback.accessible_name = fallback.label;
+                            fallback.show();
+                        }
                     }
                 }
                 const hasText = !!entry.get_text();

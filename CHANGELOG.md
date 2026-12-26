@@ -2,6 +2,13 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.1.0-alpha.6] - Development branch
+
+- Preview and single-click the full hovered display when the pointer is over empty desktop after F1 (dragging still selects a custom area).
+- Repeat the last successfully exported logical selection explicitly after starting a new capture (`R` key or floating button), kept in memory only and cleared on lock, disable or monitor layout changes.
+- Add 7 interface locales (`zh_TW`, `ja`, `ko`, `de`, `fr`, `es`, `ru`) alongside English, Simplified Chinese and Follow System, compiled into `.mo` catalogs with automated placeholder checks.
+- Expand offline Tesseract OCR language options to 21 common languages and `+eng` combinations (Traditional Chinese, Japanese, Korean, German, French, Spanish, Russian, Italian, Portuguese) with automatic installed-pack fallback in the review panel.
+
 ## [1.1.0-alpha.5] - Development branch
 
 - Annotate existing floating pins at original resolution via the hover strip, context menu or E key.

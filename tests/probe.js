@@ -135,6 +135,64 @@ export async function probe(ext){
         console.log('SNAPIN_V04_PREFS_OK');
     }
 
+    if (GLib.getenv('SNAPIN_REPEAT') === '1') {
+        ext.getSettings().set_string('language', 'zh_CN');
+        const repeatBar = () => ext.overlay?.get_children().find(a => a.name === 'snapin-repeat-bar');
+        // No saved selection on fresh start or after cancelled capture.
+        await start();
+        assert(!repeatBar(), 'no repeat bar initially');
+        key(Clutter.KEY_r);
+        await delay(40);
+        assert(ext.session.rect.width === 0, 'R does nothing without saved selection');
+        // Clicking empty desktop (no window under pointer) selects that full display.
+        await click(400, 400);
+        await until(() => ext.session.rect.width === 1920 && ext.session.rect.height === 1080, 'click empty desktop selects screen');
+        await close(Clutter.KEY_Escape);
+
+        await start();
+        assert(!repeatBar(), 'cancelled capture is not remembered');
+        await drag(160, 140, 620, 420);
+        await close(Clutter.KEY_F3);
+        assert(ext.pins.count === 1, 'pin exported');
+        ext.pins.closeAllPins();
+
+        // Click the floating repeat pill on next capture.
+        await start();
+        await until(() => repeatBar()?.mapped, 'repeat bar visible');
+        const btn = repeatBar().get_first_child();
+        const [bx, by] = btn.get_transformed_position();
+        await click(bx + btn.width / 2, by + btn.height / 2);
+        await until(() => ext.session.rect.width === 460 && ext.session.rect.height === 280, 'repeat button restores rect');
+        assert(!repeatBar().visible && ext.session.rect.x === 160 && ext.session.rect.y === 140, 'repeat bar hides once restored');
+        await close(Clutter.KEY_Escape);
+
+        // Press R on next capture and export via Enter (copy).
+        await start();
+        await until(() => repeatBar()?.mapped, 'repeat bar visible for R');
+        key(Clutter.KEY_r);
+        await until(() => ext.session.rect.width === 460 && ext.session.rect.height === 280, 'R restores rect');
+        await close(Clutter.KEY_Return);
+        const copied = decodePngBytes(await readClipboardBytes('image/png'));
+        assert(copied.width === 690 && copied.height === 420, 'copied repeated rect matches expected pixels');
+
+        // Monitor layout change and disable both clear the in-memory selection.
+        Main.layoutManager.emit('monitors-changed');
+        await start();
+        assert(!repeatBar(), 'monitors-changed clears saved selection');
+        await drag(200, 160, 500, 360);
+        await close(Clutter.KEY_Return);
+        ext.disable();
+        ext.enable();
+        await start();
+        assert(!repeatBar(), 'disable clears saved selection');
+        await close(Clutter.KEY_Escape);
+
+        await checkPreferences();
+        console.log('SNAPIN_REPEAT_OK');
+        console.log('SNAPIN_PASS');
+        return;
+    }
+
     if (GLib.getenv('SNAPIN_EDIT') === '1') {
         ext.getSettings().set_string('language', 'zh_CN');
         const pins = ext.pins;

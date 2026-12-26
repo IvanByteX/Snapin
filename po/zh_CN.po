@@ -11,6 +11,9 @@ msgstr "截图"
 msgid "Click to select window   ·   Drag to select area   ·   Esc to cancel"
 msgstr "单击选中窗口   ·   拖动自由框选   ·   Esc 取消"
 
+msgid "Click to select screen   ·   Drag to select area   ·   Esc to cancel"
+msgstr "单击全屏选取   ·   拖动自由框选   ·   Esc 取消"
+
 msgid "Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel"
 msgstr "拖动框选   ·   F3 贴图置顶   ·   Enter 复制   ·   Esc 取消"
 
@@ -364,3 +367,63 @@ msgstr "应用"
 
 msgid "Could not edit this pin. The original is unchanged."
 msgstr "无法应用标注，原贴图已保留。"
+
+msgid "Repeat Last Selection"
+msgstr "重复上次选区"
+
+msgid "Use %1"
+msgstr "使用 %1"
+
+msgid "Traditional Chinese"
+msgstr "繁体中文"
+
+msgid "Traditional Chinese + English"
+msgstr "繁体中文 + English"
+
+msgid "Japanese"
+msgstr "日语"
+
+msgid "Japanese + English"
+msgstr "日语 + English"
+
+msgid "Korean"
+msgstr "韩语"
+
+msgid "Korean + English"
+msgstr "韩语 + English"
+
+msgid "German"
+msgstr "德语"
+
+msgid "German + English"
+msgstr "德语 + English"
+
+msgid "French"
+msgstr "法语"
+
+msgid "French + English"
+msgstr "法语 + English"
+
+msgid "Spanish"
+msgstr "西班牙语"
+
+msgid "Spanish + English"
+msgstr "西班牙语 + English"
+
+msgid "Russian"
+msgstr "俄语"
+
+msgid "Russian + English"
+msgstr "俄语 + English"
+
+msgid "Italian"
+msgstr "意大利语"
+
+msgid "Italian + English"
+msgstr "意大利语 + English"
+
+msgid "Portuguese"
+msgstr "葡萄牙语"
+
+msgid "Portuguese + English"
+msgstr "葡萄牙语 + English"

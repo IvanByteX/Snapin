@@ -38,7 +38,7 @@ The top-bar icon opens capture, pin controls and preferences. See the [user guid
 ## Project status
 
 - **1.0.4** supports mixed 100% and 150% displays. [Test results](docs/testing/report.md) include virtual dual-monitor and Fcitx 5 Pinyin sessions. The XWayland candidate mirror supports keyboard selection only. Physical desktop checks remain open.
-- **1.1.0-alpha.5** on this branch includes [in-place pin annotation](docs/guides/en.md#annotate-an-existing-pin), OCR language selection and pack detection, single-click window selection, OCR on existing pins, [offline text extraction](docs/guides/en.md#offline-text-extraction), a light and dark toolbar, stroke and font controls, and hover actions for pins. OCR requires Tesseract and language data. The 1.0.4 main branch does not include these features.
+- **1.1.0-alpha.6** on this branch includes repeat last selection (`R` or button), 9 interface languages (plus Follow System), 21 offline OCR language options, [in-place pin annotation](docs/guides/en.md#annotate-an-existing-pin), single-click window selection, OCR on existing pins, [offline text extraction](docs/guides/en.md#offline-text-extraction), a light and dark toolbar, stroke and font controls, and hover actions for pins. OCR requires Tesseract and language data. The 1.0.4 main branch does not include these features.
 
 [Light toolbar](docs/testing/v1.1.0-alpha.2/toolbar-light.png) · [Dark toolbar](docs/testing/v1.1.0-alpha.2/toolbar-dark.png) · [OCR](docs/testing/v1.1.0-alpha.2/ocr.png) · [Handoff](docs/STATUS.md) · [Roadmap](docs/PLAN.md)
 

@@ -33,6 +33,7 @@ import {
 } from './platform/gnome50.js';
 import {translator} from './i18n/index.js';
 import {crop, selectionMonitor, type Frame, type Rect} from './capture/geometry.js';
+import {resolveLastSelection, type SavedSelection} from './selection/model.js';
 import {select, type SelectionResult, type SelectionSession} from './selection/view.js';
 import {pinEditorRect} from './pin/model.js';
 import {PinManager, type PinEdit, type PinSnapshot} from './pin/manager.js';
@@ -65,6 +66,7 @@ export default class Snapin extends Extension {
     private cancel?: Gio.Cancellable;
     private pins?: PinManager;
     private session?: SelectionSession;
+    private lastSelection: SavedSelection | null = null;
     private settings?: Gio.Settings;
     private bindings = new Map<ShortcutSettingKey, BoundShortcut>();
     private rollingBack = new Set<ShortcutSettingKey>();
@@ -111,8 +113,14 @@ export default class Snapin extends Extension {
             cleanups.push(() => settings.disconnect(sig));
         }
 
-        const monitors = Main.layoutManager.connect('monitors-changed', () => this.stop());
-        const mode = Main.sessionMode.connect('updated', () => this.stop());
+        const monitors = Main.layoutManager.connect('monitors-changed', () => {
+            this.lastSelection = null;
+            this.stop();
+        });
+        const mode = Main.sessionMode.connect('updated', () => {
+            if (isSessionLocked()) this.lastSelection = null;
+            this.stop();
+        });
         cleanups.push(
             () => Main.layoutManager.disconnect(monitors),
             () => Main.sessionMode.disconnect(mode),
@@ -121,6 +129,7 @@ export default class Snapin extends Extension {
     }
 
     disable() {
+        this.lastSelection = null;
         this.stop();
         const preserveForLock = isSessionLocked();
         lockStash = this.pins ? this.pins.dispose(preserveForLock) : [];
@@ -274,6 +283,17 @@ export default class Snapin extends Extension {
             const frame: Frame = snapshot ? geometry(snapshot) : {
                 bounds, monitors: monitorsInfo(), width: bounds.width, height: bounds.height, scale: 1,
             };
+            const lastSelection = pin ? null : resolveLastSelection(this.lastSelection, frame);
+            if (!pin && !lastSelection) this.lastSelection = null;
+            const remember = (rect: Rect) => {
+                if (!pin) {
+                    this.lastSelection = {
+                        rect: {...rect},
+                        bounds: {...frame.bounds},
+                        monitors: frame.monitors.map(m => ({...m})),
+                    };
+                }
+            };
             const pinRect = pin && pinEditorRect(pin.width, pin.height, selectionMonitor(pin.box, frame.monitors));
             const root = (this.overlay = new St.Widget({
                 reactive: true,
@@ -353,12 +373,13 @@ export default class Snapin extends Extension {
 
                     if (action === 'copy') {
                         copy(bytes);
+                        remember(rect);
                         this.stop();
                         return;
                     }
                     if (action === 'pin') {
                         this.stop();
-                        this.pins?.pinFromBytes(bytes, 'image/png');
+                        if (this.pins?.pinFromBytes(bytes, 'image/png')) remember(rect);
                         return;
                     }
                     if (action === 'save') {
@@ -385,6 +406,7 @@ export default class Snapin extends Extension {
                         );
                         if (id !== this.generation) return;
                         if (savedPath !== null) {
+                            remember(rect);
                             this.stop();
                         } else {
                             this.grab = resumeOverlay(root);
@@ -421,6 +443,7 @@ export default class Snapin extends Extension {
                     mosaicBlock: settings.get_int('default-mosaic-block'),
                     snapshotContent: snapshot?.content,
                     pinRect,
+                    lastSelection: lastSelection ?? undefined,
                     windows,
                 },
                 {
@@ -435,6 +458,7 @@ export default class Snapin extends Extension {
                     editText,
                     pickColor: async (px, py) => snapshot ? pickColorFromSnapshot(snapshot, frame, px, py) : null,
                     copyText,
+                    rememberSelection: remember,
                     stop: () => this.stop(),
                     fail,
                 },

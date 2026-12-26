@@ -32,14 +32,13 @@ function named(widget, name) {
     }
 }
 
-// Verify settings persistence and scoped reset across both languages.
-for (const lang of ['en', 'zh_CN']) {
+// Verify settings persistence and scoped reset across representative languages.
+for (const [lang, expectedTitle] of [['en', 'General'], ['zh_CN', '常规'], ['ja', '一般']]) {
     settings.set_string('language', lang);
     const win = new Adw.PreferencesWindow({title: 'Snapin'});
     await prefs.fillPreferencesWindow(win);
     const page=win.get_visible_page();
-    if (lang === 'zh_CN' && page.title !== '常规') throw Error('zh_CN prefs translation failed');
-    if (lang === 'en' && page.title !== 'General') throw Error('en prefs translation failed');
+    if (page.title !== expectedTitle) throw Error(`${lang} prefs translation failed: ${page.title}`);
     win.present();
     await new Promise(resolve => GLib.timeout_add(0, 350, () => {resolve(); return false;}));
     if (!win.get_mapped()) throw Error('Preferences not mapped');
@@ -52,10 +51,12 @@ for (const lang of ['en', 'zh_CN']) {
         await new Promise(resolve => GLib.timeout_add(0, 50, () => {resolve(); return false;}));
     if (!engine.get_mapped() || !engine.activatable_widget.sensitive || !engine.subtitle)
         throw Error('OCR language check not finished');
-    if (GLib.getenv('SNAPIN_TEST_OCR_RUNTIME') && !engine.subtitle.includes('English'))
+    if (GLib.getenv('SNAPIN_TEST_OCR_RUNTIME') && lang !== 'ja' && !engine.subtitle.includes('English'))
         throw Error('Expected Chinese and English packs');
     language.selected = 2;
     if (settings.get_string('ocr-language') !== 'eng') throw Error('OCR language not persisted');
+    language.selected = 5;
+    if (settings.get_string('ocr-language') !== 'jpn+eng') throw Error('Extended OCR language not persisted');
     settings.reset('ocr-language');
     if (language.selected !== 0) throw Error('OCR language not reset');
     print('SNAPIN_OCR_PREFERENCES_OK',lang);

@@ -1,0 +1,417 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Snapin 1.1.0\n"
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "About"
+msgstr "À propos"
+
+msgid "Add Text"
+msgstr "Ajouter du texte"
+
+msgid "Apply"
+msgstr "Appliquer"
+
+msgid "Arrow"
+msgstr "Flèche"
+
+msgid "Available languages · %1"
+msgstr "Langues disponibles · %1"
+
+msgid "Back"
+msgstr "Retour"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Capture"
+msgstr "Capturer"
+
+msgid "Capture and Annotations"
+msgstr "Capture et annotations"
+
+msgid "Capture failed. Try again or use Print."
+msgstr "Échec de la capture. Réessayez ou utilisez la touche Impr. écran."
+
+msgid "Change"
+msgstr "Modifier"
+
+msgid "Changes take effect the next time you reopen Snapin or Preferences."
+msgstr "Les changements s'appliqueront à la prochaine ouverture de Snapin ou des Préférences."
+
+msgid "Check language packs again"
+msgstr "Vérifier à nouveau les packs de langue"
+
+msgid "Checking language packs…"
+msgstr "Vérification des packs de langue…"
+
+msgid "Click Through"
+msgstr "Clic traversant"
+
+msgid "Click to select window   ·   Drag to select area   ·   Esc to cancel"
+msgstr "Cliquer pour une fenêtre   ·   Glisser pour une zone   ·   Échap annuler"
+
+msgid "Click to select screen   ·   Drag to select area   ·   Esc to cancel"
+msgstr "Cliquer pour tout l'écran   ·   Glisser pour une zone   ·   Échap annuler"
+
+msgid "Click-through pins can always be restored from the top panel or shortcut."
+msgstr "Les épingles traversantes peuvent toujours être restaurées via la barre supérieure ou le raccourci."
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Close All Pins"
+msgstr "Fermer toutes les épingles"
+
+msgid "Collapse tools"
+msgstr "Réduire les outils"
+
+msgid "Color Picker"
+msgstr "Pipette"
+
+msgid "Confirm"
+msgstr "Confirmer"
+
+msgid "Copy"
+msgstr "Copier"
+
+msgid "Copy Text"
+msgstr "Copier le texte"
+
+msgid "Could not check Tesseract. Try again."
+msgstr "Impossible de vérifier Tesseract. Veuillez réessayer."
+
+msgid "Could not edit this pin. The original is unchanged."
+msgstr "Impossible d'appliquer les annotations. L'image d'origine est conservée."
+
+msgid "Could not read this image. Retry or change the selection."
+msgstr "Impossible de lire cette image. Réessayez ou modifiez la sélection."
+
+msgid "Ctrl+Enter to confirm · Enter for new line"
+msgstr "Ctrl+Entrée confirmer · Entrée nouvelle ligne"
+
+msgid "Default Font Size"
+msgstr "Taille de police par défaut"
+
+msgid "Default Mosaic Block Size"
+msgstr "Taille de mosaïque par défaut"
+
+msgid "Default Pin Opacity"
+msgstr "Opacité par défaut des épingles"
+
+msgid "Default Save Directory"
+msgstr "Dossier d'enregistrement par défaut"
+
+msgid "Default Stroke Width"
+msgstr "Épaisseur de trait par défaut"
+
+msgid "Delete"
+msgstr "Supprimer"
+
+msgid "Disable click-through on all floating pins"
+msgstr "Désactiver le clic traversant sur toutes les épingles"
+
+msgid "Discard changes"
+msgstr "Abandonner les modifications"
+
+msgid "Display a zoomed loupe and pixel color readout near the pointer"
+msgstr "Afficher une loupe et le code couleur près du curseur"
+
+msgid "Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel"
+msgstr "Glisser pour sélectionner   ·   F3 épingler   ·   Entrée copier   ·   Échap annuler"
+
+msgid "Edit Pin"
+msgstr "Modifier l'épingle"
+
+msgid "Edit Pin   ·   Enter to apply   ·   Esc to cancel"
+msgstr "Modifier l'épingle   ·   Entrée appliquer   ·   Échap annuler"
+
+msgid "Ellipse"
+msgstr "Ellipse"
+
+msgid "English"
+msgstr "Anglais"
+
+msgid "Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor"
+msgstr "Entrée nouvelle ligne   ·   Ctrl+Entrée confirmer   ·   Échap annuler   ·   Ctrl+E éditeur externe"
+
+msgid "Extract Text"
+msgstr "Extraire le texte"
+
+msgid "Failed to decode clipboard image."
+msgstr "Impossible de décoder l'image du presse-papiers."
+
+msgid "Floating Pins"
+msgstr "Épingles flottantes"
+
+msgid "Follow System"
+msgstr "Suivre le système"
+
+msgid "Font size"
+msgstr "Taille de police"
+
+msgid "Freeze the desktop and select an area"
+msgstr "Figer le bureau et sélectionner une zone"
+
+msgid "French"
+msgstr "Français"
+
+msgid "French + English"
+msgstr "Français + Anglais"
+
+msgid "GNOME Print shortcut is always preserved."
+msgstr "Le raccourci système Impr. écran de GNOME est toujours préservé."
+
+msgid "General"
+msgstr "Général"
+
+msgid "German"
+msgstr "Allemand"
+
+msgid "German + English"
+msgstr "Allemand + Anglais"
+
+msgid "Hide All Pins"
+msgstr "Masquer toutes les épingles"
+
+msgid "Highlighter"
+msgstr "Surligneur"
+
+msgid "If a new shortcut is already in use, the previous shortcut is kept."
+msgstr "Si un nouveau raccourci est déjà utilisé, l'ancien est conservé."
+
+msgid "Image is too large to pin."
+msgstr "L'image est trop grande pour être épinglée."
+
+msgid "Install Tesseract OCR and the Chinese and English language packs to extract text."
+msgstr "Installez tesseract-ocr et les packs de langue souhaités pour extraire le texte."
+
+msgid "Interface Language"
+msgstr "Langue de l'interface"
+
+msgid "Italian"
+msgstr "Italien"
+
+msgid "Italian + English"
+msgstr "Italien + Anglais"
+
+msgid "Japanese"
+msgstr "Japonais"
+
+msgid "Japanese + English"
+msgstr "Japonais + Anglais"
+
+msgid "Keep editing"
+msgstr "Continuer l'édition"
+
+msgid "Keyboard Shortcuts"
+msgstr "Raccourcis clavier"
+
+msgid "Korean"
+msgstr "Coréen"
+
+msgid "Korean + English"
+msgstr "Coréen + Anglais"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "Line width"
+msgstr "Épaisseur de trait"
+
+msgid "Logical %1 × %2   ·   PNG %3 × %4 px"
+msgstr "Logique %1 × %2   ·   PNG %3 × %4 px"
+
+msgid "Maintenance"
+msgstr "Maintenance"
+
+msgid "Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng."
+msgstr "Données de langue manquantes. Installez les packs tesseract-ocr requis."
+
+msgid "More tools"
+msgstr "Plus d'outils"
+
+msgid "Mosaic"
+msgstr "Mosaïque"
+
+msgid "Native GNOME Shell 50 screenshot, annotation and floating pin extension."
+msgstr "Extension native GNOME Shell 50 de capture, d'annotation et d'épinglage flottant."
+
+msgid "No image on the clipboard"
+msgstr "Aucune image dans le presse-papiers"
+
+msgid "No text found. Try selecting a smaller area around the text."
+msgstr "Aucun texte détecté. Essayez une zone plus serrée autour du texte."
+
+msgid "Offline Text Recognition"
+msgstr "Reconnaissance de texte hors ligne"
+
+msgid "PNG Image"
+msgstr "Image PNG"
+
+msgid "Pen"
+msgstr "Stylo"
+
+msgid "Pin"
+msgstr "Épingler"
+
+msgid "Pin memory limit reached. Close an existing pin and try again."
+msgstr "Limite mémoire atteinte pour les épingles. Fermez une épingle et réessayez."
+
+msgid "Pin the current clipboard image"
+msgstr "Épingler l'image actuelle du presse-papiers"
+
+msgid "Pin to Screen"
+msgstr "Épingler à l'écran"
+
+msgid "Pins"
+msgstr "Épingles"
+
+msgid "Portuguese"
+msgstr "Portugais"
+
+msgid "Portuguese + English"
+msgstr "Portugais + Anglais"
+
+msgid "Preferences"
+msgstr "Préférences"
+
+msgid "Press O on a selection or focused pin. Images stay on this device."
+msgstr "Appuyez sur O sur une sélection ou une épingle. Les images restent sur cet appareil."
+
+msgid "Press a new shortcut key, or Esc to cancel."
+msgstr "Appuyez sur un nouveau raccourci ou sur Échap pour annuler."
+
+msgid "Recognition Language"
+msgstr "Langue de reconnaissance"
+
+msgid "Recognition timed out. Try a smaller selection."
+msgstr "Délai de reconnaissance dépassé. Essayez une zone plus petite."
+
+msgid "Recognizing locally…"
+msgstr "Reconnaissance locale en cours…"
+
+msgid "Rectangle"
+msgstr "Rectangle"
+
+msgid "Redact"
+msgstr "Masquer"
+
+msgid "Redo"
+msgstr "Rétablir"
+
+msgid "Repeat Last Selection"
+msgstr "Répéter la dernière sélection"
+
+msgid "Reset"
+msgstr "Réinitialiser"
+
+msgid "Reset Snapin Settings"
+msgstr "Réinitialiser les paramètres Snapin"
+
+msgid "Reset Zoom"
+msgstr "Taille réelle"
+
+msgid "Restore Click-Through Pins"
+msgstr "Restaurer les épingles traversantes"
+
+msgid "Restore default values for Snapin without affecting other GNOME settings."
+msgstr "Rétablit uniquement les valeurs par défaut de Snapin sans modifier les autres réglages GNOME."
+
+msgid "Retry"
+msgstr "Réessayer"
+
+msgid "Review text"
+msgstr "Vérifier le texte"
+
+msgid "Russian"
+msgstr "Russe"
+
+msgid "Russian + English"
+msgstr "Russe + Anglais"
+
+msgid "Save As"
+msgstr "Enregistrer sous"
+
+msgid "Save failed. Choose another location and try again."
+msgstr "Échec de l'enregistrement. Choisissez un autre emplacement."
+
+msgid "Select"
+msgstr "Sélectionner"
+
+msgid "Select an area on a display"
+msgstr "Sélectionnez une zone sur un écran"
+
+msgid "Selected language unavailable. Choose an installed language."
+msgstr "Langue sélectionnée indisponible. Choisissez une langue installée."
+
+msgid "Selection or result too large. Try a smaller area."
+msgstr "Sélection ou résultat trop volumineux. Essayez une zone plus petite."
+
+msgid "Shortcut already in use (%1)"
+msgstr "Raccourci déjà utilisé (%1)"
+
+msgid "Shortcuts"
+msgstr "Raccourcis"
+
+msgid "Show All Pins"
+msgstr "Afficher toutes les épingles"
+
+msgid "Show Magnifier"
+msgstr "Afficher la loupe"
+
+msgid "Show Pin Border and Shadow"
+msgstr "Afficher la bordure et l'ombre des épingles"
+
+msgid "Simplified Chinese"
+msgstr "Chinois simplifié"
+
+msgid "Simplified Chinese + English"
+msgstr "Chinois simplifié + Anglais"
+
+msgid "Spanish"
+msgstr "Espagnol"
+
+msgid "Spanish + English"
+msgstr "Espagnol + Anglais"
+
+msgid "Steps"
+msgstr "Étapes"
+
+msgid "System Screenshot"
+msgstr "Capture système"
+
+msgid "Target Platform"
+msgstr "Plateforme cible"
+
+msgid "Text"
+msgstr "Texte"
+
+msgid "Text input failed."
+msgstr "Échec de la saisie du texte."
+
+msgid "Toggle visibility of all floating pins"
+msgstr "Afficher ou masquer toutes les épingles flottantes"
+
+msgid "Traditional Chinese"
+msgstr "Chinois traditionnel"
+
+msgid "Traditional Chinese + English"
+msgstr "Chinois traditionnel + Anglais"
+
+msgid "Undo"
+msgstr "Annuler"
+
+msgid "Use %1"
+msgstr "Utiliser %1"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Zoom in"
+msgstr "Zoom avant"
+
+msgid "Zoom out"
+msgstr "Zoom arrière"

@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {decodeResult, languages, placeResult, resultMonitor} from '../build/ocr/model.js';
+import {
+    availableLanguagesLabel,
+    decodeResult,
+    fallbackLanguage,
+    languageLabel,
+    languages,
+    ocrLanguage,
+    placeResult,
+    resultMonitor,
+} from '../build/ocr/model.js';
 
 test('OCR requires exact language names and offers only installed options', () => {
     assert.deepEqual(languages('List of available languages (2):\neng\nchi_sim\n'), [
@@ -10,6 +19,26 @@ test('OCR requires exact language names and offers only installed options', () =
     ]);
     assert.deepEqual(languages('chi_sim_vert\neng\n'), ['eng']);
     assert.deepEqual(languages('osd\n'), []);
+    assert.deepEqual(languages('eng\njpn\nkor\ndeu\n'), [
+        'eng',
+        'jpn+eng',
+        'jpn',
+        'kor+eng',
+        'kor',
+        'deu+eng',
+        'deu',
+    ]);
+    assert.equal(ocrLanguage('jpn+eng'), 'jpn+eng');
+    assert.equal(ocrLanguage('unknown'), 'chi_sim+eng');
+    const id = s => s;
+    assert.equal(
+        availableLanguagesLabel(languages('chi_sim\neng\njpn\n'), id),
+        'Simplified Chinese + English, Japanese',
+    );
+    assert.equal(availableLanguagesLabel(languages('jpn\neng\n'), id), 'Japanese + English');
+    assert.equal(fallbackLanguage('jpn+eng', ['jpn']), 'jpn');
+    assert.equal(fallbackLanguage('jpn+eng', ['chi_sim', 'eng']), 'eng');
+    assert.equal(languageLabel('kor+eng', id), 'Korean + English');
 });
 
 test('OCR preserves indentation, code spaces and UTF-8, discards page separators and empty output', () => {

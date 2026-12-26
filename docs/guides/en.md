@@ -4,13 +4,15 @@
 
 ## Select a window or an area
 
-Press F1 and hover over a window to preview its bounds. Click to select it, then press F3 to pin, O to recognize text or Enter to copy. Drag to select a custom area. The crop includes any overlapping windows visible on the frozen desktop.
+Press F1 and hover over a window to preview its bounds, or hover over empty desktop space to preview the full display under the pointer. Click to select that window or screen, then press F3 to pin, O to recognize text or Enter to copy. Drag to select a custom area. The crop includes any overlapping windows visible on the frozen desktop.
+
+After a successful export in the current session, pressing F1 offers a **Repeat Last Selection** button below the caption—or press **R**—to restore the previous logical rectangle. The rectangle is kept in memory only and cleared on screen lock, extension disable or monitor layout changes.
 
 ## Offline text extraction
 
 For an existing pin, use the hover strip, choose **Extract Text** in the context menu or click the pin and press O. Recognition uses the original image regardless of zoom or opacity. Ctrl+Enter copies the reviewed text. Esc or F3 returns to the same pin.
 
-Open **Preferences → Capture → Offline Text Recognition** to check Tesseract and refresh the list of installed languages. Choose Simplified Chinese + English (default), Simplified Chinese or English independently of the interface language. The choice applies to the next capture or pin extraction. If only one pack is available, you can use it for the current review without changing the saved preference.
+Open **Preferences → Capture → Offline Text Recognition** to check Tesseract and refresh the list of installed languages. Recognition supports Simplified/Traditional Chinese, English, Japanese, Korean, German, French, Spanish, Russian, Italian, Portuguese and their `+ English` combinations independently of the interface language. The choice applies to the next capture or pin extraction. If the chosen pack is missing but another installed pack is available, you can use it for the current review without changing the saved preference.
 
 Press **O** or click **Extract Text** after selecting an area. Review the editable text, then click **Copy Text** or press Ctrl+Enter to copy everything. Esc returns to the image. F3 pins the image. When you have edits, choose whether to keep editing or discard them.
 
@@ -62,6 +64,7 @@ Run `pnpm desktop` to show a test chart on each screen. Press F1, select the ora
 | Desktop | `F3` | Pin current clipboard image (configurable) |
 | Desktop | `Shift+F3` | Hide / restore all floating pins (configurable) |
 | Desktop | `Ctrl+Shift+F3` | Restore all click-through pins (configurable) |
+| Capture / Edit | `R` | Repeat last exported selection (before adding annotations) |
 | Capture / Edit | `Enter` / `Ctrl+C` | Copy flattened PNG to clipboard |
 | Capture / Edit | `Ctrl+S` | Save As PNG (cancel preserves edits) |
 | Capture / Edit | `F3` / `Ctrl+T` | Pin selection directly to screen |
@@ -89,7 +92,7 @@ Open preferences via GNOME Extensions or:
 gnome-extensions prefs snapin@ivanbyte.local
 ```
 
-Pages: **General** (language & Snapin-only reset), **Shortcuts**, **Capture**, **Pins**, **About**.
+Pages: **General** (Follow System, English, 简体中文, 繁體中文, 日本語, 한국어, Deutsch, Français, Español, Русский & Snapin-only reset), **Shortcuts**, **Capture**, **Pins**, **About**.
 
 ## Troubleshooting, Upgrade & Rollback
 

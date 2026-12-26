@@ -1,0 +1,417 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Snapin 1.1.0\n"
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "About"
+msgstr "О расширении"
+
+msgid "Add Text"
+msgstr "Добавить текст"
+
+msgid "Apply"
+msgstr "Применить"
+
+msgid "Arrow"
+msgstr "Стрелка"
+
+msgid "Available languages · %1"
+msgstr "Доступные языки · %1"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Capture"
+msgstr "Снимок"
+
+msgid "Capture and Annotations"
+msgstr "Снимок и аннотации"
+
+msgid "Capture failed. Try again or use Print."
+msgstr "Не удалось сделать снимок. Попробуйте снова или нажмите Print."
+
+msgid "Change"
+msgstr "Изменить"
+
+msgid "Changes take effect the next time you reopen Snapin or Preferences."
+msgstr "Изменения вступят в силу при следующем открытии Snapin или настроек."
+
+msgid "Check language packs again"
+msgstr "Проверить языковые пакеты снова"
+
+msgid "Checking language packs…"
+msgstr "Проверка языковых пакетов…"
+
+msgid "Click Through"
+msgstr "Прозрачность для кликов"
+
+msgid "Click to select window   ·   Drag to select area   ·   Esc to cancel"
+msgstr "Клик — окно   ·   Перетаскивание — область   ·   Esc — отмена"
+
+msgid "Click to select screen   ·   Drag to select area   ·   Esc to cancel"
+msgstr "Клик — весь экран   ·   Перетаскивание — область   ·   Esc — отмена"
+
+msgid "Click-through pins can always be restored from the top panel or shortcut."
+msgstr "Прозрачные для кликов стикеры всегда можно вернуть из верхней панели или сочетанием клавиш."
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Close All Pins"
+msgstr "Закрыть все стикеры"
+
+msgid "Collapse tools"
+msgstr "Свернуть инструменты"
+
+msgid "Color Picker"
+msgstr "Пипетка"
+
+msgid "Confirm"
+msgstr "Подтвердить"
+
+msgid "Copy"
+msgstr "Копировать"
+
+msgid "Copy Text"
+msgstr "Копировать текст"
+
+msgid "Could not check Tesseract. Try again."
+msgstr "Не удалось проверить Tesseract. Попробуйте снова."
+
+msgid "Could not edit this pin. The original is unchanged."
+msgstr "Не удалось применить аннотации. Исходный стикер не изменён."
+
+msgid "Could not read this image. Retry or change the selection."
+msgstr "Не удалось распознать изображение. Повторите или измените область."
+
+msgid "Ctrl+Enter to confirm · Enter for new line"
+msgstr "Ctrl+Enter — подтвердить · Enter — новая строка"
+
+msgid "Default Font Size"
+msgstr "Размер шрифта по умолчанию"
+
+msgid "Default Mosaic Block Size"
+msgstr "Размер блока мозаики по умолчанию"
+
+msgid "Default Pin Opacity"
+msgstr "Непрозрачность стикера по умолчанию"
+
+msgid "Default Save Directory"
+msgstr "Папка сохранения по умолчанию"
+
+msgid "Default Stroke Width"
+msgstr "Толщина линии по умолчанию"
+
+msgid "Delete"
+msgstr "Удалить"
+
+msgid "Disable click-through on all floating pins"
+msgstr "Отключить прозрачность кликов для всех стикеров"
+
+msgid "Discard changes"
+msgstr "Отбросить изменения"
+
+msgid "Display a zoomed loupe and pixel color readout near the pointer"
+msgstr "Показывать лупу и цвет пикселя рядом с курсором"
+
+msgid "Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel"
+msgstr "Выделите область   ·   F3 закрепить   ·   Enter копировать   ·   Esc отмена"
+
+msgid "Edit Pin"
+msgstr "Редактировать стикер"
+
+msgid "Edit Pin   ·   Enter to apply   ·   Esc to cancel"
+msgstr "Редактировать стикер   ·   Enter применить   ·   Esc отмена"
+
+msgid "Ellipse"
+msgstr "Эллипс"
+
+msgid "English"
+msgstr "Английский"
+
+msgid "Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor"
+msgstr "Enter — перенос   ·   Ctrl+Enter — готово   ·   Esc — отмена   ·   Ctrl+E — внешний редактор"
+
+msgid "Extract Text"
+msgstr "Распознать текст"
+
+msgid "Failed to decode clipboard image."
+msgstr "Не удалось декодировать изображение из буфера обмена."
+
+msgid "Floating Pins"
+msgstr "Плавающие стикеры"
+
+msgid "Follow System"
+msgstr "Как в системе"
+
+msgid "Font size"
+msgstr "Размер шрифта"
+
+msgid "Freeze the desktop and select an area"
+msgstr "Заморозить экран и выбрать область"
+
+msgid "French"
+msgstr "Французский"
+
+msgid "French + English"
+msgstr "Французский + английский"
+
+msgid "GNOME Print shortcut is always preserved."
+msgstr "Системная клавиша Print в GNOME всегда сохраняется."
+
+msgid "General"
+msgstr "Общие"
+
+msgid "German"
+msgstr "Немецкий"
+
+msgid "German + English"
+msgstr "Немецкий + английский"
+
+msgid "Hide All Pins"
+msgstr "Скрыть все стикеры"
+
+msgid "Highlighter"
+msgstr "Маркер"
+
+msgid "If a new shortcut is already in use, the previous shortcut is kept."
+msgstr "Если новое сочетание уже занято, сохраняется прежнее."
+
+msgid "Image is too large to pin."
+msgstr "Изображение слишком велико для закрепления."
+
+msgid "Install Tesseract OCR and the Chinese and English language packs to extract text."
+msgstr "Установите tesseract-ocr и нужные языковые пакеты для распознавания текста."
+
+msgid "Interface Language"
+msgstr "Язык интерфейса"
+
+msgid "Italian"
+msgstr "Итальянский"
+
+msgid "Italian + English"
+msgstr "Итальянский + английский"
+
+msgid "Japanese"
+msgstr "Японский"
+
+msgid "Japanese + English"
+msgstr "Японский + английский"
+
+msgid "Keep editing"
+msgstr "Продолжить правку"
+
+msgid "Keyboard Shortcuts"
+msgstr "Сочетания клавиш"
+
+msgid "Korean"
+msgstr "Корейский"
+
+msgid "Korean + English"
+msgstr "Корейский + английский"
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "Line width"
+msgstr "Толщина линии"
+
+msgid "Logical %1 × %2   ·   PNG %3 × %4 px"
+msgstr "Логич. %1 × %2   ·   PNG %3 × %4 пикс."
+
+msgid "Maintenance"
+msgstr "Обслуживание"
+
+msgid "Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng."
+msgstr "Нет языковых данных. Установите нужные языковые пакеты tesseract-ocr."
+
+msgid "More tools"
+msgstr "Другие инструменты"
+
+msgid "Mosaic"
+msgstr "Мозаика"
+
+msgid "Native GNOME Shell 50 screenshot, annotation and floating pin extension."
+msgstr "Нативное расширение GNOME Shell 50 для снимков экрана, аннотаций и стикеров."
+
+msgid "No image on the clipboard"
+msgstr "В буфере обмена нет изображения"
+
+msgid "No text found. Try selecting a smaller area around the text."
+msgstr "Текст не найден. Выделите область плотнее вокруг текста."
+
+msgid "Offline Text Recognition"
+msgstr "Локальное распознавание текста"
+
+msgid "PNG Image"
+msgstr "Изображение PNG"
+
+msgid "Pen"
+msgstr "Карандаш"
+
+msgid "Pin"
+msgstr "Закрепить"
+
+msgid "Pin memory limit reached. Close an existing pin and try again."
+msgstr "Достигнут лимит памяти для стикеров. Закройте один из стикеров и повторите."
+
+msgid "Pin the current clipboard image"
+msgstr "Закрепить изображение из буфера обмена"
+
+msgid "Pin to Screen"
+msgstr "Закрепить на экране"
+
+msgid "Pins"
+msgstr "Стикеры"
+
+msgid "Portuguese"
+msgstr "Португальский"
+
+msgid "Portuguese + English"
+msgstr "Португальский + английский"
+
+msgid "Preferences"
+msgstr "Настройки"
+
+msgid "Press O on a selection or focused pin. Images stay on this device."
+msgstr "Нажмите O на выделении или активном стикере. Изображения остаются на устройстве."
+
+msgid "Press a new shortcut key, or Esc to cancel."
+msgstr "Нажмите новое сочетание клавиш или Esc для отмены."
+
+msgid "Recognition Language"
+msgstr "Язык распознавания"
+
+msgid "Recognition timed out. Try a smaller selection."
+msgstr "Превышено время распознавания. Выделите меньшую область."
+
+msgid "Recognizing locally…"
+msgstr "Локальное распознавание…"
+
+msgid "Rectangle"
+msgstr "Прямоугольник"
+
+msgid "Redact"
+msgstr "Скрыть"
+
+msgid "Redo"
+msgstr "Повторить"
+
+msgid "Repeat Last Selection"
+msgstr "Повторить последнее выделение"
+
+msgid "Reset"
+msgstr "Сбросить"
+
+msgid "Reset Snapin Settings"
+msgstr "Сбросить настройки Snapin"
+
+msgid "Reset Zoom"
+msgstr "Исходный размер"
+
+msgid "Restore Click-Through Pins"
+msgstr "Вернуть прозрачные стикеры"
+
+msgid "Restore default values for Snapin without affecting other GNOME settings."
+msgstr "Сбрасывает только настройки Snapin, не затрагивая остальные параметры GNOME."
+
+msgid "Retry"
+msgstr "Повторить"
+
+msgid "Review text"
+msgstr "Проверка текста"
+
+msgid "Russian"
+msgstr "Русский"
+
+msgid "Russian + English"
+msgstr "Русский + английский"
+
+msgid "Save As"
+msgstr "Сохранить как"
+
+msgid "Save failed. Choose another location and try again."
+msgstr "Не удалось сохранить. Выберите другое расположение."
+
+msgid "Select"
+msgstr "Выбор"
+
+msgid "Select an area on a display"
+msgstr "Выберите область на экране"
+
+msgid "Selected language unavailable. Choose an installed language."
+msgstr "Выбранный язык недоступен. Выберите установленный язык."
+
+msgid "Selection or result too large. Try a smaller area."
+msgstr "Область или результат слишком велики. Выделите меньший участок."
+
+msgid "Shortcut already in use (%1)"
+msgstr "Сочетание уже занято (%1)"
+
+msgid "Shortcuts"
+msgstr "Сочетания клавиш"
+
+msgid "Show All Pins"
+msgstr "Показать все стикеры"
+
+msgid "Show Magnifier"
+msgstr "Показывать лупу"
+
+msgid "Show Pin Border and Shadow"
+msgstr "Показывать рамку и тень стикера"
+
+msgid "Simplified Chinese"
+msgstr "Китайский (упрощённый)"
+
+msgid "Simplified Chinese + English"
+msgstr "Китайский (упрощённый) + английский"
+
+msgid "Spanish"
+msgstr "Испанский"
+
+msgid "Spanish + English"
+msgstr "Испанский + английский"
+
+msgid "Steps"
+msgstr "Шаги"
+
+msgid "System Screenshot"
+msgstr "Системный снимок"
+
+msgid "Target Platform"
+msgstr "Целевая платформа"
+
+msgid "Text"
+msgstr "Текст"
+
+msgid "Text input failed."
+msgstr "Ошибка ввода текста."
+
+msgid "Toggle visibility of all floating pins"
+msgstr "Показать или скрыть все стикеры"
+
+msgid "Traditional Chinese"
+msgstr "Китайский (традиционный)"
+
+msgid "Traditional Chinese + English"
+msgstr "Китайский (традиционный) + английский"
+
+msgid "Undo"
+msgstr "Отменить"
+
+msgid "Use %1"
+msgstr "Использовать %1"
+
+msgid "Version"
+msgstr "Версия"
+
+msgid "Zoom in"
+msgstr "Увеличить"
+
+msgid "Zoom out"
+msgstr "Уменьшить"

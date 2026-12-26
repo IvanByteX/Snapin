@@ -1,5 +1,5 @@
 import {createToolbar} from './toolbar.js';
-import {surfaceTheme} from '../platform/controls.js';
+import {iconButton, surfaceTheme} from '../platform/controls.js';
 import {openOcrPanel} from './ocr-panel.js';
 import type {OcrResult, OcrLanguage} from '../ocr/model.js';
 import type Gio from 'gi://Gio';
@@ -8,7 +8,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import {crop, clamp, selectionMonitor, type Frame, type Rect} from '../capture/geometry.js';
-import {adjust, anchor, handles, hit, windowAt, type Mode, type Point} from './model.js';
+import {adjust, anchor, handles, hit, hoverTarget, type Mode, type Point} from './model.js';
 import {
     type Annotation,
     type ToolKind,
@@ -46,6 +46,7 @@ export interface SelectionOptions {
     mosaicBlock: number;
     snapshotContent?: Clutter.Content;
     pinRect?: Rect;
+    lastSelection?: Rect;
     windows: Rect[];
 }
 
@@ -55,6 +56,7 @@ export interface SelectionCallbacks {
     editText: (initialText: string) => Promise<string | null>;
     pickColor: (x: number, y: number) => Promise<string | null>;
     copyText: (text: string) => void;
+    rememberSelection?: (rect: Rect) => void;
     stop: () => void;
     fail: () => void;
 }
@@ -158,6 +160,7 @@ export function select(
     let contextMenu: St.BoxLayout | undefined;
 
     const editingPin = !!options.pinRect;
+    const lastSelection = !editingPin ? options.lastSelection : undefined;
     let r: Rect = options.pinRect ?? {x: 0, y: 0, width: 0, height: 0};
     let drag: {r: Rect; mode: Mode; from: Point; window: Rect | null} | undefined;
     const [px, py] = global.get_pointer();
@@ -267,6 +270,46 @@ export function select(
     // Keep caption label as the last child of root.
     const label = new St.Label({style_class: 'snapin-caption'});
     root.add_child(label);
+
+    let repeatBar: St.BoxLayout | undefined;
+    function restoreLastSelection(): boolean {
+        if (
+            editingPin ||
+            !lastSelection ||
+            busy ||
+            ocr ||
+            editor ||
+            drag ||
+            draft ||
+            movingAnn ||
+            history.items.length > 0
+        )
+            return false;
+        closeContextMenu();
+        controls.dismiss();
+        selectedId = null;
+        r = {...lastSelection};
+        draw();
+        return true;
+    }
+    if (lastSelection) {
+        repeatBar = new St.BoxLayout({
+            name: 'snapin-repeat-bar',
+            style_class: 'snapin-toolbar snapin-repeat-bar',
+            reactive: true,
+            visible: false,
+        });
+        const repeatBtn = iconButton(
+            'repeat',
+            tr('Repeat Last Selection') + '  R',
+            tr('Repeat Last Selection') + '  R',
+        );
+        repeatBtn.connect('clicked', () => {
+            restoreLastSelection();
+        });
+        repeatBar.add_child(repeatBtn);
+        root.add_child(repeatBar);
+    }
 
     function closeContextMenu() {
         if (!contextMenu) return;
@@ -423,7 +466,11 @@ export function select(
             language: options.ocrLanguage,
             read: (language, job) => callbacks.extract({...r}, history.items.map(cloneAnnotation), language, job),
             close,
-            copy: text => { copyText(text); stop(); },
+            copy: text => {
+                copyText(text);
+                callbacks.rememberSelection?.({...r});
+                stop();
+            },
             pin: () => { close(); triggerExport('pin'); },
         });
     }
@@ -551,22 +598,23 @@ export function select(
         draw();
     }
 
-    let preview: Rect | null = null;
+    let preview: {rect: Rect; kind: 'window' | 'screen'} | null = null;
     let previewMonitor: Rect | undefined;
     function draw(hoverOnly = false) {
         const full = r.width > 0 && r.height > 0;
-        const next = !full && !drag ? windowAt(options.windows, pointer, bounds) : null;
+        const next = !full && !drag ? hoverTarget(options.windows, monitors, pointer, bounds) : null;
         const m = full ? selectionMonitor(r, monitors) : monitors.find(mon =>
             pointer.x >= mon.x && pointer.x < mon.x + mon.width &&
             pointer.y >= mon.y && pointer.y < mon.y + mon.height) ?? monitors[0];
-        if (hoverOnly && m === previewMonitor && next?.x === preview?.x && next?.y === preview?.y &&
-            next?.width === preview?.width && next?.height === preview?.height) {
+        if (hoverOnly && m === previewMonitor && next?.kind === preview?.kind &&
+            next?.rect.x === preview?.rect.x && next?.rect.y === preview?.rect.y &&
+            next?.rect.width === preview?.rect.width && next?.rect.height === preview?.rect.height) {
             updateMagnifier();
             return;
         }
         preview = next;
         previewMonitor = m;
-        const {x, y, width: w, height: h} = preview ?? r;
+        const {x, y, width: w, height: h} = preview?.rect ?? r;
         if (preview) border.add_style_class_name('snapin-window-preview');
         else border.remove_style_class_name('snapin-window-preview');
         place(masks[0], 0, 0, bounds.width, y);
@@ -583,7 +631,8 @@ export function select(
         const region = crop(r, frame);
         if (editor) label.text = tr('Enter for new line   ·   Ctrl+Enter to confirm   ·   Esc to cancel text   ·   Ctrl+E for external editor');
         else if (editingPin) label.text = tr('Edit Pin   ·   Enter to apply   ·   Esc to cancel');
-        else if (preview) label.text = tr('Click to select window   ·   Drag to select area   ·   Esc to cancel');
+        else if (preview?.kind === 'window') label.text = tr('Click to select window   ·   Drag to select area   ·   Esc to cancel');
+        else if (preview?.kind === 'screen') label.text = tr('Click to select screen   ·   Drag to select area   ·   Esc to cancel');
         else if (!full) label.text = tr('Drag to select   ·   F3 to pin   ·   Enter to copy   ·   Esc to cancel');
         else if (!region) label.text = tr('Select an area on a display');
         else {
@@ -611,6 +660,18 @@ export function select(
             Math.round(clamp(left, m.x, m.x + m.width - lw)),
             Math.round(clamp(top, m.y, m.y + m.height - lh)),
         );
+        if (repeatBar) {
+            const showRepeat = !full && !drag && !editingPin;
+            repeatBar.visible = showRepeat;
+            if (showRepeat) {
+                const [, rw] = repeatBar.get_preferred_width(-1);
+                const [, rh] = repeatBar.get_preferred_height(rw);
+                repeatBar.set_position(
+                    Math.round(clamp(m.x + (m.width - rw) / 2, m.x + 8, m.x + m.width - rw - 8)),
+                    Math.round(clamp(label.y + lh + 10, m.y + 8, m.y + m.height - rh - 8)),
+                );
+            }
+        }
         repaint();
     }
 
@@ -626,6 +687,7 @@ export function select(
         if (!target) return false;
         if (editor && (target === editor.entry || editor.entry.contains(target))) return true;
         if (controls.contains(target)) return true;
+        if (repeatBar && repeatBar.visible && (target === repeatBar || repeatBar.contains(target))) return true;
         if (contextMenu && (target === contextMenu || contextMenu.contains(target))) return true;
         return false;
     }
@@ -751,7 +813,7 @@ export function select(
         }
 
         selectedId = null;
-        const window = !r.width && !r.height ? windowAt(options.windows, pointer, bounds) : null;
+        const window = !r.width && !r.height ? hoverTarget(options.windows, monitors, pointer, bounds)?.rect ?? null : null;
         drag = {r, from: pointer, mode, window};
         r = adjust(r, drag.mode, pointer, pointer, bounds);
         draw();
@@ -882,6 +944,10 @@ export function select(
         const ctrl = (state & Clutter.ModifierType.CONTROL_MASK) !== 0;
         const shift = (state & Clutter.ModifierType.SHIFT_MASK) !== 0;
 
+        if (!(state & pinModifiers) && (k === Clutter.KEY_r || k === Clutter.KEY_R)) {
+            restoreLastSelection();
+            return;
+        }
         if (!(state & pinModifiers) && (k === Clutter.KEY_o || k === Clutter.KEY_O)) {
             extractText();
             return;
