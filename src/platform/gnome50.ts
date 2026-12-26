@@ -480,6 +480,66 @@ export function decodeThumbnail(bytes: GLib.Bytes, maxW = 196, maxH = 112): St.I
     }
 }
 
+export type PinTransformOp = 'none' | 'rotate90' | 'flipH' | 'flipV';
+
+export function transformPinImage(
+    bytes: GLib.Bytes,
+    mime: 'image/png' | 'image/jpeg',
+    op: PinTransformOp,
+): {bytes: GLib.Bytes; content: St.ImageContent; width: number; height: number} | null {
+    const data = bytes.get_data();
+    if (!data || data.length === 0) return null;
+    let loader: GdkPixbuf.PixbufLoader;
+    try {
+        loader = GdkPixbuf.PixbufLoader.new_with_mime_type(mime);
+    } catch {
+        return null;
+    }
+    let closed = false;
+    try {
+        for (let offset = 0; offset < data.length; offset += DECODE_CHUNK_BYTES) {
+            loader.write(data.subarray(offset, Math.min(offset + DECODE_CHUNK_BYTES, data.length)));
+        }
+        loader.close();
+        closed = true;
+        let pb = loader.get_pixbuf();
+        if (!pb) return null;
+        pb = pb.apply_embedded_orientation() ?? pb;
+        if (op === 'rotate90') pb = pb.rotate_simple(GdkPixbuf.PixbufRotation.CLOCKWISE) ?? pb;
+        else if (op === 'flipH') pb = pb.flip(true) ?? pb;
+        else if (op === 'flipV') pb = pb.flip(false) ?? pb;
+
+        const rgba = pb.get_has_alpha() ? pb : pb.add_alpha(false, 0, 0, 0);
+        if (!rgba) return null;
+        const out = Gio.MemoryOutputStream.new_resizable();
+        rgba.save_to_streamv(out, 'png', null, null, null);
+        out.close(null);
+        const pngBytes = out.steal_as_bytes();
+        const content = St.ImageContent.new_with_preferred_size(rgba.width, rgba.height) as St.ImageContent;
+        const ok = setImageContentBytes(
+            content as unknown as {set_bytes: (...args: unknown[]) => boolean},
+            global.stage as unknown as {context?: {get_backend?: () => {get_cogl_context?: () => unknown}}},
+            rgba.read_pixel_bytes(),
+            Cogl.PixelFormat.RGBA_8888,
+            rgba.width,
+            rgba.height,
+            rgba.rowstride,
+        );
+        if (!ok) return null;
+        return {bytes: pngBytes, content, width: rgba.width, height: rgba.height};
+    } catch {
+        return null;
+    } finally {
+        if (!closed) {
+            try {
+                loader.close();
+            } catch {
+                // Ignore cleanup close error.
+            }
+        }
+    }
+}
+
 export function nextFrame(cancel?: Gio.Cancellable): Promise<void> {
     if (cancel?.is_cancelled()) return Promise.resolve();
     return new Promise<void>(resolve => {

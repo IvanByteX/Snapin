@@ -562,3 +562,18 @@ msgstr "已回退上一帧 · %1 帧 · %2 px"
 
 msgid "Undo Frame"
 msgstr "回退上一帧"
+
+msgid "Arrange Side-by-Side"
+msgstr "并排整理贴图"
+
+msgid "Flip Horizontal"
+msgstr "水平翻转"
+
+msgid "Flip Vertical"
+msgstr "垂直翻转"
+
+msgid "Hide This Pin"
+msgstr "隐藏当前贴图"
+
+msgid "Rotate 90°"
+msgstr "顺时针旋转 90°"

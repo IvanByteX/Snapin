@@ -550,3 +550,18 @@ msgstr "已還原上一幀 · %1 幀 · %2 px"
 
 msgid "Undo Frame"
 msgstr "還原上一幀"
+
+msgid "Arrange Side-by-Side"
+msgstr "並排整理貼圖"
+
+msgid "Flip Horizontal"
+msgstr "水平翻轉"
+
+msgid "Flip Vertical"
+msgstr "垂直翻轉"
+
+msgid "Hide This Pin"
+msgstr "隱藏此貼圖"
+
+msgid "Rotate 90°"
+msgstr "順時針旋轉 90°"

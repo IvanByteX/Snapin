@@ -550,3 +550,18 @@ msgstr "Dernière image annulée · %1 images · %2 px"
 
 msgid "Undo Frame"
 msgstr "Annuler l’image"
+
+msgid "Arrange Side-by-Side"
+msgstr "Disposer côte à côte"
+
+msgid "Flip Horizontal"
+msgstr "Retourner horizontalement"
+
+msgid "Flip Vertical"
+msgstr "Retourner verticalement"
+
+msgid "Hide This Pin"
+msgstr "Masquer cette épingle"
+
+msgid "Rotate 90°"
+msgstr "Pivoter de 90°"

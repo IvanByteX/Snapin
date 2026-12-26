@@ -16,6 +16,7 @@ import {INTERFACE_LANGUAGES,translator} from '../build/i18n/index.js';
 import {
     PIN_LIMITS,
     adjustPinOpacity,
+    arrangePinsGrid,
     checkImageDimensions,
     checkInputSize,
     checkPinBudget,
@@ -28,6 +29,8 @@ import {
     pinEditorRect,
     placePin,
     resetPinZoom,
+    rotatePinGeometry,
+    snapPinPosition,
     toggleDesiredVisibility,
     zoomPinAt,
 } from '../build/pin/model.js';
@@ -545,4 +548,41 @@ test('GNOME Shell 46–50 compatibility shims dispatch cleanly across versions',
     const adj2 = {value: 2};
     assert.equal(getScrollVAdjustment({vadjustment: adj1}), adj1);
     assert.equal(getScrollVAdjustment({get_vscroll_bar: () => ({adjustment: adj2})}), adj2);
+});
+
+test('pin workbench: rotate geometry preserves center, magnetic snap aligns edges/centers, arrange tiles cleanly', () => {
+    const rotated = rotatePinGeometry({x: 100, y: 200, baseWidth: 400, baseHeight: 200, zoom: 0.5, opacity: 1});
+    // Old visual box: 200x100 at (100,200) -> center (200,250). New visual box: 100x200 -> (150,150).
+    assert.equal(rotated.baseWidth, 200);
+    assert.equal(rotated.baseHeight, 400);
+    assert.equal(rotated.x, 150);
+    assert.equal(rotated.y, 150);
+
+    const other = {x: 300, y: 120, width: 200, height: 150};
+    // Moving box left edge near other's right edge (500) and top near other's top (120).
+    const snapped = snapPinPosition({x: 506, y: 114, width: 160, height: 150}, [other], 10);
+    assert.equal(snapped.x, 500);
+    assert.equal(snapped.y, 120);
+    assert.equal(snapped.guides.length, 2);
+
+    // Beyond threshold -> no snap.
+    const free = snapPinPosition({x: 620, y: 400, width: 160, height: 150}, [other], 10);
+    assert.equal(free.x, 620);
+    assert.equal(free.y, 400);
+    assert.equal(free.guides.length, 0);
+
+    // Side-by-side arrangement wraps cleanly across rows inside monitor.
+    const mon = {x: 0, y: 0, width: 600, height: 500};
+    const arranged = arrangePinsGrid(
+        [
+            {x: 0, y: 0, width: 260, height: 140},
+            {x: 0, y: 0, width: 260, height: 180},
+            {x: 0, y: 0, width: 260, height: 120},
+        ],
+        mon,
+        12,
+    );
+    assert.deepEqual(arranged[0], {x: 16, y: 44});
+    assert.deepEqual(arranged[1], {x: 288, y: 44});
+    assert.deepEqual(arranged[2], {x: 16, y: 236});
 });

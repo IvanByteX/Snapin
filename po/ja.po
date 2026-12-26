@@ -550,3 +550,18 @@ msgstr "直前のフレームを取り消しました · %1 フレーム · %2 p
 
 msgid "Undo Frame"
 msgstr "直前のフレームを戻す"
+
+msgid "Arrange Side-by-Side"
+msgstr "並べて整列"
+
+msgid "Flip Horizontal"
+msgstr "左右反転"
+
+msgid "Flip Vertical"
+msgstr "上下反転"
+
+msgid "Hide This Pin"
+msgstr "このピンを隠す"
+
+msgid "Rotate 90°"
+msgstr "90°回転"

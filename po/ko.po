@@ -550,3 +550,18 @@ msgstr "이전 프레임을 되돌렸습니다 · %1 프레임 · %2 px"
 
 msgid "Undo Frame"
 msgstr "이전 프레임 되돌리기"
+
+msgid "Arrange Side-by-Side"
+msgstr "나란히 정렬"
+
+msgid "Flip Horizontal"
+msgstr "좌우 뒤집기"
+
+msgid "Flip Vertical"
+msgstr "상하 뒤집기"
+
+msgid "Hide This Pin"
+msgstr "이 핀 숨기기"
+
+msgid "Rotate 90°"
+msgstr "90° 회전"

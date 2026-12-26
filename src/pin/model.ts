@@ -240,3 +240,140 @@ export function isDoubleClick(prev: ClickSample | undefined, next: ClickSample, 
     if (dtUs < 0 || dtUs > maxIntervalMs * 1000) return false;
     return Math.hypot(next.x - prev.x, next.y - prev.y) <= maxDistancePx;
 }
+
+export function rotatePinGeometry(pin: PinGeometry): PinGeometry {
+    const oldSize = pinSize(pin.baseWidth, pin.baseHeight, pin.zoom);
+    const nextBaseW = pin.baseHeight;
+    const nextBaseH = pin.baseWidth;
+    const newSize = pinSize(nextBaseW, nextBaseH, pin.zoom);
+    return {
+        ...pin,
+        baseWidth: nextBaseW,
+        baseHeight: nextBaseH,
+        x: Math.round(pin.x + (oldSize.width - newSize.width) / 2),
+        y: Math.round(pin.y + (oldSize.height - newSize.height) / 2),
+    };
+}
+
+export interface SnapGuide {
+    axis: 'x' | 'y';
+    pos: number;
+    start: number;
+    end: number;
+}
+
+export function snapPinPosition(
+    moving: PinBox,
+    others: readonly PinBox[],
+    threshold = 10,
+): {x: number; y: number; guides: SnapGuide[]} {
+    let bestDx = 0;
+    let bestDistX = threshold + 1;
+    let guideX: SnapGuide | null = null;
+
+    let bestDy = 0;
+    let bestDistY = threshold + 1;
+    let guideY: SnapGuide | null = null;
+
+    const mLeft = moving.x;
+    const mCenterX = moving.x + moving.width / 2;
+    const mRight = moving.x + moving.width;
+    const mTop = moving.y;
+    const mCenterY = moving.y + moving.height / 2;
+    const mBottom = moving.y + moving.height;
+
+    for (const o of others) {
+        const oLeft = o.x;
+        const oCenterX = o.x + o.width / 2;
+        const oRight = o.x + o.width;
+        const xPairs: [number, number][] = [
+            [mLeft, oLeft],
+            [mLeft, oRight],
+            [mCenterX, oCenterX],
+            [mRight, oLeft],
+            [mRight, oRight],
+        ];
+        for (const [mv, target] of xPairs) {
+            const dist = Math.abs(target - mv);
+            if (dist < bestDistX) {
+                bestDistX = dist;
+                bestDx = Math.round(target - mv);
+                guideX = {
+                    axis: 'x',
+                    pos: Math.round(target),
+                    start: Math.min(mTop, o.y),
+                    end: Math.max(mBottom, o.y + o.height),
+                };
+            }
+        }
+
+        const oTop = o.y;
+        const oCenterY = o.y + o.height / 2;
+        const oBottom = o.y + o.height;
+        const yPairs: [number, number][] = [
+            [mTop, oTop],
+            [mTop, oBottom],
+            [mCenterY, oCenterY],
+            [mBottom, oTop],
+            [mBottom, oBottom],
+        ];
+        for (const [mv, target] of yPairs) {
+            const dist = Math.abs(target - mv);
+            if (dist < bestDistY) {
+                bestDistY = dist;
+                bestDy = Math.round(target - mv);
+                guideY = {
+                    axis: 'y',
+                    pos: Math.round(target),
+                    start: Math.min(mLeft, o.x),
+                    end: Math.max(mRight, o.x + o.width),
+                };
+            }
+        }
+    }
+
+    const guides: SnapGuide[] = [];
+    if (guideX) {
+        guides.push({
+            ...guideX,
+            start: Math.min(guideX.start, mTop + bestDy),
+            end: Math.max(guideX.end, mBottom + bestDy),
+        });
+    }
+    if (guideY) {
+        guides.push({
+            ...guideY,
+            start: Math.min(guideY.start, mLeft + bestDx),
+            end: Math.max(guideY.end, mRight + bestDx),
+        });
+    }
+    return {x: moving.x + bestDx, y: moving.y + bestDy, guides};
+}
+
+export function arrangePinsGrid(boxes: readonly PinBox[], monitor: Rect, gap = 12): Point[] {
+    if (!boxes.length) return [];
+    const marginX = 16;
+    const startX = monitor.x + marginX;
+    const startY = monitor.y + 44;
+    const limitX = monitor.x + monitor.width - marginX;
+    const limitY = monitor.y + monitor.height - 16;
+
+    let cursorX = startX;
+    let cursorY = startY;
+    let rowHeight = 0;
+    const positions: Point[] = [];
+
+    for (const b of boxes) {
+        if (cursorX > startX && cursorX + b.width > limitX) {
+            cursorX = startX;
+            cursorY += rowHeight + gap;
+            rowHeight = 0;
+        }
+        const x = clamp(cursorX, startX, Math.max(startX, limitX - b.width));
+        const y = clamp(cursorY, startY, Math.max(startY, limitY - b.height));
+        positions.push({x: Math.round(x), y: Math.round(y)});
+        cursorX += b.width + gap;
+        rowHeight = Math.max(rowHeight, b.height);
+    }
+    return positions;
+}

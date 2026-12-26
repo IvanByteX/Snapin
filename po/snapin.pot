@@ -53,6 +53,9 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
+msgid "Arrange Side-by-Side"
+msgstr ""
+
 msgid "Arrow"
 msgstr ""
 
@@ -212,6 +215,12 @@ msgstr ""
 msgid "Failed to decode clipboard image."
 msgstr ""
 
+msgid "Flip Horizontal"
+msgstr ""
+
+msgid "Flip Vertical"
+msgstr ""
+
 msgid "Floating Pins"
 msgstr ""
 
@@ -246,6 +255,9 @@ msgid "Height limit reached. Copy or pin the result."
 msgstr ""
 
 msgid "Hide All Pins"
+msgstr ""
+
+msgid "Hide This Pin"
 msgstr ""
 
 msgid "Highlighter"
@@ -423,6 +435,9 @@ msgid "Retry"
 msgstr ""
 
 msgid "Review text"
+msgstr ""
+
+msgid "Rotate 90°"
 msgstr ""
 
 msgid "Russian"

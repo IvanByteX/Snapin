@@ -32,6 +32,7 @@ import {
     runSaveDialog,
     runTextDialog,
     suspendOverlay,
+    transformPinImage,
     windowFrames,
 } from './platform/gnome50.js';
 import {translator} from './i18n/index.js';
@@ -101,6 +102,10 @@ export default class Snapin extends Extension {
             () => this.translate(),
             (bytes, box) => this.extractPin(bytes, box),
             source => void this.start(source),
+            (bytes, mime) => {
+                const png = mime === 'image/png' ? bytes : transformPinImage(bytes, mime, 'none')?.bytes;
+                if (png) void this.saveImageBytes(png);
+            },
             settings,
             () => this.indicator?.refresh(),
             restored,

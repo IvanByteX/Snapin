@@ -135,6 +135,12 @@ function paint(cr: Cairo.Context, name: string) {
             cr.lineTo(14, 11);
             cr.curveTo(20, 11, 21, 15, 21, 19);
             break;
+        case 'rotate':
+            cr.arc(12, 12, 7.5, -Math.PI * 0.65, Math.PI * 0.85);
+            cr.moveTo(15.5, 4.2);
+            cr.lineTo(19.5, 7.2);
+            cr.lineTo(14.8, 9.5);
+            break;
     }
     cr.stroke();
 }

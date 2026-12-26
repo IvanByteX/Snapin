@@ -550,3 +550,18 @@ msgstr "Последний кадр отменён · %1 кадров · %2 px"
 
 msgid "Undo Frame"
 msgstr "Отменить кадр"
+
+msgid "Arrange Side-by-Side"
+msgstr "Разместить рядом"
+
+msgid "Flip Horizontal"
+msgstr "Отразить по горизонтали"
+
+msgid "Flip Vertical"
+msgstr "Отразить по вертикали"
+
+msgid "Hide This Pin"
+msgstr "Скрыть эту закрепку"
+
+msgid "Rotate 90°"
+msgstr "Повернуть на 90°"

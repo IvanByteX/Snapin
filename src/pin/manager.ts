@@ -22,12 +22,16 @@ import {
     setCursor,
     setPinClickThrough,
     stageBounds,
+    transformPinImage,
+    type PinTransformOp,
 } from '../platform/gnome50.js';
 import {
     type ClickSample,
     type PinGeometry,
+    type SnapGuide,
     PIN_LIMITS,
     adjustPinOpacity,
+    arrangePinsGrid,
     checkPinBudget,
     dragPin,
     effectiveVisibility,
@@ -37,6 +41,8 @@ import {
     pinBox,
     placePin,
     resetPinZoom,
+    rotatePinGeometry,
+    snapPinPosition,
     toggleDesiredVisibility,
     zoomPinAt,
 } from './model.js';
@@ -90,6 +96,7 @@ export class PinManager {
     private pins: PinItem[] = [];
     private focused?: PinItem;
     private drag?: DragState;
+    private snapGuides: St.Widget[] = [];
     private contextMenu?: St.BoxLayout;
     private menuOutsideClickId = 0;
     private inOverview = false;
@@ -107,6 +114,7 @@ export class PinManager {
         private readonly translate: () => Translator,
         private readonly extract: (bytes: GLib.Bytes, box: ReturnType<typeof pinBox>) => void,
         private readonly edit: (source: PinEdit) => void,
+        private readonly save: (bytes: GLib.Bytes, mime: 'image/png' | 'image/jpeg') => void,
         private readonly settings?: Gio.Settings,
         private readonly onClickThroughChange?: (count: number) => void,
         restored: PinSnapshot[] = [],
@@ -121,8 +129,10 @@ export class PinManager {
                     zoomPinAt(pin.geom, step, {x: r.x + r.width / 2, y: r.y + r.height / 2});
                 this.applyGeometry(pin);
             },
+            p => this.transformPin(p, 'rotate90'),
             p => this.editPin(p),
             p => this.extractPin(p),
+            p => this.savePin(p),
             p => copy(p.bytes, p.mime),
             p => this.closePin(p, true),
         );
@@ -518,6 +528,76 @@ export class PinManager {
         return true;
     }
 
+    private savePin(pin: PinItem): void {
+        if (!this.preparePin(pin)) return;
+        this.save(pin.bytes, pin.mime);
+    }
+
+    private transformPin(pin: PinItem, op: PinTransformOp): void {
+        if (!this.preparePin(pin)) return;
+        const result = transformPinImage(pin.bytes, pin.mime, op);
+        if (!result) return;
+        pin.image.content = result.content;
+        pin.bytes = result.bytes;
+        pin.mime = 'image/png';
+        pin.size = result.bytes.get_size();
+        pin.imageWidth = result.width;
+        pin.imageHeight = result.height;
+        if (op === 'rotate90') pin.geom = rotatePinGeometry(pin.geom);
+        this.applyGeometry(pin);
+    }
+
+    private hidePin(pin: PinItem): void {
+        this.closeContextMenu();
+        this.toolbar.hide(pin);
+        if (this.focused === pin) this.unfocus(false);
+        pin.desiredVisible = false;
+        this.syncVisibility();
+        this.notifyClickThroughCount();
+    }
+
+    get visibleCount(): number {
+        return this.pins.filter(p => p.desiredVisible && p.actor.visible && !p.clickThrough).length;
+    }
+
+    arrangeVisiblePins(): void {
+        this.closeContextMenu();
+        this.toolbar.hide();
+        const visible = this.pins.filter(p => p.desiredVisible && p.actor.visible && !p.clickThrough);
+        if (visible.length < 2) return;
+        const [px, py] = global.get_pointer();
+        const mon = findMonitor(monitorsInfo(), {x: px, y: py});
+        const positions = arrangePinsGrid(visible.map(p => pinBox(p.geom)), mon);
+        visible.forEach((p, i) => {
+            p.geom.x = positions[i].x;
+            p.geom.y = positions[i].y;
+            this.applyGeometry(p);
+        });
+    }
+
+    private clearSnapGuides(): void {
+        for (const g of this.snapGuides.splice(0)) g.destroy();
+    }
+
+    private renderSnapGuides(guides: readonly SnapGuide[]): void {
+        this.clearSnapGuides();
+        for (const g of guides) {
+            const line = new St.Widget({
+                name: 'snapin-snap-guide',
+                style_class: 'snapin-snap-guide',
+                reactive: false,
+                can_focus: false,
+                x: g.axis === 'x' ? g.pos : g.start,
+                y: g.axis === 'y' ? g.pos : g.start,
+                width: g.axis === 'x' ? 1 : Math.max(1, g.end - g.start),
+                height: g.axis === 'y' ? 1 : Math.max(1, g.end - g.start),
+            });
+            Main.uiGroup.add_child(line);
+            raisePinChrome(line);
+            this.snapGuides.push(line);
+        }
+    }
+
     private extractPin(pin: PinItem): void {
         if (this.preparePin(pin)) this.extract(pin.bytes, pinBox(pin.geom));
     }
@@ -562,8 +642,12 @@ export class PinManager {
         });
         const items: [string, () => void][] = [
             [tr('Copy'), () => copy(pin.bytes, pin.mime)],
+            [tr('Save As'), () => this.savePin(pin)],
             [tr('Edit Pin'), () => this.editPin(pin)],
             [tr('Extract Text'), () => this.extractPin(pin)],
+            [tr('Rotate 90°'), () => this.transformPin(pin, 'rotate90')],
+            [tr('Flip Horizontal'), () => this.transformPin(pin, 'flipH')],
+            [tr('Flip Vertical'), () => this.transformPin(pin, 'flipV')],
             [
                 tr('Reset Zoom'),
                 () => {
@@ -571,7 +655,9 @@ export class PinManager {
                     this.applyGeometry(pin);
                 },
             ],
+            ...(this.visibleCount >= 2 ? [[tr('Arrange Side-by-Side'), () => this.arrangeVisiblePins()] as [string, () => void]] : []),
             [tr('Click Through'), () => this.setClickThrough(pin, true)],
+            [tr('Hide This Pin'), () => this.hidePin(pin)],
             [tr('Hide All Pins'), () => this.toggleAll()],
             [tr('Close'), () => this.closePin(pin, true)],
             [tr('Close All Pins'), () => this.closeAllPins()],
@@ -671,20 +757,37 @@ export class PinManager {
             const [x, y] = event.get_coords();
             if (Math.hypot(x - this.drag.grabStart.x, y - this.drag.grabStart.y) > 8)
                 pin.lastClick = undefined;
-            const next = dragPin(this.drag.origin, this.drag.grabStart, {x, y});
-            pin.geom.x = next.x;
-            pin.geom.y = next.y;
-            pin.actor.set_position(next.x, next.y);
+            const raw = dragPin(this.drag.origin, this.drag.grabStart, {x, y});
+            const bypassSnap = Boolean(event.get_state() & Clutter.ModifierType.MOD1_MASK);
+            const others = bypassSnap
+                ? []
+                : this.pins.filter(p => p !== pin && p.actor.visible && !p.clickThrough).map(p => pinBox(p.geom));
+            const curBox = pinBox(pin.geom);
+            const snapped = others.length
+                ? snapPinPosition({x: raw.x, y: raw.y, width: curBox.width, height: curBox.height}, others)
+                : {x: raw.x, y: raw.y, guides: []};
+            pin.geom.x = snapped.x;
+            pin.geom.y = snapped.y;
+            pin.actor.set_position(snapped.x, snapped.y);
+            this.renderSnapGuides(snapped.guides);
             return Clutter.EVENT_STOP;
         });
 
         pin.actor.connect('button-release-event', (_, event: Clutter.Event) => {
             if (this.drag?.pin !== pin || event.get_button() !== 1) return Clutter.EVENT_PROPAGATE;
             const [x, y] = event.get_coords();
-            const next = dragPin(this.drag.origin, this.drag.grabStart, {x, y});
-            pin.geom.x = next.x;
-            pin.geom.y = next.y;
-            pin.actor.set_position(next.x, next.y);
+            const raw = dragPin(this.drag.origin, this.drag.grabStart, {x, y});
+            const bypassSnap = Boolean(event.get_state() & Clutter.ModifierType.MOD1_MASK);
+            const others = bypassSnap
+                ? []
+                : this.pins.filter(p => p !== pin && p.actor.visible && !p.clickThrough).map(p => pinBox(p.geom));
+            const curBox = pinBox(pin.geom);
+            const snapped = others.length
+                ? snapPinPosition({x: raw.x, y: raw.y, width: curBox.width, height: curBox.height}, others)
+                : {x: raw.x, y: raw.y, guides: []};
+            pin.geom.x = snapped.x;
+            pin.geom.y = snapped.y;
+            pin.actor.set_position(snapped.x, snapped.y);
             this.endDrag();
             this.toolbar.schedule(pin);
             return Clutter.EVENT_STOP;
@@ -727,6 +830,18 @@ export class PinManager {
                     this.editPin(pin);
                     return Clutter.EVENT_STOP;
                 }
+                if (k === Clutter.KEY_r || k === Clutter.KEY_R) {
+                    this.transformPin(pin, 'rotate90');
+                    return Clutter.EVENT_STOP;
+                }
+                if (k === Clutter.KEY_h || k === Clutter.KEY_H) {
+                    this.transformPin(pin, 'flipH');
+                    return Clutter.EVENT_STOP;
+                }
+                if (k === Clutter.KEY_v || k === Clutter.KEY_V) {
+                    this.transformPin(pin, 'flipV');
+                    return Clutter.EVENT_STOP;
+                }
             }
             if (!ctrl && !alt && (k === Clutter.KEY_1 || k === Clutter.KEY_KP_1)) {
                 pin.geom = resetPinZoom(pin.geom, stageBounds());
@@ -735,6 +850,10 @@ export class PinManager {
             }
             if (ctrl && !alt && (k === Clutter.KEY_c || k === Clutter.KEY_C)) {
                 copy(pin.bytes, pin.mime);
+                return Clutter.EVENT_STOP;
+            }
+            if (ctrl && !alt && (k === Clutter.KEY_s || k === Clutter.KEY_S)) {
+                this.savePin(pin);
                 return Clutter.EVENT_STOP;
             }
             return Clutter.EVENT_PROPAGATE;
@@ -795,6 +914,7 @@ export class PinManager {
     }
 
     private endDrag(): void {
+        this.clearSnapGuides();
         if (!this.drag) return;
         const {pin, grab} = this.drag;
         this.drag = undefined;

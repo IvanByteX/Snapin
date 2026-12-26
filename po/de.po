@@ -550,3 +550,18 @@ msgstr "Letztes Bild verworfen · %1 Bilder · %2 px"
 
 msgid "Undo Frame"
 msgstr "Letztes Bild rückgängig"
+
+msgid "Arrange Side-by-Side"
+msgstr "Nebeneinander anordnen"
+
+msgid "Flip Horizontal"
+msgstr "Horizontal spiegeln"
+
+msgid "Flip Vertical"
+msgstr "Vertikal spiegeln"
+
+msgid "Hide This Pin"
+msgstr "Diesen Pin ausblenden"
+
+msgid "Rotate 90°"
+msgstr "Um 90° drehen"

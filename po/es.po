@@ -550,3 +550,18 @@ msgstr "Último fotograma deshecho · %1 fotogramas · %2 px"
 
 msgid "Undo Frame"
 msgstr "Deshacer fotograma"
+
+msgid "Arrange Side-by-Side"
+msgstr "Organizar lado a lado"
+
+msgid "Flip Horizontal"
+msgstr "Voltear horizontalmente"
+
+msgid "Flip Vertical"
+msgstr "Voltear verticalmente"
+
+msgid "Hide This Pin"
+msgstr "Ocultar esta fijación"
+
+msgid "Rotate 90°"
+msgstr "Rotar 90°"

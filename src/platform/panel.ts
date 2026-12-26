@@ -77,6 +77,7 @@ export function createPanel(
     history.insert_child_at_index(historyHint, Math.max(0, history.get_n_children() - 1));
     menu.addMenuItem(history);
     const toggle = item(() => pins.toggleAll(), 'shortcut-toggle-pins');
+    const arrange = item(() => pins.arrangeVisiblePins());
     const restore = item(() => pins.restoreAllClickThrough(), 'shortcut-restore-clickthrough');
     menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
     const prefs = item(preferences);
@@ -177,6 +178,8 @@ export function createPanel(
         refreshHistory(tr);
         toggle.update(pins.anyShown ? tr('Hide All Pins') : tr('Show All Pins'));
         toggle.row.setSensitive(pins.count > 0);
+        arrange.update(tr('Arrange Side-by-Side'));
+        arrange.row.visible = pins.visibleCount >= 2;
         restore.update(tr('Restore Click-Through Pins'));
         restore.row.visible = pins.clickThroughCount > 0;
         prefs.update(tr('Preferences'));
