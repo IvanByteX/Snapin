@@ -1,0 +1,15 @@
+=== unit ===
+ℹ pass 39
+ℹ fail 0
+ℹ skipped 0
+=== release verification ===
+PRIVACY_AUDIT_PASS
+INSTALL_PASS
+LIFECYCLE_ROLLBACK_PASS (1.0.4)
+  Version: 1.1.0 (19)
+  Enabled: Yes
+  State: ACTIVE
+LIVE_UNINSTALL_PASS
+GNOME Shell-Message: 02:05:05.822: SNAPIN_BENCH_JSON {"frameBoundary":"after-paint (virtual displays)","captureReadiness":{"coldMs":26.55,"count":30,"minMs":16.1,"medianMs":16.75,"p95Ms":17.2,"maxMs":17.39},"copy1200x900":{"coldMs":41.92,"count":30,"minMs":22.07,"medianMs":25.35,"p95Ms":32.54,"maxMs":33.02},"pin1080p":{"coldMs":18.68,"count":30,"minMs":14.6,"medianMs":16.53,"p95Ms":18.29,"maxMs":72.62},"memory":{"startKiB":831280,"captureBatches":[{"cycle":25,"rssKiB":831376},{"cycle":50,"rssKiB":831496},{"cycle":75,"rssKiB":815544},{"cycle":100,"rssKiB":815600}],"pinBatches":[{"cycle":10,"rssKiB":856368},{"cycle":20,"rssKiB":872628},{"cycle":30,"rssKiB":953652},{"cycle":40,"rssKiB":848288},{"cycle":50,"rssKiB":872600}],"beforeGcKiB":813884,"endKiB":813884,"deltaKiB":-17396},"idleClean":true}
+=== sha256 ===
+2b997f3d9894f78c883422903c687dcc2175311f9698b24bb0787ece9bef4d9c  snapin@ivanbyte.local.shell-extension.zip

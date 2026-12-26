@@ -2,6 +2,23 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.1.0] - 2026-12-27
+
+### Added
+- Offline OCR for selections and existing pins (`O` key, hover button, or context menu) with inline review, Fcitx 5 candidate support, explicit copy (`Ctrl+Enter`), and Preferences pack detection / refresh.
+- Expanded language support: 9 interface locales (`en`, `zh_CN`, `zh_TW`, `ja`, `ko`, `de`, `fr`, `es`, `ru` plus Follow System) and 21 offline Tesseract OCR language options with automatic installed-pack fallback.
+- Explicit OCR **Clean Paragraphs**, **Markdown** (code fences + GFM tables) and **Undo Format** (`Ctrl+Z`) actions preserving code indentation, numbers and plain-text URLs.
+- Original-resolution in-place pin annotation (`E` key, hover button, or context menu) preserving pin position, zoom, opacity, prior redactions and clipboard state.
+- Repeat last exported selection (`R` key or top floating button after `F1`), kept in memory only and cleared on lock, disable or monitor layout changes.
+- Hover preview and single-click selection for windows or empty full screens after `F1` with a 4 px click-jitter debounce (dragging still selects a custom area).
+- In-memory **Screenshot Clipboard** (up to 8 items / 24 MiB) opened via configurable **`Alt+F3`** shortcut or top-bar menu, supporting thumbnails, one-click copy, direct pin, delete and clear without background clipboard monitoring.
+- Wayland manual scrolling long-screenshot prototype (**More → Scroll Capture**) with exterior click-through frame, sticky header/footer detection, scrollbar edge exclusion, ambiguity/limit guards and evaluation notes.
+- Compact light/dark/high-contrast toolbar with inline stroke/font/color editing, undoable style changes and pin hover controls.
+
+### Fixed
+- Refresh restored pin layout (`queue_relayout()`) after capture or edit modals close so pointer hover and right-click immediately target pins again on GNOME Shell 50.
+- Keep capture captions clear of tiny corner selections and flipped toolbars, and preserve OCR formatting undo history if a retry fails.
+
 ## [1.1.0-rc.1] - Release candidate (feature-complete)
 
 - Add a 4 px click-jitter debounce when single-clicking a window or empty screen after F1 so micro hand movement no longer aborts the click selection.

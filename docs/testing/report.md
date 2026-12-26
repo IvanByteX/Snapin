@@ -1,3 +1,11 @@
+# 1.1.0 · 正式版发布验证
+
+[验证记录](v1.1.0/verification.log) · [1.2 计划](../roadmap/v1.2/README.md) · [交接](../STATUS.md)
+
+- `pnpm typecheck`（8 份 `.po` 151 条词条与占位符检查）、39 项单元测试与 `tests/release-verify.sh` 全部通过：静态隐私审计通过、所有归档包 SHA-256 校验通过、从 `1.0.4` 升级至 `1.1.0`、回退至 `1.0.4`、再升级至 `1.1.0` 与运行中禁用卸载全部通过。
+- 隔离 GNOME Shell 50.1 虚拟双屏 after-paint 基准（各 30 次）：F1 首帧中位数 `16.75 ms` / P95 `17.20 ms`（冷启动 `26.55 ms`）；1200 × 900 复制中位数 `25.35 ms` / P95 `32.54 ms`（冷启动 `41.92 ms`）；1080p 贴图中位数 `16.53 ms` / P95 `18.29 ms`（冷启动 `18.68 ms`）；100 次取消与 50 次 1080p 贴图关闭后 `idleClean: true`，RSS 变化 `-17.0 MiB`。
+- 发行包 `dist/v1.1.0/snapin@ivanbyte.local.shell-extension.zip` SHA-256：`2b997f3d9894f78c883422903c687dcc2175311f9698b24bb0787ece9bef4d9c`。已安装至用户扩展目录，实体双屏使用反馈与 60 张 OCR 精度基准、可控故障注入套件统一衔接至 [1.2 开发计划](../roadmap/v1.2/README.md)。
+
 # 1.1.0-rc.1 · 1.1 候选版收尾（防抖、高对比度与边界打磨）
 
 [验证记录](v1.1.0-rc.1/verification.log) · [交接](../STATUS.md)
