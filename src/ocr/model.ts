@@ -1,6 +1,19 @@
+import type {Translator} from '../i18n/index.js';
 import {clamp, type Rect} from '../capture/geometry.js';
 
-export type OcrLanguage = 'chi_sim+eng' | 'chi_sim' | 'eng';
+export const OCR_LANGUAGES = ['chi_sim+eng', 'chi_sim', 'eng'] as const;
+export type OcrLanguage = typeof OCR_LANGUAGES[number];
+
+export function ocrLanguage(value: string): OcrLanguage {
+    return OCR_LANGUAGES.find(lang => lang === value) ?? OCR_LANGUAGES[0];
+}
+
+export function languageLabel(language: OcrLanguage, tr: Translator): string {
+    if (language === 'chi_sim') return tr('Simplified Chinese');
+    if (language === 'eng') return tr('English');
+    return tr('Simplified Chinese + English');
+}
+
 export type OcrResult =
     | {status: 'ok'; text: string}
     | {status: 'languages'; packs: OcrLanguage[]}

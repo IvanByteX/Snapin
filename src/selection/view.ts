@@ -39,6 +39,7 @@ export interface SelectionResult {
 }
 
 export interface SelectionOptions {
+    ocrLanguage: OcrLanguage;
     showMagnifier: boolean;
     strokeWidth: number;
     fontSize: number;
@@ -410,6 +411,7 @@ export function select(
             draw();
         };
         ocr = openOcrPanel(root, r, monitors, tr, {
+            language: options.ocrLanguage,
             read: (language, job) => callbacks.extract({...r}, history.items.map(cloneAnnotation), language, job),
             close,
             copy: text => { copyText(text); stop(); },

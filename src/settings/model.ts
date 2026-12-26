@@ -1,5 +1,6 @@
 export const SNAPIN_SETTING_KEYS = [
     'language',
+    'ocr-language',
     'shortcut-capture',
     'shortcut-pin',
     'shortcut-toggle-pins',

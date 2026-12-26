@@ -1,6 +1,6 @@
 # Snapin 当前进度与交接
 
-更新于 2026-12-27，适用于 1.1.0-alpha.3（扩展版本 12）。[开发计划](PLAN.md) · [验收记录](testing/report.md) · [使用手册](guides/zh-CN.md) · [构建与测试](../CONTRIBUTING.md)
+更新于 2026-12-27，适用于 1.1.0-alpha.4（扩展版本 13）。[开发计划](PLAN.md) · [验收记录](testing/report.md) · [使用手册](guides/zh-CN.md) · [构建与测试](../CONTRIBUTING.md)
 
 ## 从这里接手
 
@@ -27,16 +27,17 @@ gnome-extensions info snapin@ivanbyte.local
 | alpha.2 | 折叠工具栏、深浅主题、线宽和字号、悬浮操作 | `src/selection/toolbar.ts`、`src/pin/toolbar.ts`、`src/platform/controls.ts`。样式修改可撤销 |
 | alpha.3 | 贴图悬浮按钮、右键或聚焦按 O 提取文字 | `src/pin/manager.ts` → `Snapin.extractPin` → 共用校对面板。使用贴图原始成品字节，F3 返回原贴图。悬浮栏隐藏时释放按钮，扩展停用时销毁容器 |
 | alpha.3 | F1 悬停预览、单击按窗口边界选取、拖动自由框选 | `windowFrames` → `windowAt` → `src/selection/view.ts`。只保存本次冻结时的几何信息。导出可见桌面矩形，遮挡物会一并截入。手动拖动优先 |
+| alpha.4 | OCR 状态、刷新语言包与独立的识别语言偏好 | `src/prefs.ts`、`src/platform/ocr.ts`、`src/ocr/model.ts`。共用 `ocr-language`，临时选择可用语言不改偏好 |
 
 ## 本轮验证
 
-2026-12-27 本地执行了类型检查、32 项单测、两种虚拟双屏布局、深浅主题、缺引擎与真实 OCR、Fcitx 5、安装和回退。详见 [alpha.3 测试日志](testing/v1.1.0-alpha.3/verification.log)。覆盖安装时磁盘为 alpha.3，原登录会话仍报 alpha.2，接手时以重新查询结果为准。
+T04 已实现。2026-12-27 通过类型检查、32 项单测和一次针对选区、贴图与双语设置的 [隔离 OCR 验证](testing/v1.1.0-alpha.4/verification.log)。实机已确认 alpha.3 运行和两个测试窗口的屏幕映射。覆盖安装后磁盘为 alpha.4，会话仍报 alpha.3，接手时重新核对。
 
 ## 下一步
 
-优先执行 [T01 实机验收](PLAN.md)，无桌面条件时可直接推进 T02 样本集或 T03 异常恢复。以下清单记录尚未完成的实体桌面验收。仅使用专用测试图，注意系统剪贴板历史。不要发布真实桌面、个人目录或识别正文。
+优先推进 [T07 贴图二次标注](PLAN.md)，按本轮改动做针对性检查。T02 样本集和 T03 多轮压力验证留待发布验收，本轮没有执行。以下为 T01 待确认的实体桌面行为。仅使用专用测试图，注意系统剪贴板历史。不要发布真实桌面、个人目录或识别正文。
 
-- [ ] 核实新会话运行 alpha.3 或更新版本。记录 GNOME、Wayland、显示器实际位置和缩放。参考布局为左侧 4K 150% 主屏、右侧 1080p 100% 副屏。
+- [ ] 核实新会话运行 alpha.4 或更新版本。记录 GNOME、Wayland、显示器实际位置和缩放。参考布局为左侧 4K 150% 主屏、右侧 1080p 100% 副屏。
 - [ ] 用测试窗口验证单击、自由拖动、反向框选、跨屏和空洞。按 F3 后核对图片、剪贴板和下一次 F1 隐藏贴图。核对系统 Print。
 - [ ] 在专用中英文样图上分别做选区 OCR 和贴图 OCR。缩小贴图、调透明度，核对识别文字。验证取消、重试和 Ctrl+Enter 复制。
 - [ ] 在标注与校对里输入 nihao，检查候选框、数字选词、空格、Esc、Enter 以及组词中 F3。记录输入法后端与主题。
@@ -44,7 +45,7 @@ gnome-extensions info snapin@ivanbyte.local
 
 ## 可复现验证
 
-使用 Node 24 和 package.json 指定的 pnpm。首次运行 `pnpm install --frozen-lockfile`。依次执行 `pnpm typecheck`、`pnpm test`、`pnpm run package`。下列命令使用同一份打包结果，每项在独立 GNOME 会话运行。
+使用 Node 24 和 package.json 指定的 pnpm。首次运行 `pnpm install --frozen-lockfile`。依次执行 `pnpm typecheck`、`pnpm test`、`pnpm run package`。下列命令按改动范围选用，使用同一份打包结果，每项在独立 GNOME 会话运行。
 
 ```bash
 bash tests/session.sh

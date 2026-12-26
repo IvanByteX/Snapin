@@ -1,3 +1,4 @@
+import {ocrLanguage} from './ocr/model.js';
 import {recognize} from './platform/ocr.js';
 import {openOcrPanel} from './selection/ocr-panel.js';
 import {surfaceTheme} from './platform/controls.js';
@@ -223,6 +224,7 @@ export default class Snapin extends Extension {
             // A pin is already mounted, so F3 simply returns to it.
             const close = () => this.stop();
             const review = openOcrPanel(root, box, monitorsInfo(), tr, {
+                language: ocrLanguage(this.settings?.get_string('ocr-language') ?? ''),
                 read: (language, job) => recognize(async () => bytes, language, job),
                 copy: text => { copyText(text); close(); },
                 close,
@@ -379,6 +381,7 @@ export default class Snapin extends Extension {
                 frame,
                 tr,
                 {
+                    ocrLanguage: ocrLanguage(settings.get_string('ocr-language')),
                     showMagnifier: settings.get_boolean('show-magnifier'),
                     strokeWidth: settings.get_int('default-stroke-width'),
                     fontSize: settings.get_int('default-font-size'),

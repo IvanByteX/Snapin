@@ -1,4 +1,5 @@
 src/extension.ts
+src/ocr/model.ts
 src/pin/manager.ts
 src/pin/toolbar.ts
 src/platform/panel.ts

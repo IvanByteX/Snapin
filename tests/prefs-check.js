@@ -24,6 +24,14 @@ const {default: Preferences} = await import(dir.get_child('prefs.js').get_uri())
 const prefs = new Preferences({...metadata, dir, path: extDir});
 const {SNAPIN_SETTING_KEYS, resetOnlySnapinKeys} = await import(`file://${extDir}/settings/model.js`);
 
+function named(widget, name) {
+    if (widget.get_name() === name) return widget;
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+        const match = named(child, name);
+        if (match) return match;
+    }
+}
+
 // Verify settings persistence and scoped reset across both languages.
 for (const lang of ['en', 'zh_CN']) {
     settings.set_string('language', lang);
@@ -35,11 +43,27 @@ for (const lang of ['en', 'zh_CN']) {
     win.present();
     await new Promise(resolve => GLib.timeout_add(0, 350, () => {resolve(); return false;}));
     if (!win.get_mapped()) throw Error('Preferences not mapped');
+    win.set_visible_page_name('capture');
+    const capture = win.get_visible_page();
+    const language = named(capture, 'snapin-ocr-language');
+    const engine = named(capture, 'snapin-ocr-engine');
+    if (!language || !engine) throw Error('OCR settings missing');
+    for (let i=0; i<100 && (!engine.get_mapped() || !engine.activatable_widget.sensitive); i++)
+        await new Promise(resolve => GLib.timeout_add(0, 50, () => {resolve(); return false;}));
+    if (!engine.get_mapped() || !engine.activatable_widget.sensitive || !engine.subtitle)
+        throw Error('OCR language check not finished');
+    if (GLib.getenv('SNAPIN_TEST_OCR_RUNTIME') && !engine.subtitle.includes('English'))
+        throw Error('Expected Chinese and English packs');
+    language.selected = 2;
+    if (settings.get_string('ocr-language') !== 'eng') throw Error('OCR language not persisted');
+    settings.reset('ocr-language');
+    if (language.selected !== 0) throw Error('OCR language not reset');
+    print('SNAPIN_OCR_PREFERENCES_OK',lang);
     print('SNAPIN_PREFERENCES',page.title,win.get_width(),win.get_height());
     win.destroy();
 }
 
-// Verify prefs.js syntax/imports cleanly parse and schema has all 12 keys.
+// Verify prefs.js syntax/imports cleanly parse and schema has all expected keys.
 const keys = schema.list_keys();
 for (const k of SNAPIN_SETTING_KEYS) {
     if (!keys.includes(k)) throw Error('Missing schema key: ' + k);

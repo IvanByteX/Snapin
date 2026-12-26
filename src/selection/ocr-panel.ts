@@ -5,9 +5,10 @@ import {clamp, type Rect} from '../capture/geometry.js';
 import Pango from 'gi://Pango';
 import type {Translator} from '../i18n/index.js';
 import {showCandidates} from '../platform/candidates.js';
-import {placeResult, resultMonitor, type OcrLanguage, type OcrResult} from '../ocr/model.js';
+import {languageLabel, placeResult, resultMonitor, type OcrLanguage, type OcrResult} from '../ocr/model.js';
 
 interface Actions {
+    language: OcrLanguage;
     read: (language: OcrLanguage, job: Gio.Cancellable) => Promise<OcrResult>;
     copy: (text: string) => void;
     close: () => void;
@@ -59,7 +60,8 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     scroll.set_child(box);
 
     let job: Gio.Cancellable | undefined;
-    let language: OcrLanguage = 'chi_sim+eng';
+    let language = actions.language;
+    let alternative: OcrLanguage | undefined;
     let original = '';
     let pending: (() => void) | undefined;
     let disposed = false;
@@ -77,7 +79,12 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     };
     const back = button(tr('Back'), () => request(actions.close));
     const retry = button(tr('Retry'), () => request(run));
-    const fallback = button('', () => run());
+    const fallback = button('', () => request(() => {
+        if (alternative) {
+            language = alternative;
+            run();
+        }
+    }));
     const copy = button(tr('Copy Text'), commit);
     copy.add_style_class_name('snapin-ocr-primary');
     const hint = new St.Label({
@@ -93,7 +100,8 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         pending = undefined;
         discard.hide();
         keep.hide();
-        retry.show();
+        retry.visible = !alternative;
+        fallback.visible = !!alternative;
         copy.show();
         hint.show();
         input.grab_key_focus();
@@ -154,6 +162,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         if (job || disposed) return;
         pending = undefined;
         entry.reactive = input.reactive = true;
+        alternative = undefined;
         const current = (job = new Gio.Cancellable());
         root.grab_key_focus();
         info.text = tr('Recognizing locally…');
@@ -174,17 +183,12 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
                     entry.set_text(original);
                     input.set_cursor_position(0);
                     input.set_selection_bound(0);
-                    info.text =
-                        language === 'chi_sim+eng'
-                            ? tr('Simplified Chinese + English')
-                            : language === 'eng'
-                              ? tr('English')
-                              : tr('Simplified Chinese');
+                    info.text = languageLabel(language, tr);
                 } else {
                     info.text = messages[result.status];
                     if (result.status === 'languages' && result.packs.length === 1) {
-                        language = result.packs[0];
-                        fallback.label = language === 'eng' ? tr('English only') : tr('Chinese only');
+                        alternative = result.packs[0];
+                        fallback.label = alternative === 'eng' ? tr('English only') : tr('Chinese only');
                         fallback.accessible_name = fallback.label;
                         fallback.show();
                     }

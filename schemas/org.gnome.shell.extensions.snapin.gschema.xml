@@ -9,6 +9,15 @@
       <default>'system'</default>
       <summary>Interface language</summary>
     </key>
+    <key name="ocr-language" type="s">
+      <choices>
+        <choice value="chi_sim+eng"/>
+        <choice value="chi_sim"/>
+        <choice value="eng"/>
+      </choices>
+      <default>'chi_sim+eng'</default>
+      <summary>Text recognition language</summary>
+    </key>
     <key name="shortcut-capture" type="s">
       <default>'F1'</default>
       <summary>Capture shortcut</summary>

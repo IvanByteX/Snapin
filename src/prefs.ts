@@ -1,6 +1,9 @@
 import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import {OCR_LANGUAGES, type OcrLanguage, languageLabel, ocrLanguage} from './ocr/model.js';
+import {probeOcr} from './platform/ocr.js';
 import Gtk from 'gi://Gtk?version=4.0';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 import {translator} from './i18n/index.js';
@@ -126,9 +129,81 @@ export default class SnapinPreferences extends ExtensionPreferences {
 
         // --- Page 3: Capture ---
         const capturePage = new Adw.PreferencesPage({
+            name: 'capture',
             title: tr('Capture'),
             icon_name: 'camera-photo-symbolic',
         });
+        const ocrGroup = new Adw.PreferencesGroup({
+            title: tr('Offline Text Recognition'),
+            description: tr('Press O on a selection or focused pin. Images stay on this device.'),
+        });
+        const engine = new Adw.ActionRow({title: 'Tesseract', name: 'snapin-ocr-engine'});
+        const refresh = new Gtk.Button({
+            icon_name: 'view-refresh-symbolic',
+            tooltip_text: tr('Check language packs again'),
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat'],
+        });
+        engine.add_suffix(refresh);
+        engine.activatable_widget = refresh;
+        const language = new Adw.ComboRow({
+            name: 'snapin-ocr-language',
+            title: tr('Recognition Language'),
+            model: Gtk.StringList.new(OCR_LANGUAGES.map(value => languageLabel(value, tr))),
+        });
+        let probe: Gio.Cancellable | undefined;
+        let packs: OcrLanguage[] = [];
+        const syncLanguage = () => {
+            const selected = ocrLanguage(settings.get_string('ocr-language'));
+            language.selected = OCR_LANGUAGES.indexOf(selected);
+            language.subtitle = packs.length && !packs.includes(selected)
+                ? tr('Selected language unavailable. Choose an installed language.')
+                : '';
+        };
+        syncLanguage();
+        language.connect('notify::selected', () => {
+            const next = OCR_LANGUAGES[language.selected];
+            if (next && settings.get_string('ocr-language') !== next)
+                settings.set_string('ocr-language', next);
+        });
+        settings.connect('changed::ocr-language', syncLanguage);
+        const checkEngine = async () => {
+            if (probe) return;
+            const job = probe = new Gio.Cancellable();
+            refresh.sensitive = false;
+            engine.subtitle = tr('Checking language packs…');
+            let expired = false;
+            const timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 4000, () => {
+                expired = true;
+                job.cancel();
+                return GLib.SOURCE_REMOVE;
+            });
+            const result = await probeOcr(job);
+            if (!expired) GLib.Source.remove(timeout);
+            if (probe !== job) return;
+            probe = undefined;
+            refresh.sensitive = true;
+            packs = result.status === 'ready' ? result.packs : [];
+            if (result.status === 'missing')
+                engine.subtitle = tr('Install Tesseract OCR and the Chinese and English language packs to extract text.');
+            else if (result.status === 'failed')
+                engine.subtitle = tr('Could not check Tesseract. Try again.');
+            else if (!packs.length)
+                engine.subtitle = tr('Missing language data. Install tesseract-ocr-chi-sim and tesseract-ocr-eng.');
+            else
+                engine.subtitle = tr('Available languages · %1').replace('%1', languageLabel(packs[0], tr));
+            syncLanguage();
+        };
+        engine.connect('map', () => void checkEngine());
+        engine.connect('unmap', () => {
+            probe?.cancel();
+            probe = undefined;
+        });
+        refresh.connect('clicked', () => void checkEngine());
+        ocrGroup.add(engine);
+        ocrGroup.add(language);
+        capturePage.add(ocrGroup);
+
         const captureGroup = new Adw.PreferencesGroup({
             title: tr('Capture and Annotations'),
         });

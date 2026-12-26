@@ -127,9 +127,18 @@ export async function probe(ext){
         if(ext.overlay||Main.actionMode!==1)throw Error('modal leak');
     }
 
+    async function checkPreferences() {
+        const proc=Gio.Subprocess.new(['env','GI_TYPELIB_PATH=/usr/lib/gnome-shell/girepository-1.0','LD_LIBRARY_PATH=/usr/lib/gnome-shell','gjs','-m',GLib.getenv('SNAPIN_PREFS_CHECK'),ext.path],0);
+        await new Promise((resolve,reject)=>proc.wait_check_async(null,(_,res)=>{
+            try{resolve(proc.wait_check_finish(res));}catch(e){reject(e);}
+        }));
+        console.log('SNAPIN_V04_PREFS_OK');
+    }
+
     if (GLib.getenv('SNAPIN_OCR') === '1') {
         const {testOcr} = await import('./ocr.js');
         await testOcr({ext, board, move, click, key, keyCombo, start, drag, delay, until, assert, sample});
+        await checkPreferences();
         console.log('SNAPIN_PASS');
         return;
     }
@@ -1001,14 +1010,7 @@ export async function probe(ext){
     assert(!Main.uiGroup.get_children().some(a => a.name === 'snapin-pin-actions'), 'no detached pin controls after disable');
     console.log('SNAPIN_V04_10X_LIFECYCLE_OK');
 
-    // 5. Run GTK4/Libadwaita preferences & bilingual smoke check.
-    {
-        const proc=Gio.Subprocess.new(['env','GI_TYPELIB_PATH=/usr/lib/gnome-shell/girepository-1.0','LD_LIBRARY_PATH=/usr/lib/gnome-shell','gjs','-m',GLib.getenv('SNAPIN_PREFS_CHECK'),ext.path],0);
-        await new Promise((resolve,reject)=>proc.wait_check_async(null,(_,res)=>{
-            try{resolve(proc.wait_check_finish(res));}catch(e){reject(e);}
-        }));
-    }
-    console.log('SNAPIN_V04_PREFS_OK');
+    await checkPreferences();
 
     board.destroy();
     console.log('SNAPIN_PASS');

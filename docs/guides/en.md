@@ -10,6 +10,8 @@ Press F1 and hover over a window to preview its bounds. Click to select it, then
 
 For an existing pin, use the hover strip, choose **Extract Text** in the context menu or click the pin and press O. Recognition uses the original image regardless of zoom or opacity. Ctrl+Enter copies the reviewed text. Esc or F3 returns to the same pin.
 
+Open **Preferences → Capture → Offline Text Recognition** to check Tesseract and refresh the list of installed languages. Choose Simplified Chinese + English (default), Simplified Chinese or English independently of the interface language. The choice applies to the next capture or pin extraction. If only one pack is available, you can use it for the current review without changing the saved preference.
+
 Press **O** or click **Extract Text** after selecting an area. Review the editable text, then click **Copy Text** or press Ctrl+Enter to copy everything. Esc returns to the image. F3 pins the image. When you have edits, choose whether to keep editing or discard them.
 
 On Ubuntu, install Tesseract 5 and its language data. Ensure the desktop session can find the executable. Check that `tesseract --list-langs` includes `chi_sim` and `eng`.

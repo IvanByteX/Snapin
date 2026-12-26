@@ -2,6 +2,12 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [1.1.0-alpha.4] - Development branch
+
+- Check local Tesseract language packs and refresh their status in Capture preferences.
+- Choose a recognition language for selections and pins separately from the interface language.
+- Keep the saved preference when using a single available pack for one review.
+
 ## [1.1.0-alpha.3] - Development branch
 
 - Preview window bounds on hover after F1, click to select or drag for a custom area.

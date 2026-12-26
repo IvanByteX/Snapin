@@ -11,6 +11,9 @@ msgstr ""
 msgid "Arrow"
 msgstr ""
 
+msgid "Available languages · %1"
+msgstr ""
+
 msgid "Back"
 msgstr ""
 
@@ -30,6 +33,12 @@ msgid "Change"
 msgstr ""
 
 msgid "Changes take effect the next time you reopen Snapin or Preferences."
+msgstr ""
+
+msgid "Check language packs again"
+msgstr ""
+
+msgid "Checking language packs…"
 msgstr ""
 
 msgid "Chinese only"
@@ -63,6 +72,9 @@ msgid "Copy"
 msgstr ""
 
 msgid "Copy Text"
+msgstr ""
+
+msgid "Could not check Tesseract. Try again."
 msgstr ""
 
 msgid "Could not read this image. Retry or change the selection."
@@ -191,6 +203,9 @@ msgstr ""
 msgid "No text found. Try selecting a smaller area around the text."
 msgstr ""
 
+msgid "Offline Text Recognition"
+msgstr ""
+
 msgid "PNG Image"
 msgstr ""
 
@@ -215,7 +230,13 @@ msgstr ""
 msgid "Preferences"
 msgstr ""
 
+msgid "Press O on a selection or focused pin. Images stay on this device."
+msgstr ""
+
 msgid "Press a new shortcut key, or Esc to cancel."
+msgstr ""
+
+msgid "Recognition Language"
 msgstr ""
 
 msgid "Recognition timed out. Try a smaller selection."
@@ -264,6 +285,9 @@ msgid "Select"
 msgstr ""
 
 msgid "Select an area on a display"
+msgstr ""
+
+msgid "Selected language unavailable. Choose an installed language."
 msgstr ""
 
 msgid "Selection or result too large. Try a smaller area."
