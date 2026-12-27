@@ -13,7 +13,7 @@
   - 阶段 3–5：P1-1 长截图下界剪枝匹配 + 跨相位小位移复核 + 横向零转置直采（4K 横向提速 63.3×、未变帧 266×、192/192 已知位移全中）、P1-3 `GLib.base64_encode` / `TextDecoder` Base64、零解码对比贴图预览、写时复制 `AnnotationHistory` + `isModified`、懒解码剪贴板缩略图与延迟菜单重建（1200×900 复制降至 `18.80 ms`）、P2 有界 OCR/QR/AI 流接收、马赛克缓存键校验与并发限流、`extension.ts`/`prefs.ts`/`selection/view.ts` 大函数拆分及严格双包 CI/EGO 审计。
   - 验收：88/88 单测、`tsc --noUnusedLocals --noUnusedParameters` 零告警、双包审计（`.ego.zip` 257.1 KiB）、GNOME 50.1 隔离会话与真实 E2E、`tests/release-verify.sh` 以及 Podman 容器 GNOME 46.0 / 47.10 / 48.8 / 49.10 全矩阵全部通过。
 
-## 2.0.0 LTS（30）本地交付
+## 2.0.0（30）交付基线
 
 [维护宪章](MAINTENANCE.md) · [验证记录](testing/v2.0.0/verification.log) · [原始规划](roadmap/v2.0/README.md)
 

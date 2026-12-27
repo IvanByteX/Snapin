@@ -1,12 +1,12 @@
-# Snapin 2.0.0 LTS 本地交接
+# Snapin 2.0.1 本地交接
 
-2026-12-27 · main · 扩展版本 30 · `snapin@ivanbytex.github.io` · 未推送、未发布、未提交 EGO 审核。
+2026-12-27 · main · 扩展版本 31 · `snapin@ivanbytex.github.io` · 已发布 GitHub Release `v2.0.1`，未提交 EGO 审核。
 
 [计划](PLAN.md) · [维护与复现](MAINTENANCE.md) · [验收报告](testing/report.md) · [脱敏日志及哈希](testing/v2.0.0/verification.log) · [使用手册](guides/zh-CN.md) · [历史交接](roadmap/v2.0/HANDOFF-CODEX.md)
 
 ## 代码审视与发布前修复（阶段 0–5）
 
-[评审、复现与重构顺序](reviews/2026-12-27/REVIEW.md) · 已在 `main` 保持 `2.0.0 (30)` 完成**全部阶段 0–5 修复、性能重构与结构拆分**（P0-1 至 P0-4、P1-1 至 P1-3、P2 与 GNOME 46–49 跨版本兼容修复），新增 [tests/review-regressions.test.mjs](../tests/review-regressions.test.mjs) 12 组回归测试、[tests/scroll.test.mjs](../tests/scroll.test.mjs) P1-1 穷举/位移测试并补强隔离 `SNAPIN_V20` 探针：
+[评审、复现与重构顺序](reviews/2026-12-27/REVIEW.md) · 已在 `main` 升级至 `2.0.1 (31)` 完成**全部阶段 0–5 修复、性能重构与结构拆分**（P0-1 至 P0-4、P1-1 至 P1-3、P2 与 GNOME 46–49 跨版本兼容修复），新增 [tests/review-regressions.test.mjs](../tests/review-regressions.test.mjs) 12 组回归测试、[tests/scroll.test.mjs](../tests/scroll.test.mjs) P1-1 穷举/位移测试并补强隔离 `SNAPIN_V20` 探针：
 
 - **P0-1 隐私渲染**：`render-worker.ts` 与预览统一按「实色遮挡（输出像素向外取整，保留跨屏透明裁剪）→ 模糊/马赛克 → 矢量与放大镜」三阶段执行，放大镜仅采样固化后的表面；失败即中止输出。`extension.ts` 在保留矢量层时先固化隐私底图再渲染展示图。
 - **P0-2 对比贴图**：应用编辑（`E`）或旋转/翻转时原子转为普通贴图、释放 A/B 源帧并递增版本；取消编辑保留对比；连续滑动/切换 `X` 串行执行且仅提交最新匹配版本与序号的结果；关闭/锁屏/进入编辑即失效旧请求。

@@ -23,7 +23,7 @@
 
 Snapin is built directly for GNOME Shell on Wayland with mixed-DPI multi-monitor support, fast frame freeze, in-memory session history, and strict local-first privacy.
 
-**2.0.0 LTS** adds editable vector layers with permanently applied privacy masks, edge docking, A/B comparisons, board files and horizontal scrolling. Focus a pin and press `P` for click-through at 35% opacity or less. Restore with `Ctrl+Shift+F3`. Press `?` for shortcuts. Offline OCR uses optional `tesseract`. Short recordings use GNOME Screencast with optional `ffmpeg` for GIF and MP4. AI vision is off by default and sends the selected image to the configured model only on explicit request.
+**2.0** adds editable vector layers with permanently applied privacy masks, edge docking, A/B comparisons, board files and horizontal scrolling. Focus a pin and press `P` for click-through at 35% opacity or less. Restore with `Ctrl+Shift+F3`. Press `?` for shortcuts. Offline OCR uses optional `tesseract`. Short recordings use GNOME Screencast with optional `ffmpeg` for GIF and MP4. AI vision is off by default and sends the selected image to the configured model only on explicit request.
 
 ## Screenshots
 

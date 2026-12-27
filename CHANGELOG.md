@@ -2,13 +2,27 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [2.0.1] - 2026-12-27
+
+### Fixed
+- **Privacy Redaction Pipeline**: Enforce a 3-stage privacy-first rendering order (outward-rounded solid redactions preserving cross-monitor gap transparency → blur/mosaic → vectors and loupe) so magnifier loupes only sample from the already-sanitized surface and never re-expose redacted pixels.
+- **Compare-Pin State & Race Safety**: Atomically convert A/B compare pins into normal pins and release source frames on edit apply or transform; serialize rapid wipe/diff updates with latest-wins revision checks and direct RGBA preview upload.
+- **AI Vision Authorization & Target Binding**: Enforce dual-toggle opt-in (`ai-enabled && ai-vision-enabled`), update the local/remote host badge dynamically on profile switch, snapshot and re-verify target settings across async capture, exclude review-box text from vision payloads, and enforce the raw 4 MiB limit before Base64 encoding.
+- **Async Lifecycle & Screencast State Machine**: Track async tasks per enable epoch so late clipboard stitches, board I/O, and saves cannot write after disable/lock; upgrade `ScreencastSession` to an explicit state machine with paired `StopScreencast` on early abort, monotonic clock timing, GNOME 50 native `.mp4` detection with non-colliding transcode paths, cancellable direct `ffmpeg` teardown, and deferred HUD detach.
+- **Memory Budgets & Board Import Integrity**: Pre-check compare-pin output/buffer budgets before RGBA decode; validate board JSON atomically via bounded async reads (32 MiB UTF-8 cap, strict per-type annotation validation rejecting privacy tools in vector layers, base dimension checks, JPEG compatibility normalized to PNG on export); fix padded `rowstride` handling in `pin/diff.ts` and cap scroll undo buffers by unique byte budget.
+- **GNOME Shell 46–49 Compatibility**: Re-center the floating toolbar on `notify::width` (eliminates first-click jump on GNOME 46) and dispatch 5-argument `St.ImageContent.set_bytes` directly on GNOME 46–48 (eliminates per-frame GJS arity warnings); verified across containerized GNOME Shell 46.0, 47.10, 48.8, 49.10 and host GNOME Shell 50.1.
+
+### Improved
+- **Long-Screenshot Matching & Horizontal Zero-Transpose**: Replace coarse subsampling with exact lower-bound branch-and-bound matching, cross-phase small-shift checks (192/192 known shifts exact, fixing even-offset 100 px false matches), zero-copy unchanged frames, and direct column-axis horizontal stitching (up to 26.5× faster on 1080p/4K vertical, 63.3× faster on 4K horizontal, and >100× faster on unchanged frames).
+- **Main-Thread Latency & Streaming Bounds**: Use `GLib.base64_encode` in GJS host paths and `TextDecoder` in portable core, Copy-on-Write `AnnotationHistory` with explicit `isModified`, lazy clipboard thumbnail decoding and deferred closed-menu rebuilds, bounded OCR/QR/AI stream readers, mosaic cache key/concurrency guards, and modular splits for `extension.ts`, `prefs.ts`, and `selection/view.ts`.
+
 ## [2.0.0] - 2026-12-27
 
 - Adopted `snapin@ivanbytex.github.io` with the existing settings schema, migration helper, eight compiled translations and separate GitHub and EGO builds.
 - Added editable vector layers with baked privacy masks, a loupe, curved and elbow arrows, OKLCH, WCAG contrast, single-key tools and shortcut help.
 - Added adjustable click-through dimming, docking, groups, wipe and pixel comparisons, and explicit board import/export. Removed both countdown capture options.
 - Added horizontal scrolling, table TSV, opt-in AI LaTeX and optional GNOME region recording with GIF/MP4 conversion.
-- Added deterministic fuzzing, isolated Shell 50.1 coverage and the [LTS maintenance guide](docs/MAINTENANCE.md). See [local verification and limits](docs/testing/report.md).
+- Added deterministic fuzzing, isolated Shell 50.1 coverage and the [maintenance guide](docs/MAINTENANCE.md). See [local verification and limits](docs/testing/report.md).
 
 ## [1.4.0] - 2026-12-27
 
