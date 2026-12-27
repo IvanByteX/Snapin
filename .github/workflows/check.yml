@@ -24,7 +24,7 @@ jobs:
       - name: Install build and runtime test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y libglib2.0-bin zip gjs gir1.2-soup-3.0
+          sudo apt-get install -y libglib2.0-bin zip gjs gir1.2-soup-3.0 gir1.2-gtk-3.0 gir1.2-gdkpixbuf-2.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
@@ -62,7 +62,7 @@ jobs:
     steps:
       - name: Install Node 24, GLib schema compiler, zip and GJS
         run: |
-          dnf install -y git nodejs npm glib2 zip unzip gjs libsoup3
+          dnf install -y git nodejs npm glib2 zip unzip gjs libsoup3 gdk-pixbuf2 gtk3
           corepack enable || npm install -g pnpm@12.31.0
       - uses: actions/checkout@v4
         with:
