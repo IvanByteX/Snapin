@@ -27,11 +27,7 @@ Snapin 原生构建于 GNOME Shell Wayland 之上，支持混合缩放双屏（�
 
 ## 界面预览
 
-| 深色标注工具栏 | 浅色标注工具栏 |
-| :---: | :---: |
-| ![深色标注工具栏](docs/testing/v1.1.0-alpha.2/toolbar-dark.png) | ![浅色标注工具栏](docs/testing/v1.1.0-alpha.2/toolbar-light.png) |
-| **贴图原分辨率二次标注** | **离线 OCR 识别与校对面板** |
-| ![深色贴图编辑](docs/testing/v1.1.0-alpha.5/pin-edit-dark.png) | ![离线文字提取面板](docs/testing/v1.1.0-alpha.2/ocr.png) |
+![Snapin 2.0.0 中文界面，展示截图标注、悬浮贴图与离线文字识别](docs/screenshots/v2.0.0/snapin-zh-CN.png)
 
 ## 核心特性
 
@@ -69,7 +65,7 @@ Snapin 原生构建于 GNOME Shell Wayland 之上，支持混合缩放双屏（�
 
 ### GNOME Extensions（EGO）
 
-审核上架后，在 [GNOME Extensions](https://extensions.gnome.org/) 搜索 Snapin，核对 UUID `snapin@ivanbytex.github.io` 后选择安装。当前为本地构建，尚未送审。1.x 用户请先备份并停用旧扩展。可选的 `bash scripts/migrate-local-uuid.sh` 会删除旧版扩展目录，保留原设置。
+[Snapin 已提交至 GNOME Extensions](https://extensions.gnome.org/extension/12517/snapin/)，审核通过后即可在该页面选择安装。1.x 用户请先备份并停用旧扩展。可选的 `bash scripts/migrate-local-uuid.sh` 会删除旧版扩展目录，保留原设置。
 
 ### 方式一 · GitHub 安装包
 

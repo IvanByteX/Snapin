@@ -27,11 +27,7 @@ Snapin is built directly for GNOME Shell on Wayland with mixed-DPI multi-monitor
 
 ## Screenshots
 
-| Dark Annotation Toolbar | Light Annotation Toolbar |
-| :---: | :---: |
-| ![Dark annotation toolbar](docs/testing/v1.1.0-alpha.2/toolbar-dark.png) | ![Light annotation toolbar](docs/testing/v1.1.0-alpha.2/toolbar-light.png) |
-| **Pin Secondary Annotation (Original Resolution)** | **Offline OCR & Review Panel** |
-| ![Pin editor in dark theme](docs/testing/v1.1.0-alpha.5/pin-edit-dark.png) | ![Offline OCR review panel](docs/testing/v1.1.0-alpha.2/ocr.png) |
+![Snapin 2.0.0 on GNOME Shell with annotation controls, floating pins and offline text recognition](docs/screenshots/v2.0.0/snapin-en.png)
 
 ## Key Features
 
@@ -69,7 +65,7 @@ Snapin is built directly for GNOME Shell on Wayland with mixed-DPI multi-monitor
 
 ### GNOME Extensions (EGO)
 
-After approval, search for Snapin at [GNOME Extensions](https://extensions.gnome.org/), check the UUID `snapin@ivanbytex.github.io` and choose Install. This local build has not been submitted for review. For a 1.x upgrade, back up the old installation and disable the old extension first. The optional `bash scripts/migrate-local-uuid.sh` removes the legacy extension directory and preserves the settings schema.
+[Snapin on GNOME Extensions](https://extensions.gnome.org/extension/12517/snapin/) has been submitted for review. Once approved, choose Install on that page. For a 1.x upgrade, back up the old installation and disable the old extension first. The optional `bash scripts/migrate-local-uuid.sh` removes the legacy extension directory and preserves the settings schema.
 
 ### Option 1. GitHub ZIP
 

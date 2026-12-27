@@ -5,7 +5,7 @@ import {chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 
-const GJS_BIN = execFileSync('which', ['gjs'], {encoding: 'utf8'}).trim();
+const GJS_BIN = execFileSync('sh', ['-c', 'command -v gjs'], {encoding: 'utf8'}).trim();
 
 function runGjsModule(code, env = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'snapin-ocr-fault-'));
