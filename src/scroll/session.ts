@@ -291,7 +291,7 @@ export class ScrollSession {
 
     abort(): void {
         if (this.disposed) return;
-        this.dispose();
+        this.dispose(false);
         this.callbacks.onCancel();
     }
 

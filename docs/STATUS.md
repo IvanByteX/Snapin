@@ -1,6 +1,6 @@
-# Snapin 2.0.1 本地交接
+# Snapin 2.0.2 本地交接
 
-2026-12-27 · main · 扩展版本 31 · `snapin@ivanbytex.github.io` · 已发布 GitHub Release `v2.0.1`，未提交 EGO 审核。
+2026-12-27 · main · 扩展版本 32 · `snapin@ivanbytex.github.io` · 已发布 GitHub Release `v2.0.2`，未提交 EGO 审核。
 
 [计划](PLAN.md) · [维护与复现](MAINTENANCE.md) · [验收报告](testing/report.md) · [脱敏日志及哈希](testing/v2.0.0/verification.log) · [使用手册](guides/zh-CN.md) · [历史交接](roadmap/v2.0/HANDOFF-CODEX.md)
 
@@ -17,13 +17,17 @@
 - **P1-3 主线程路径与内存优化**：GJS 宿主使用 `GLib.base64_encode`（4 MiB `71.74 → 4.50 ms`，16×），可移植核心 `bytesToBase64` 改用 `TextDecoder` 分块（`71.74 → 7.80 ms`，9.2×，与 GLib 逐字节一致）；对比贴图原子复用已合成 RGBA 直接上屏（跳过 PNG 解码往返）；`AnnotationHistory` 改为写时复制结构共享 + 100 步 / 120k 点上限 + 独立 `isModified` 标识（80 笔 200 点 `16.83 → 1.36 ms`，12.4×）；截图剪贴板缩略图改为懒解码且顶栏菜单关闭时跳过历史子菜单重建（本机 1200×900 复制中位 `26.52 → 18.80 ms`、P95 `28.46 → 20.06 ms`）。
 - **P2 流式安全边界、大函数拆分与 CI/审计加固**：`process.ts`/`ocr.ts` 改用有界流接收（超 1 MiB 立即终止 `tesseract`）；`qr-worker.ts` 在 `size-prepared` 阶段前置尺寸校验与缩放；`ai-worker.ts` 为 SSE/JSON 响应加 2 MiB 总字节、256 KiB 行长与 512k 字符上限；`selection/view.ts` 马赛克预览缓存校验几何键、清理已删标注并限制 4 路并发；拆分 `extension.ts`（`start`/`submit` 并清理全部 5 处 `noUnusedLocals` 告警）、`prefs.ts`（`fillPreferencesWindow` 拆为 9 个独立页/组构建方法）及 `selection/view.ts`（放大镜与右键菜单独立构建器）；`scripts/ego-audit.mjs` 增加 `--require-archives` 双包强制检查与逐包 `unzip -tq`，同步升级 `.github/workflows/check.yml`。
 - **GNOME 46–49 矩阵实测修复**：`selection/toolbar.ts` 监听 `notify::width` 重算居中位置，消除 GNOME 46 首次点击 `...` 时工具栏横向跳动；`platform/compat.ts` 在 `St.ImageContent.set_bytes.length === 5`（GNOME 46–48）时直接走 5 参数路径，消除 GNOME 47–48 每帧 `Too many arguments` 警告与异常回退；测试脚本补齐 Fedora `/usr/lib64/gnome-shell` typelib 路径、容器最小 `login1` 桩及隔离会话热点角禁用。
+- **Ubuntu 24.04 GNOME 46 X11 实测修复（已合入 `2.0.2 (32)`）**：
+  1. `src/platform/gnome50.ts`（`readClipboardImage`）：改用 `global.display.get_selection().transfer_async(SELECTION_CLIPBOARD, ...)` 流式读取剪贴板图片（保留 `St.Clipboard.get_content` 回退），绕过 GNOME Shell 46 X11 上 `St.Clipboard.get_content` 向 GJS 回调传递已释放 `GBytes*` 导致 `SIGBUS` 崩溃的 Shell 缺陷；在 X11 与 Wayland 50.1 均验证通过。
+  2. `src/scroll/session.ts`（`abort()`）：改用 `this.dispose(false)` 延迟销毁 HUD 控件，消除长截图立即中止时触发的 `St-CRITICAL: st_widget_get_theme_node called on snapin-scroll-hud which is not in the stage`。
 
 ### 本轮自动化验证证据
 
 - `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` 与 `pnpm typecheck` 通过（8 语种目录及未使用变量零错误）。
 - `pnpm test`：**88/88** 全通过（含 12 组新增回归、192 组已知位移、256 组穷举等价对照、CoW 历史与 Base64 逐字节一致、真实 `render-worker` 逐像素差分、真实 `ai-worker` 回环 HTTP/SSE、10,000 次/入口 fuzz 与 OCR 故障注入）。
-- `pnpm run package`（`259.0 KiB`）、`pnpm run package:ego`（`257.1 KiB`，≤ 260 KiB 上限）、`node scripts/ego-audit.mjs --require-archives`（`EGO_AUDIT_PASS`）与 `SHA256SUMS` 校验全部通过。
-- **GNOME Shell 50.1 隔离会话全通过**：最终构建通过 `V20`、`SCROLL`、`EDIT`、`OCR`、`default`（另含前轮全量 `V14`、`V13`、`V12`、`REVERSED`、`REPEAT`），零 `-CRITICAL`。
+- `pnpm run package`（`259.4 KiB`）、`pnpm run package:ego`（`257.4 KiB`，≤ 260 KiB 上限）、`node scripts/ego-audit.mjs --require-archives`（`EGO_AUDIT_PASS`）与 `SHA256SUMS` 校验全部通过。
+- **GNOME Shell 50.1 隔离会话全通过**：含上述 X11 修复回归后的 `default`、`V20`、`SCROLL`（及前轮 `EDIT`、`OCR`、`V14`、`V13`、`V12`、`REVERSED`、`REPEAT`），零 `-CRITICAL`。
+- **Ubuntu 24.04 GNOME Shell 46.0 X11 端到端实测通过（[scripts/test-x11-ubuntu24.sh](../scripts/test-x11-ubuntu24.sh) + [tests/x11-probe.js](../tests/x11-probe.js)，`Xvfb :99` + `gnome-shell --x11` + `xdotool`）**：12 步全通过、零 `-CRITICAL`（`Meta.is_wayland_compositor() === false` / `XDG_SESSION_TYPE=x11`、冻结选区、顶栏图标点击、真实 X11 GTK4 窗口悬停与点选、F1 框选复制 + 外部 GTK 客户端读回 + 桌面 `F3` 剪贴板贴图、选区 `F3` 直贴保留文本剪贴板、贴图拖拽 / `P` 穿透与 `Ctrl+Shift+F3` 还原 / `D` 对比转编辑隐私固化 / 画板导出导入 3 贴图往返、`u` 隐私遮挡 + `8` 放大镜零泄漏校验 + `7` `xdotool` 文本输入、`Alt+F3` 剪贴板面板、长截图采样与干净中止、5 语种 1.0x–1.5x X11 首选项 `SNAPIN_PREFS_OK 34`、`disable()`/`enable()` 生命周期）。
 - **GNOME Shell 46–49 Podman 容器兼容矩阵全通过（[scripts/test-gnome-matrix.sh](../scripts/test-gnome-matrix.sh)，rootless `podman 5.7.0`）**：最终构建在以下 4 个发行版容器均通过 `V20` + `default` + 5 语种 1.0x–1.5x GTK4 首选项（`SNAPIN_PREFS_OK 34`），零 `-CRITICAL`：
   - **GNOME Shell 46.0**（`ubuntu:24.04`）
   - **GNOME Shell 47.10**（`fedora:41`）
@@ -31,7 +35,7 @@
   - **GNOME Shell 49.10**（`fedora:43`）
 - **真实端到端自动化套件通过（`pnpm run test:e2e` / [tests/e2e-real.sh](../tests/e2e-real.sh)）**：在隔离 GNOME Shell 50.1 + 私有 PipeWire/WirePlumber + 本机 Mock OpenAI 视觉服务端下，零 `-CRITICAL` 全部通过（`SNAPIN_E2E_GTK_BOARD_OK`、`SNAPIN_E2E_VISION_OK`、`SNAPIN_E2E_SCREENCAST_OK`、`SNAPIN_E2E_ALL_OK`）。
 - `bash tests/release-verify.sh` 通过：`PRIVACY_AUDIT_PASS`、`INSTALL_PASS`、`LIVE_UNINSTALL_PASS`；虚拟桌面性能基准 F1 中位 `16.84 ms`/P95 `17.35 ms`、1200×900 复制中位 `18.80 ms`/P95 `20.06 ms`、1080p F3 贴图中位 `16.53 ms`/P95 `17.36 ms`，内存 `deltaKiB = -8156`、`idleClean = true`。
-- **边界说明**：以上均为隔离虚拟会话与容器实测，不替代物理 GPU 桌面观察（真显卡分数缩放撕裂、高刷手感、第三方扩展冲突已按用户决定暂不专项测试）。
+- **边界说明**：以上均为隔离虚拟会话与容器实测，不替代物理 GPU 桌面观察（真显卡分数缩放撕裂、高刷手感、第三方扩展冲突已按用户决定暂不专项测试；X11 实测基于 `Xvfb` 单屏 1920×1080@1x，未覆盖物理 X11 多屏 RandR 分数缩放、纯 X11 下 Fcitx 5 候选窗层叠及 `Alt+F2 r` 重载 Shell）。
 
 ## 2.0.0 原交付结果
 

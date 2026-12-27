@@ -2,6 +2,12 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [2.0.2] - 2026-12-27
+
+### Fixed
+- **GNOME Shell 46 X11 Clipboard Read (`SIGBUS` Crash Fix)**: Switch `readClipboardImage()` to stream `SELECTION_CLIPBOARD` image bytes via `Meta.Selection.transfer_async` into `Gio.MemoryOutputStream` (keeping `St.Clipboard.get_content` as a fallback), avoiding a GNOME Shell 46 X11 use-after-free where `St.Clipboard.get_content` hands freed `GBytes*` to GJS callbacks and crashes GNOME Shell on desktop `F3` pin. Verified on both Ubuntu 24.04 GNOME Shell 46.0 X11 (`Xvfb` + `xdotool`, 12/12 checks) and GNOME Shell 50.1 Wayland.
+- **Scroll Capture Abort Lifecycle**: Defer HUD widget destruction (`this.dispose(false)`) in `ScrollSession.abort()`, preventing `St-CRITICAL: st_widget_get_theme_node called on snapin-scroll-hud which is not in the stage` on immediate abort.
+
 ## [2.0.1] - 2026-12-27
 
 ### Fixed

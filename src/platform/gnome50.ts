@@ -28,7 +28,7 @@ import {
     frameWorkerPayload,
 } from '../annotation/model.js';
 import {thumbSize} from '../clipboard/model.js';
-import {type BudgetResult, type MonitorInfo, checkInputSize} from '../pin/model.js';
+import {type BudgetResult, type MonitorInfo, PIN_LIMITS, checkInputSize} from '../pin/model.js';
 import type {RgbaFrame} from '../scroll/model.js';
 
 const CLIPBOARD_IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/jpg'] as const;
@@ -518,6 +518,60 @@ export async function readClipboardImage(): Promise<ClipboardReadResult> {
     const available = clipboard.get_mimetypes(type);
     const chosen = CLIPBOARD_IMAGE_MIMES.find(m => available.includes(m));
     if (!chosen) return {status: 'empty'};
+
+    // Prefer Meta.Selection.transfer_async over St.Clipboard.get_content:
+    // on GNOME Shell 46 X11, St.Clipboard.get_content can pass a freed GBytes* to JS
+    // causing bogus sizes or SIGBUS, while transfer_async streams bounded bytes safely on both X11 and Wayland.
+    const selection = (global.display as unknown as {
+        get_selection?: () => {
+            transfer_async: (
+                selType: Meta.SelectionType,
+                mimetype: string,
+                size: number,
+                output: Gio.OutputStream,
+                cancellable: Gio.Cancellable | null,
+                cb: (_src: unknown, res: Gio.AsyncResult) => void,
+            ) => void;
+            transfer_finish: (res: Gio.AsyncResult) => boolean;
+        } | null;
+    }).get_selection?.();
+
+    if (selection && typeof selection.transfer_async === 'function') {
+        const stream = Gio.MemoryOutputStream.new_resizable();
+        try {
+            const ok = await new Promise<boolean>(resolve => {
+                selection.transfer_async(
+                    Meta.SelectionType.SELECTION_CLIPBOARD,
+                    chosen,
+                    PIN_LIMITS.maxInputBytes + 1,
+                    stream,
+                    null,
+                    (_, res) => {
+                        try {
+                            resolve(Boolean(selection.transfer_finish(res)));
+                        } catch {
+                            resolve(false);
+                        }
+                    },
+                );
+            });
+            stream.close(null);
+            if (!ok) return {status: 'empty'};
+            const bytes = stream.steal_as_bytes();
+            const size = bytes.get_size();
+            if (size <= 0) return {status: 'empty'};
+            if (!checkInputSize(size).ok) return {status: 'too_large'};
+            const mime: 'image/png' | 'image/jpeg' = chosen === 'image/png' ? 'image/png' : 'image/jpeg';
+            return {status: 'ok', mime, bytes, size};
+        } catch {
+            try {
+                stream.close(null);
+            } catch {
+                // Ignore stream cleanup error.
+            }
+            return {status: 'empty'};
+        }
+    }
 
     const copied = await new Promise<Uint8Array | 'too_large' | null>(resolve => {
         clipboard.get_content(type, chosen, (_, data) => {
