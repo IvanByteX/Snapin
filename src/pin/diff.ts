@@ -21,11 +21,15 @@ export function computePixelDiffRgba(
     const totalPixels = width * height;
     const rgba = new Uint8Array(totalPixels * 4);
     const thr = Math.max(1, Math.round(threshold));
+    const strideA = frameA.rowstride ?? frameA.width * 4;
+    const strideB = frameB.rowstride ?? frameB.width * 4;
     let changedPixels = 0;
 
     for (let y = 0; y < height; y++) {
         const inA = y < frameA.height;
         const inB = y < frameB.height;
+        const rowA = y * strideA;
+        const rowB = y * strideB;
         for (let x = 0; x < width; x++) {
             const dst = (y * width + x) * 4;
             const hasA = inA && x < frameA.width;
@@ -38,8 +42,8 @@ export function computePixelDiffRgba(
                 changedPixels++;
                 continue;
             }
-            const idxA = (y * frameA.width + x) * 4;
-            const idxB = (y * frameB.width + x) * 4;
+            const idxA = rowA + x * 4;
+            const idxB = rowB + x * 4;
             const dr = Math.abs(frameA.data[idxA] - frameB.data[idxB]);
             const dg = Math.abs(frameA.data[idxA + 1] - frameB.data[idxB + 1]);
             const db = Math.abs(frameA.data[idxA + 2] - frameB.data[idxB + 2]);
@@ -84,12 +88,14 @@ export function composeWipeRgba(
 ): RgbaFrame {
     if (showDiff) {
         const diff = computePixelDiffRgba(frameA, frameB);
-        return {width: diff.width, height: diff.height, data: diff.rgba};
+        return {width: diff.width, height: diff.height, data: diff.rgba, rowstride: diff.width * 4};
     }
     const width = Math.max(frameA.width, frameB.width);
     const height = Math.max(frameA.height, frameB.height);
     const data = new Uint8Array(width * height * 4);
     const splitX = Math.round(clamp(splitRatio, 0, 1) * width);
+    const strideA = frameA.rowstride ?? frameA.width * 4;
+    const strideB = frameB.rowstride ?? frameB.width * 4;
 
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
@@ -101,9 +107,11 @@ export function composeWipeRgba(
                 data[dst + 3] = 255;
                 continue;
             }
-            const src = x < splitX ? frameA : frameB;
+            const useA = x < splitX;
+            const src = useA ? frameA : frameB;
+            const srcStride = useA ? strideA : strideB;
             if (x < src.width && y < src.height) {
-                const sIdx = (y * src.width + x) * 4;
+                const sIdx = y * srcStride + x * 4;
                 data[dst] = src.data[sIdx];
                 data[dst + 1] = src.data[sIdx + 1];
                 data[dst + 2] = src.data[sIdx + 2];
@@ -116,5 +124,5 @@ export function composeWipeRgba(
             }
         }
     }
-    return {width, height, data};
+    return {width, height, data, rowstride: width * 4};
 }

@@ -219,11 +219,37 @@ function auditArchive(zipPath, isEgo) {
     }
 }
 
+const requireArchives = process.argv.includes('--require-archives');
 const ghZip = `dist/v${meta['version-name']}/${meta.uuid}.shell-extension.zip`;
 const egoZip = `dist/v${meta['version-name']}/${meta.uuid}.ego.zip`;
-if (existsSync(ghZip)) auditArchive(ghZip, false);
-else warn(`GitHub archive not present yet (${ghZip}); run pnpm run package for full archive audit.`);
-if (existsSync(egoZip)) auditArchive(egoZip, true);
+const sumsPath = `dist/v${meta['version-name']}/SHA256SUMS`;
+
+if (existsSync(ghZip)) {
+    auditArchive(ghZip, false);
+    execFileSync('unzip', ['-tq', ghZip], { stdio: 'ignore' });
+} else if (requireArchives) {
+    fail(`Required GitHub archive missing: ${ghZip}`);
+} else {
+    warn(`GitHub archive not present yet (${ghZip}); run pnpm run package for full archive audit.`);
+}
+
+if (existsSync(egoZip)) {
+    auditArchive(egoZip, true);
+    execFileSync('unzip', ['-tq', egoZip], { stdio: 'ignore' });
+} else if (requireArchives) {
+    fail(`Required EGO archive missing: ${egoZip}`);
+}
+
+if (requireArchives) {
+    if (!existsSync(sumsPath)) {
+        fail(`Required SHA256SUMS missing: ${sumsPath}`);
+    } else {
+        const sums = readFileSync(sumsPath, 'utf8');
+        for (const base of [`${meta.uuid}.shell-extension.zip`, `${meta.uuid}.ego.zip`]) {
+            if (!sums.includes(base)) fail(`${sumsPath} missing checksum entry for ${base}`);
+        }
+    }
+}
 
 if (warnings.length) {
     for (const w of warnings) console.warn('EGO_AUDIT_WARN:', w);

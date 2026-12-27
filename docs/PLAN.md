@@ -4,6 +4,15 @@
 
 以下是跨版本保留的任务编号与当前状态。每次接手先核对分支、磁盘和运行版本，优先修复实机暴露的回归问题。
 
+## 评审后重构进展
+
+详见[代码审视与分阶段重构方案](reviews/2026-12-27/REVIEW.md)与[当前验证记录](STATUS.md)。
+
+- **已完成（全部阶段 0–5 + 真实 E2E + GNOME 46–49 容器矩阵）**：
+  - 阶段 0–2：P0-1 隐私优先三阶段渲染与放大镜固化采样、P0-2 对比贴图原子转普通贴图与串行最新优先更新、P0-3 视觉双开关授权/动态目标标识/点击快照复验、P0-4 异步任务代次管理与录屏显式状态机（含 GNOME 50 原生 MP4 录屏识别与同帧取消 HUD 修复）、P1-2 对比预算预检/画板有界异步读写与严格标注校验/`rowstride` 修复/滚动撤销字节上限，以及 GNOME 46 工具栏居中跳动与 GNOME 47–48 `set_bytes` 5 参数直调修复。
+  - 阶段 3–5：P1-1 长截图下界剪枝匹配 + 跨相位小位移复核 + 横向零转置直采（4K 横向提速 63.3×、未变帧 266×、192/192 已知位移全中）、P1-3 `GLib.base64_encode` / `TextDecoder` Base64、零解码对比贴图预览、写时复制 `AnnotationHistory` + `isModified`、懒解码剪贴板缩略图与延迟菜单重建（1200×900 复制降至 `18.80 ms`）、P2 有界 OCR/QR/AI 流接收、马赛克缓存键校验与并发限流、`extension.ts`/`prefs.ts`/`selection/view.ts` 大函数拆分及严格双包 CI/EGO 审计。
+  - 验收：88/88 单测、`tsc --noUnusedLocals --noUnusedParameters` 零告警、双包审计（`.ego.zip` 257.1 KiB）、GNOME 50.1 隔离会话与真实 E2E、`tests/release-verify.sh` 以及 Podman 容器 GNOME 46.0 / 47.10 / 48.8 / 49.10 全矩阵全部通过。
+
 ## 2.0.0 LTS（30）本地交付
 
 [维护宪章](MAINTENANCE.md) · [验证记录](testing/v2.0.0/verification.log) · [原始规划](roadmap/v2.0/README.md)

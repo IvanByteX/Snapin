@@ -12,6 +12,7 @@ import {
     elbowArrowPoints,
     measureDistanceLabel,
     parseHexColor,
+    partitionPrivacyStages,
     stepCalloutRect,
 } from './model.js';
 
@@ -460,21 +461,33 @@ export function drawAnnotation(
 
 export function renderAnnotations(cr: Cairo.Context, list: Annotation[], options: RenderOptions): void {
     const {scaleX, scaleY, selectedId, mosaicTilesById, canvasSize, pixelScaleX, pixelScaleY} = options;
-    const spotlights = list.filter((a): a is SpotlightAnnotation => a.type === 'spotlight');
+    const {redacts, filters, vectors} = partitionPrivacyStages(list);
+    const spotlights = vectors.filter((a): a is SpotlightAnnotation => a.type === 'spotlight');
     const pixelScale = pixelScaleX && pixelScaleY ? {x: pixelScaleX, y: pixelScaleY} : undefined;
     let spotlightRendered = false;
 
-    for (const ann of list) {
+    // Match render-worker privacy-first order: solid redactions -> blur/mosaic -> vectors.
+    for (const ann of redacts) {
+        drawAnnotation(cr, ann, scaleX, scaleY, undefined, canvasSize, pixelScale);
+    }
+    for (const ann of filters) {
+        drawAnnotation(cr, ann, scaleX, scaleY, mosaicTilesById?.get(ann.id), canvasSize, pixelScale);
+    }
+    for (const ann of vectors) {
         if (ann.type === 'spotlight') {
             if (!spotlightRendered && canvasSize) {
                 drawSpotlightLayer(cr, spotlights, canvasSize, scaleX, scaleY);
                 spotlightRendered = true;
             }
         } else {
-            drawAnnotation(cr, ann, scaleX, scaleY, mosaicTilesById?.get(ann.id), canvasSize, pixelScale);
+            drawAnnotation(cr, ann, scaleX, scaleY, undefined, canvasSize, pixelScale);
         }
-        if (selectedId != null && ann.id === selectedId) {
-            const b = annotationBounds(ann);
+    }
+
+    if (selectedId != null) {
+        const selected = list.find(a => a.id === selectedId);
+        if (selected) {
+            const b = annotationBounds(selected);
             cr.save();
             cr.scale(scaleX, scaleY);
             cr.setSourceRGBA(0.39, 0.89, 1, 0.95);
@@ -483,7 +496,7 @@ export function renderAnnotations(cr: Cairo.Context, list: Annotation[], options
             cr.rectangle(b.x - 4, b.y - 4, b.width + 8, b.height + 8);
             cr.stroke();
             cr.setDash([], 0);
-            for (const h of annotationHandles(ann)) {
+            for (const h of annotationHandles(selected)) {
                 cr.setSourceRGBA(1, 1, 1, 1);
                 cr.arc(h.x, h.y, 4.5, 0, Math.PI * 2);
                 cr.fill();

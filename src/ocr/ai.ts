@@ -50,6 +50,7 @@ export const AI_MAX_PROFILES = 3;
 export const AI_MAX_CUSTOM_PRESETS = 4;
 export const AI_MAX_INPUT_CHARS = 32_000;
 export const AI_MAX_VISION_BYTES = 4 * 1024 * 1024;
+export const AI_MAX_VISION_BASE64_CHARS = Math.ceil(AI_MAX_VISION_BYTES / 3) * 4;
 export const AI_TIMEOUT_MS = 45_000;
 export const AI_TEST_TIMEOUT_MS = 15_000;
 
@@ -58,6 +59,13 @@ const VALID_URL = /^https?:\/\/[^/\s]+(?:\/[^\s]*)?$/i;
 export function isLocalAiEndpoint(baseUrl: string): boolean {
     const trimmed = baseUrl.trim().toLowerCase();
     return /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(?::\d+)?(?:\/|$)/.test(trimmed);
+}
+
+export function aiEndpointHost(baseUrl: string): string {
+    const endpoint = buildChatEndpoint(baseUrl);
+    if (!endpoint) return '';
+    const match = endpoint.match(/^https?:\/\/([^/\s?#]+)/i);
+    return match ? match[1] : '';
 }
 
 export function isVisionMode(mode: AiMode): boolean {
@@ -79,6 +87,12 @@ export function isAiProfileConfigured(profile: Pick<AiProfile, 'baseUrl' | 'mode
 
 export function isAiConfigured(config: AiConfig): boolean {
     return Boolean(config.enabled && isAiProfileConfigured(config));
+}
+
+export function isAiVisionAuthorized(
+    config: Pick<AiConfig, 'enabled' | 'visionEnabled' | 'baseUrl' | 'model'>,
+): boolean {
+    return Boolean(config.enabled && config.visionEnabled && isAiProfileConfigured(config));
 }
 
 export function emptyAiProfile(): AiProfile {

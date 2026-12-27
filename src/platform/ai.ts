@@ -4,7 +4,7 @@ import {communicateSubprocess, streamSubprocessLines} from './process.js';
 import {
     AI_MAX_INPUT_CHARS,
     AI_MAX_PROFILES,
-    AI_MAX_VISION_BYTES,
+    AI_MAX_VISION_BASE64_CHARS,
     AI_TEST_TIMEOUT_MS,
     AI_TIMEOUT_MS,
     buildChatEndpoint,
@@ -114,14 +114,14 @@ export async function runAiCleanup(
     job: Gio.Cancellable,
     options?: AiCleanupOptions,
 ): Promise<AiResult> {
-    if (isVisionMode(mode) && !config.visionEnabled) return {status: 'unconfigured'};
+    if (isVisionMode(mode) && (!config.enabled || !config.visionEnabled)) return {status: 'unconfigured'};
     if (mode !== 'test' && !isVisionMode(mode) && !config.enabled) return {status: 'unconfigured'};
     const endpoint = buildChatEndpoint(config.baseUrl);
     const model = config.model.trim();
     if (!config.baseUrl.trim() || !model) return {status: 'unconfigured'};
     if (!endpoint) return {status: 'invalid_url'};
     if (text.length > AI_MAX_INPUT_CHARS) return {status: 'too_large'};
-    if (options?.imageBase64 && options.imageBase64.length > Math.ceil((AI_MAX_VISION_BYTES * 4) / 3)) {
+    if (options?.imageBase64 && options.imageBase64.length > AI_MAX_VISION_BASE64_CHARS) {
         return {status: 'too_large'};
     }
 

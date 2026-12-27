@@ -18,7 +18,7 @@ if [[ -n ${SNAPIN_TEST_OCR_RUNTIME:-} ]]; then
     ln -s "$SNAPIN_TEST_OCR_RUNTIME" "$XDG_DATA_HOME/snapin/ocr"
 fi
 cp "tests/monitors${SNAPIN_REVERSED:+-reversed}.xml" "$XDG_CONFIG_HOME/monitors.xml"
-export SNAPIN_UUID=$(node -p "require('./metadata.json').uuid")
+export SNAPIN_UUID="${SNAPIN_UUID:-$(node -p "require('./metadata.json').uuid")}"
 dbus-run-session -- bash -eu <<'INNER'
 uuid="$SNAPIN_UUID"
 gnome-extensions install "dist/$uuid.shell-extension.zip"
@@ -47,6 +47,11 @@ sed -i 's/export default class Snapin/class Snapin/' "$target/extension.js"
 gsettings set org.gnome.shell enabled-extensions "['$uuid']"
 gsettings set org.gnome.shell disable-user-extensions false
 gsettings set org.gnome.desktop.interface enable-animations false
+gsettings set org.gnome.desktop.interface enable-hot-corners false 2>/dev/null || true
+gsettings set org.gnome.mutter experimental-features "['scale-monitor-framebuffer']" 2>/dev/null || true
+if [[ ${SNAPIN_FCITX:-0} != 1 ]]; then
+    gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us')]" 2>/dev/null || true
+fi
 if [[ ${SNAPIN_TEST_DARK:-0} == 1 ]]; then
     gsettings set org.gnome.desktop.interface color-scheme prefer-dark
 fi

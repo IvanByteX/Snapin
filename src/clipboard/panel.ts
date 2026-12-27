@@ -77,6 +77,35 @@ export function openClipboardPanel(
         x_expand: true,
         y_align: Clutter.ActorAlign.CENTER,
     });
+    let destroyed = false;
+    let combining = false;
+    panel.connect('destroy', () => {
+        destroyed = true;
+    });
+
+    const syncCombineButtons = (count: number) => {
+        const show = Boolean(actions.combine && count >= 2);
+        combineVBtn.visible = show;
+        combineHBtn.visible = show;
+        combineVBtn.reactive = show && !combining;
+        combineHBtn.reactive = show && !combining;
+        combineVBtn.opacity = combineVBtn.reactive ? 255 : 110;
+        combineHBtn.opacity = combineHBtn.reactive ? 255 : 110;
+    };
+
+    const triggerCombine = (direction: StitchDirection) => {
+        if (!actions.combine || combining || destroyed) return;
+        combining = true;
+        syncCombineButtons(currentItems.length);
+        void Promise.resolve(actions.combine(direction))
+            .catch(() => {})
+            .finally(() => {
+                combining = false;
+                if (destroyed) return;
+                refresh();
+            });
+    };
+
     const combineVBtn = new St.Button({
         name: 'snapin-clip-combine-v',
         label: tr('Combine ↕'),
@@ -85,10 +114,7 @@ export function openClipboardPanel(
         can_focus: false,
         visible: false,
     });
-    combineVBtn.connect('clicked', () => {
-        if (!actions.combine) return;
-        void Promise.resolve(actions.combine('vertical')).then(() => refresh());
-    });
+    combineVBtn.connect('clicked', () => triggerCombine('vertical'));
     const combineHBtn = new St.Button({
         name: 'snapin-clip-combine-h',
         label: tr('Combine ↔'),
@@ -97,10 +123,7 @@ export function openClipboardPanel(
         can_focus: false,
         visible: false,
     });
-    combineHBtn.connect('clicked', () => {
-        if (!actions.combine) return;
-        void Promise.resolve(actions.combine('horizontal')).then(() => refresh());
-    });
+    combineHBtn.connect('clicked', () => triggerCombine('horizontal'));
     const clearBtn = new St.Button({
         name: 'snapin-clip-clear-all',
         label: tr('Clear All'),
@@ -164,6 +187,7 @@ export function openClipboardPanel(
     }
 
     function refresh() {
+        if (destroyed) return;
         currentItems = actions.items();
         body.destroy_all_children();
         cards = [];
@@ -171,8 +195,7 @@ export function openClipboardPanel(
         title.text = count
             ? tr('Screenshot Clipboard (%1)').replace('%1', String(count))
             : tr('Screenshot Clipboard');
-        combineVBtn.visible = Boolean(actions.combine && count >= 2);
-        combineHBtn.visible = Boolean(actions.combine && count >= 2);
+        syncCombineButtons(count);
         clearBtn.visible = count > 0;
         footer.visible = count > 0;
 

@@ -44,6 +44,13 @@ import {
 
 const LANGUAGE_VALUES = INTERFACE_LANGUAGES.map(item => item.code);
 
+interface PrefsContext {
+    window: Adw.PreferencesWindow;
+    settings: Gio.Settings;
+    tr: (id: string) => string;
+    onSetting: (signal: string, cb: () => void) => void;
+}
+
 export default class SnapinPreferences extends ExtensionPreferences {
     async fillPreferencesWindow(window: Adw.PreferencesWindow): Promise<void> {
         const settings = this.getSettings();
@@ -59,7 +66,15 @@ export default class SnapinPreferences extends ExtensionPreferences {
             for (const id of settingsSignals.splice(0)) settings.disconnect(id);
         });
 
-        // --- Page 1: General ---
+        const ctx: PrefsContext = {window, settings, tr, onSetting};
+        window.add(this.buildGeneralPage(ctx));
+        window.add(this.buildShortcutsPage(ctx));
+        window.add(this.buildCapturePage(ctx));
+        window.add(this.buildPinsPage(ctx));
+        window.add(this.buildAboutPage(ctx));
+    }
+
+    private buildGeneralPage({settings, tr, onSetting}: PrefsContext): Adw.PreferencesPage {
         const generalPage = new Adw.PreferencesPage({
             title: tr('General'),
             icon_name: 'preferences-system-symbolic',
@@ -110,9 +125,10 @@ export default class SnapinPreferences extends ExtensionPreferences {
         resetRow.add_suffix(resetBtn);
         resetGroup.add(resetRow);
         generalPage.add(resetGroup);
-        window.add(generalPage);
+        return generalPage;
+    }
 
-        // --- Page 2: Shortcuts ---
+    private buildShortcutsPage({window, settings, tr, onSetting}: PrefsContext): Adw.PreferencesPage {
         const shortcutsPage = new Adw.PreferencesPage({
             title: tr('Shortcuts'),
             icon_name: 'preferences-desktop-keyboard-shortcuts-symbolic',
@@ -164,14 +180,25 @@ export default class SnapinPreferences extends ExtensionPreferences {
             shortcutsGroup.add(row);
         }
         shortcutsPage.add(shortcutsGroup);
-        window.add(shortcutsPage);
+        return shortcutsPage;
+    }
 
-        // --- Page 3: Capture ---
+    private buildCapturePage(ctx: PrefsContext): Adw.PreferencesPage {
+        const {tr} = ctx;
         const capturePage = new Adw.PreferencesPage({
             name: 'capture',
             title: tr('Capture'),
             icon_name: 'camera-photo-symbolic',
         });
+        capturePage.add(this.buildOcrGroup(ctx));
+        capturePage.add(this.buildAiGroup(ctx));
+        capturePage.add(this.buildExportGroup(ctx));
+        capturePage.add(this.buildRecordGroup(ctx));
+        capturePage.add(this.buildAnnotationsGroup(ctx));
+        return capturePage;
+    }
+
+    private buildOcrGroup({settings, tr, onSetting}: PrefsContext): Adw.PreferencesGroup {
         const ocrGroup = new Adw.PreferencesGroup({
             title: tr('Offline Text Recognition'),
             description: tr('Press O on a selection or focused pin. Images stay on this device.'),
@@ -273,8 +300,10 @@ export default class SnapinPreferences extends ExtensionPreferences {
         refresh.connect('clicked', () => void checkEngine());
         ocrGroup.add(engine);
         ocrGroup.add(language);
-        capturePage.add(ocrGroup);
+        return ocrGroup;
+    }
 
+    private buildAiGroup({settings, tr, onSetting}: PrefsContext): Adw.PreferencesGroup {
         const aiGroup = new Adw.PreferencesGroup({
             title: tr('AI Text Cleanup'),
             description: tr('Optional. Runs only when you click an AI button in OCR review. Works with local Ollama or any OpenAI-compatible API.'),
@@ -505,8 +534,10 @@ export default class SnapinPreferences extends ExtensionPreferences {
         aiGroup.add(aiVisionRow);
         aiGroup.add(aiTestRow);
         aiGroup.add(customPresetsExpander);
-        capturePage.add(aiGroup);
+        return aiGroup;
+    }
 
+    private buildExportGroup({settings, tr, onSetting}: PrefsContext): Adw.PreferencesGroup {
         const exportGroup = new Adw.PreferencesGroup({
             title: tr('Export and Saving'),
             description: tr('Files are only written when you confirm Save As.'),
@@ -576,8 +607,10 @@ export default class SnapinPreferences extends ExtensionPreferences {
         });
         settings.bind('save-notify-open-folder', openFolderRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         exportGroup.add(openFolderRow);
-        capturePage.add(exportGroup);
+        return exportGroup;
+    }
 
+    private buildRecordGroup({settings, tr, onSetting}: PrefsContext): Adw.PreferencesGroup {
         const recordGroup = new Adw.PreferencesGroup({
             title: tr('Short Screen Recording'),
             description: tr('Uses GNOME native Screencast on demand with zero background daemon. GIF and MP4 require optional ffmpeg.'),
@@ -617,8 +650,10 @@ export default class SnapinPreferences extends ExtensionPreferences {
         });
         settings.bind('screencast-fps', recFpsRow, 'value', Gio.SettingsBindFlags.DEFAULT);
         recordGroup.add(recFpsRow);
-        capturePage.add(recordGroup);
+        return recordGroup;
+    }
 
+    private buildAnnotationsGroup({settings, tr}: PrefsContext): Adw.PreferencesGroup {
         const captureGroup = new Adw.PreferencesGroup({
             title: tr('Capture and Annotations'),
         });
@@ -658,11 +693,10 @@ export default class SnapinPreferences extends ExtensionPreferences {
         });
         settings.bind('default-mosaic-block', mosaicRow, 'value', Gio.SettingsBindFlags.DEFAULT);
         captureGroup.add(mosaicRow);
+        return captureGroup;
+    }
 
-        capturePage.add(captureGroup);
-        window.add(capturePage);
-
-        // --- Page 4: Pins ---
+    private buildPinsPage({settings, tr}: PrefsContext): Adw.PreferencesPage {
         const pinsPage = new Adw.PreferencesPage({
             name: 'pins',
             title: tr('Pins'),
@@ -698,9 +732,10 @@ export default class SnapinPreferences extends ExtensionPreferences {
         pinsGroup.add(borderRow);
 
         pinsPage.add(pinsGroup);
-        window.add(pinsPage);
+        return pinsPage;
+    }
 
-        // --- Page 5: About ---
+    private buildAboutPage({window, tr}: PrefsContext): Adw.PreferencesPage {
         const aboutPage = new Adw.PreferencesPage({
             title: tr('About'),
             icon_name: 'help-about-symbolic',
@@ -773,7 +808,7 @@ export default class SnapinPreferences extends ExtensionPreferences {
         aboutGroup.add(platformRow);
         aboutGroup.add(systemPrintRow);
         aboutPage.add(aboutGroup);
-        window.add(aboutPage);
+        return aboutPage;
     }
 
     private openShortcutCaptureDialog(

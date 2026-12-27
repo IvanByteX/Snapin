@@ -75,6 +75,33 @@ export function buildFfmpegMp4Args(inputPath: string, outputPath: string, fps: n
     ];
 }
 
+export function detectRecordedFormat(filePath: string): 'webm' | 'mp4' {
+    return /\.mp4$/i.test(filePath.trim()) ? 'mp4' : 'webm';
+}
+
+export function buildTranscodeOutputPath(inputPath: string, targetFormat: ScreencastFormat): string {
+    const stem = inputPath.replace(/\.[^./]+$/, '');
+    return `${stem}-out.${targetFormat}`;
+}
+
+export function buildFfmpegWebmArgs(inputPath: string, outputPath: string, fps: number): string[] {
+    const safeFps = clampScreencastFps(fps);
+    return [
+        'ffmpeg',
+        '-y',
+        '-i',
+        inputPath,
+        '-r',
+        String(safeFps),
+        '-c:v',
+        'libvpx',
+        '-b:v',
+        '1M',
+        '-an',
+        outputPath,
+    ];
+}
+
 // Strict containment guard: Snapin only writes/unlinks ephemeral recording buffers
 // inside $XDG_RUNTIME_DIR/snapin-rec/ (tmpfs), never touching $HOME silently.
 export function isSafeRuntimeBufferPath(filePath: string, runtimeDir: string): boolean {

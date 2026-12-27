@@ -539,6 +539,16 @@ test('GNOME Shell 46–50 compatibility shims dispatch cleanly across versions',
     assert.equal(okFallback, true);
     assert.deepEqual(callsFallback, [['px', 1, 10, 20, 40]]);
 
+    // Direct 5-arg dispatch when GI method reports length === 5 (GNOME 46–48, avoids GJS warning spam)
+    const callsDirect5 = [];
+    const okDirect5 = setImageContentBytes(
+        {set_bytes: (p, f, w, h, s) => { callsDirect5.push([p, f, w, h, s]); return true; }},
+        {context: {get_backend: () => ({get_cogl_context: () => 'cogl'})}},
+        'px', 1, 10, 20, 40,
+    );
+    assert.equal(okDirect5, true);
+    assert.deepEqual(callsDirect5, [['px', 1, 10, 20, 40]]);
+
     // IME preedit: GNOME 47–50 has_preedit() vs GNOME 46 layout text diff
     assert.equal(isTextPreediting({has_preedit: () => true}), true);
     assert.equal(isTextPreediting({has_preedit: () => false}), false);

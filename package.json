@@ -25,6 +25,7 @@
     "test:edit": "pnpm run package && SNAPIN_EDIT=1 bash tests/session.sh",
     "test:repeat": "pnpm run package && SNAPIN_REPEAT=1 bash tests/session.sh",
     "test:ocr": "pnpm run package && SNAPIN_OCR=1 bash tests/session.sh",
+    "test:e2e": "pnpm run package && bash tests/e2e-real.sh",
     "bench:ocr": "node scripts/ocr-benchmark.mjs",
     "audit:ego": "node scripts/ego-audit.mjs"
   },

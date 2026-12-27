@@ -857,13 +857,23 @@ export function resizeAnnotationHandle(
     return ann;
 }
 
+const MAX_HISTORY_SNAPSHOTS = 100;
+const MAX_HISTORY_UNIQUE_POINTS = 120_000;
+
+function annotationWeight(ann: Annotation): number {
+    if (ann.type === 'pen' || ann.type === 'highlighter') return Math.max(1, ann.points.length);
+    return 1;
+}
+
 export class AnnotationHistory {
     private past: Annotation[][] = [];
     private present: Annotation[] = [];
     private future: Annotation[][] = [];
+    private initialSnapshot: Annotation[];
 
     constructor(initial: readonly Annotation[] = []) {
         if (initial.length > 0) this.present = initial.map(cloneAnnotation);
+        this.initialSnapshot = this.present;
     }
 
     get items(): Annotation[] {
@@ -878,16 +888,51 @@ export class AnnotationHistory {
         return this.future.length > 0;
     }
 
+    // Decoupled from canUndo so history budget trimming never falsely reports unmodified state.
+    get isModified(): boolean {
+        return this.present !== this.initialSnapshot;
+    }
+
+    private uniquePointCount(): number {
+        const seen = new Set<Annotation>();
+        let points = 0;
+        const countList = (list: readonly Annotation[]) => {
+            for (const a of list) {
+                if (seen.has(a)) continue;
+                seen.add(a);
+                points += annotationWeight(a);
+            }
+        };
+        countList(this.present);
+        for (const snap of this.past) countList(snap);
+        for (const snap of this.future) countList(snap);
+        return points;
+    }
+
+    private trimPast(): void {
+        while (
+            this.past.length > MAX_HISTORY_SNAPSHOTS ||
+            (this.past.length > 1 && this.uniquePointCount() > MAX_HISTORY_UNIQUE_POINTS)
+        ) {
+            this.past.shift();
+        }
+    }
+
     commit(next: Annotation[]): void {
-        this.past.push(this.present.map(cloneAnnotation));
-        this.present = next.map(cloneAnnotation);
+        // Copy-on-write: committed annotations already in `present` are immutable and shared by reference;
+        // only newly added or modified annotation objects are cloned once on commit.
+        const currentSet = new Set<Annotation>(this.present);
+        const committed = next.map(a => (currentSet.has(a) ? a : cloneAnnotation(a)));
+        this.past.push(this.present);
+        this.present = committed;
         this.future = [];
+        this.trimPast();
     }
 
     undo(): Annotation[] | null {
         const prev = this.past.pop();
         if (!prev) return null;
-        this.future.push(this.present.map(cloneAnnotation));
+        this.future.push(this.present);
         this.present = prev;
         return this.present;
     }
@@ -895,7 +940,7 @@ export class AnnotationHistory {
     redo(): Annotation[] | null {
         const next = this.future.pop();
         if (!next) return null;
-        this.past.push(this.present.map(cloneAnnotation));
+        this.past.push(this.present);
         this.present = next;
         return this.present;
     }
@@ -904,6 +949,7 @@ export class AnnotationHistory {
         this.past = [];
         this.present = [];
         this.future = [];
+        this.initialSnapshot = this.present;
     }
 }
 
@@ -1110,17 +1156,37 @@ export function isPrivacyAnnotation(
     return ann.type === 'redact' || ann.type === 'mosaic' || ann.type === 'blur';
 }
 
+export type VectorAnnotation = Exclude<Annotation, RedactAnnotation | MosaicAnnotation | BlurAnnotation>;
+
+export interface PrivacyRenderStages {
+    redacts: RedactAnnotation[];
+    filters: Array<BlurAnnotation | MosaicAnnotation>;
+    vectors: VectorAnnotation[];
+}
+
+// Canonical 3-stage privacy-first render order:
+// 1. Solid opaque redactions cover source pixels first.
+// 2. Blur and mosaic filters sample only the post-redaction surface.
+// 3. Vector annotations (including loupe) render on top and sample only the sanitized base.
+export function partitionPrivacyStages(annotations: readonly Annotation[]): PrivacyRenderStages {
+    const redacts: RedactAnnotation[] = [];
+    const filters: Array<BlurAnnotation | MosaicAnnotation> = [];
+    const vectors: VectorAnnotation[] = [];
+    for (const ann of annotations) {
+        if (ann.type === 'redact') redacts.push(cloneAnnotation(ann) as RedactAnnotation);
+        else if (ann.type === 'blur' || ann.type === 'mosaic')
+            filters.push(cloneAnnotation(ann) as BlurAnnotation | MosaicAnnotation);
+        else vectors.push(cloneAnnotation(ann) as VectorAnnotation);
+    }
+    return {redacts, filters, vectors};
+}
+
 export function partitionAnnotationsForCommit(annotations: readonly Annotation[]): {
     privacy: Annotation[];
     vectors: Annotation[];
 } {
-    const privacy: Annotation[] = [];
-    const vectors: Annotation[] = [];
-    for (const ann of annotations) {
-        if (isPrivacyAnnotation(ann)) privacy.push(cloneAnnotation(ann));
-        else vectors.push(cloneAnnotation(ann));
-    }
-    return {privacy, vectors};
+    const {redacts, filters, vectors} = partitionPrivacyStages(annotations);
+    return {privacy: [...redacts, ...filters], vectors};
 }
 
 export function scaleAnnotations(

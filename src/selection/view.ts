@@ -182,6 +182,133 @@ function place(actor: St.Widget, x: number, y: number, width: number, height: nu
     actor.visible = width > 0 && height > 0;
 }
 
+interface SelectionMagnifier {
+    actor: St.BoxLayout;
+    update(params: {
+        visible: boolean;
+        pointer: Point;
+        tool: ToolKind;
+        lastPickedHex: string | null;
+        contrastAnchorHex: string | null;
+        colorFormat: ColorFormat;
+    }): void;
+}
+
+function createSelectionMagnifier(
+    root: St.Widget,
+    bounds: Rect,
+    monitors: Rect[],
+    snapshotContent: Clutter.Content | undefined,
+): SelectionMagnifier {
+    const magnifier = new St.BoxLayout({
+        style_class: 'snapin-magnifier',
+        vertical: true,
+        reactive: false,
+        visible: false,
+    });
+    const magViewport = new St.Widget({
+        style_class: 'snapin-magnifier-view',
+        width: MAG_VIEW,
+        height: MAG_VIEW,
+        clip_to_allocation: true,
+    });
+    const magImage = new St.Widget({
+        ...(snapshotContent ? {content: snapshotContent} : {}),
+        width: bounds.width * MAG_ZOOM,
+        height: bounds.height * MAG_ZOOM,
+    });
+    const magCrossH = new St.Widget({
+        style_class: 'snapin-magnifier-cross',
+        x: 0,
+        y: Math.floor(MAG_VIEW / 2),
+        width: MAG_VIEW,
+        height: 1,
+    });
+    const magCrossV = new St.Widget({
+        style_class: 'snapin-magnifier-cross',
+        x: Math.floor(MAG_VIEW / 2),
+        y: 0,
+        width: 1,
+        height: MAG_VIEW,
+    });
+    magViewport.add_child(magImage);
+    magViewport.add_child(magCrossH);
+    magViewport.add_child(magCrossV);
+    const magInfo = new St.Label({style_class: 'snapin-magnifier-info', text: ''});
+    magnifier.add_child(magViewport);
+    magnifier.add_child(magInfo);
+    root.add_child(magnifier);
+
+    return {
+        actor: magnifier,
+        update({visible, pointer, tool, lastPickedHex, contrastAnchorHex, colorFormat}) {
+            magnifier.visible = visible;
+            if (!visible) return;
+            magImage.set_position(
+                Math.round(MAG_VIEW / 2 - pointer.x * MAG_ZOOM),
+                Math.round(MAG_VIEW / 2 - pointer.y * MAG_ZOOM),
+            );
+            const formatted = lastPickedHex ? formatColor(lastPickedHex, colorFormat) : null;
+            if (tool === 'picker') {
+                const wcag =
+                    lastPickedHex && contrastAnchorHex
+                        ? `  ·  ${wcagContrastRatio(lastPickedHex, contrastAnchorHex).label}`
+                        : '';
+                magInfo.text = formatted
+                    ? `${colorFormat.toUpperCase()}  ${formatted}${wcag}  ·  Tab`
+                    : `${colorFormat.toUpperCase()}  ${pointer.x}, ${pointer.y}  ·  Tab`;
+            } else {
+                magInfo.text = formatted ? `${pointer.x}, ${pointer.y}  ${formatted}` : `${pointer.x}, ${pointer.y}`;
+            }
+            const [, mw] = magnifier.get_preferred_width(-1);
+            const [, mh] = magnifier.get_preferred_height(-1);
+            const pos = placeMagnifier(pointer, {width: Math.ceil(mw), height: Math.ceil(mh)}, monitors);
+            magnifier.set_position(pos.x, pos.y);
+        },
+    };
+}
+
+function mountContextMenu(
+    root: St.Widget,
+    belowActor: St.Widget,
+    monitors: Rect[],
+    x: number,
+    y: number,
+    items: [string, () => void][],
+    onClose: () => void,
+): St.BoxLayout {
+    const menu = new St.BoxLayout({
+        style_class: 'snapin-context-menu',
+        vertical: true,
+        reactive: true,
+    });
+    for (const [text, action] of items) {
+        const btn = new St.Button({
+            label: text,
+            style_class: 'snapin-menu-item',
+            x_expand: true,
+            reactive: true,
+            accessible_name: text,
+        });
+        btn.connect('clicked', () => {
+            onClose();
+            action();
+        });
+        menu.add_child(btn);
+    }
+    root.insert_child_below(menu, belowActor);
+    const [, mw] = menu.get_preferred_width(-1);
+    const [, mh] = menu.get_preferred_height(-1);
+    const m =
+        monitors.find(mon => x >= mon.x && x < mon.x + mon.width && y >= mon.y && y < mon.y + mon.height) ??
+        monitors[0];
+    menu.set_position(
+        Math.round(clamp(x, m.x + 6, Math.max(m.x + 6, m.x + m.width - Math.ceil(mw) - 6))),
+        Math.round(clamp(y, m.y + 6, Math.max(m.y + 6, m.y + m.height - Math.ceil(mh) - 6))),
+    );
+    return menu;
+}
+
 export function select(
     root: St.Widget,
     frame: Frame,
@@ -266,8 +393,22 @@ export function select(
         return `${ann.type}|${Math.round(rect.x)},${Math.round(rect.y)},${Math.round(rect.width)},${Math.round(rect.height)}|${Math.round(ann.x)},${Math.round(ann.y)},${Math.round(ann.width)},${Math.round(ann.height)},${sizeParam}`;
     }
 
+    const MAX_MOSAIC_IN_FLIGHT = 4;
+
     function ensureMosaicPreviews(list: Annotation[], throttle = false) {
         if (!callbacks.sampleMosaic || r.width <= 0 || r.height <= 0) return;
+        const activeIds = new Set<number>();
+        for (const ann of list) {
+            if (ann.type === 'mosaic' || ann.type === 'blur') activeIds.add(ann.id);
+        }
+        // Prune cache/in-flight entries for annotations that were deleted or undone.
+        for (const id of Array.from(mosaicCache.keys())) {
+            if (!activeIds.has(id)) mosaicCache.delete(id);
+        }
+        for (const id of Array.from(mosaicInFlight.keys())) {
+            if (!activeIds.has(id)) mosaicInFlight.delete(id);
+        }
+
         const nowUs = GLib.get_monotonic_time();
         if (throttle && nowUs - lastMosaicSampleUs < 55_000) return;
         let triggered = false;
@@ -276,6 +417,7 @@ export function select(
             if ((ann.type !== 'mosaic' && ann.type !== 'blur') || ann.width < 2 || ann.height < 2) continue;
             const key = mosaicKey(rectSnap, ann);
             if (mosaicCache.get(ann.id)?.key === key || mosaicInFlight.get(ann.id) === key) continue;
+            if (mosaicInFlight.size >= MAX_MOSAIC_IN_FLIGHT) break;
             mosaicInFlight.set(ann.id, key);
             triggered = true;
             const sampleSpec: MosaicAnnotation =
@@ -287,6 +429,10 @@ export function select(
                 .then(tiles => {
                     if (destroyed) return;
                     if (mosaicInFlight.get(sampleSpec.id) === key) mosaicInFlight.delete(sampleSpec.id);
+                    // Only commit if the annotation still exists with the exact same geometry key.
+                    const current = visibleAnnotations().find(a => a.id === sampleSpec.id);
+                    if (!current || (current.type !== 'mosaic' && current.type !== 'blur')) return;
+                    if (mosaicKey(r, current) !== key) return;
                     if (tiles.length > 0) {
                         mosaicCache.set(sampleSpec.id, {key, tiles});
                         if (canvas.visible) canvas.queue_repaint();
@@ -341,70 +487,13 @@ export function select(
     });
 
     // --- Zero-copy GPU Magnifier ---
-    const magnifier = new St.BoxLayout({
-        style_class: 'snapin-magnifier',
-        vertical: true,
-        reactive: false,
-        visible: false,
-    });
-    const magViewport = new St.Widget({
-        style_class: 'snapin-magnifier-view',
-        width: MAG_VIEW,
-        height: MAG_VIEW,
-        clip_to_allocation: true,
-    });
-    const magImage = new St.Widget({
-        ...(options.snapshotContent ? {content: options.snapshotContent} : {}),
-        width: bounds.width * MAG_ZOOM,
-        height: bounds.height * MAG_ZOOM,
-    });
-    const magCrossH = new St.Widget({
-        style_class: 'snapin-magnifier-cross',
-        x: 0,
-        y: Math.floor(MAG_VIEW / 2),
-        width: MAG_VIEW,
-        height: 1,
-    });
-    const magCrossV = new St.Widget({
-        style_class: 'snapin-magnifier-cross',
-        x: Math.floor(MAG_VIEW / 2),
-        y: 0,
-        width: 1,
-        height: MAG_VIEW,
-    });
-    magViewport.add_child(magImage);
-    magViewport.add_child(magCrossH);
-    magViewport.add_child(magCrossV);
-    const magInfo = new St.Label({style_class: 'snapin-magnifier-info', text: ''});
-    magnifier.add_child(magViewport);
-    magnifier.add_child(magInfo);
-    root.add_child(magnifier);
+    const magnifierView = createSelectionMagnifier(root, bounds, monitors, options.snapshotContent);
+    const magnifier = magnifierView.actor;
 
     function updateMagnifier() {
-        const shouldShow =
+        const visible =
             (options.showMagnifier && (!r.width || !r.height || Boolean(drag))) || tool === 'picker';
-        magnifier.visible = shouldShow;
-        if (!shouldShow) return;
-        magImage.set_position(
-            Math.round(MAG_VIEW / 2 - pointer.x * MAG_ZOOM),
-            Math.round(MAG_VIEW / 2 - pointer.y * MAG_ZOOM),
-        );
-        const formatted = lastPickedHex ? formatColor(lastPickedHex, colorFormat) : null;
-        if (tool === 'picker') {
-            const wcag =
-                lastPickedHex && contrastAnchorHex
-                    ? `  ·  ${wcagContrastRatio(lastPickedHex, contrastAnchorHex).label}`
-                    : '';
-            magInfo.text = formatted
-                ? `${colorFormat.toUpperCase()}  ${formatted}${wcag}  ·  Tab`
-                : `${colorFormat.toUpperCase()}  ${pointer.x}, ${pointer.y}  ·  Tab`;
-        } else {
-            magInfo.text = formatted ? `${pointer.x}, ${pointer.y}  ${formatted}` : `${pointer.x}, ${pointer.y}`;
-        }
-        const [, mw] = magnifier.get_preferred_width(-1);
-        const [, mh] = magnifier.get_preferred_height(-1);
-        const pos = placeMagnifier(pointer, {width: Math.ceil(mw), height: Math.ceil(mh)}, monitors);
-        magnifier.set_position(pos.x, pos.y);
+        magnifierView.update({visible, pointer, tool, lastPickedHex, contrastAnchorHex, colorFormat});
     }
 
     const controls = createToolbar(root, monitors, tr, {
@@ -509,11 +598,6 @@ export function select(
 
     function openContextMenu(x: number, y: number) {
         closeContextMenu();
-        const menu = new St.BoxLayout({
-            style_class: 'snapin-context-menu',
-            vertical: true,
-            reactive: true,
-        });
         const items: [string, () => void][] = editingPin ? [
             [tr('Apply'), () => triggerExport('pin')],
             [tr('Undo'), doUndo],
@@ -546,31 +630,7 @@ export function select(
             [tr('Redo'), () => doRedo()],
             [tr('Cancel'), () => stop()],
         ];
-        for (const [text, action] of items) {
-            const btn = new St.Button({
-                label: text,
-                style_class: 'snapin-menu-item',
-                x_expand: true,
-                reactive: true,
-                accessible_name: text,
-            });
-            btn.connect('clicked', () => {
-                closeContextMenu();
-                action();
-            });
-            menu.add_child(btn);
-        }
-        root.insert_child_below(menu, label);
-        const [, mw] = menu.get_preferred_width(-1);
-        const [, mh] = menu.get_preferred_height(-1);
-        const m =
-            monitors.find(mon => x >= mon.x && x < mon.x + mon.width && y >= mon.y && y < mon.y + mon.height) ??
-            monitors[0];
-        menu.set_position(
-            Math.round(clamp(x, m.x + 6, Math.max(m.x + 6, m.x + m.width - Math.ceil(mw) - 6))),
-            Math.round(clamp(y, m.y + 6, Math.max(m.y + 6, m.y + m.height - Math.ceil(mh) - 6))),
-        );
-        contextMenu = menu;
+        contextMenu = mountContextMenu(root, label, monitors, x, y, items, closeContextMenu);
     }
 
     async function sampleColorAt(x: number, y: number): Promise<string | null> {

@@ -313,6 +313,7 @@ export class ScrollSession {
         }
         this.cancel.cancel();
         this.stitcher.reset();
+        this.hStitcher.reset();
         this.hud.hide();
         this.hud.reactive = false;
         this.border.hide();

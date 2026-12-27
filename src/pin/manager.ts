@@ -15,12 +15,14 @@ import {
     decodeRgbaForMosaic,
     encodeRgbaPng,
     eventActor,
+    fastBase64Encode,
     focusPinActor,
     isSessionLocked,
     monitorsInfo,
     raisePinChrome,
     readClipboardImage,
     removePinChrome,
+    rgbaToImageContent,
     setCursor,
     setPinClickThrough,
     stageBounds,
@@ -35,6 +37,7 @@ import {
     PIN_LIMITS,
     adjustPinOpacity,
     arrangePinsGrid,
+    checkCompareBudget,
     checkPinBudget,
     clickThroughDisplayOpacity,
     detectOuterDockEdge,
@@ -61,9 +64,9 @@ import type {RgbaFrame} from '../scroll/model.js';
 import {composeWipeRgba} from './diff.js';
 import {
     base64ToBytes,
-    bytesToBase64,
+    detectImageMime,
     parseBoardBundle,
-    serializeBoardBundle,
+    serializeBoardBundleChecked,
     type BoardPinRecord,
     type PinGroupId,
 } from './board.js';
@@ -92,6 +95,7 @@ export interface PinEdit {
 
 interface PinItem {
     id: number;
+    revision: number;
     mime: 'image/png' | 'image/jpeg';
     bytes: GLib.Bytes;
     size: number;
@@ -107,6 +111,11 @@ interface PinItem {
     dockTab?: St.Button;
     dockPeeking?: boolean;
     compare?: {frameA: RgbaFrame; frameB: RgbaFrame; split: number; showDiff: boolean};
+    compareSeq?: number;
+    compareRunning?: boolean;
+    comparePending?: {split: number; showDiff: boolean};
+    compareCancel?: Gio.Cancellable;
+    compareLoop?: Promise<void>;
     savedOpacity?: number;
     preClickThroughOpacity?: number;
     layers?: PinLayerState;
@@ -137,6 +146,10 @@ export class PinManager {
     private locked = false;
     private pendingRead = false;
     private readGeneration = 0;
+    private inFlightComparePixels = 0;
+    private inFlightCompareCount = 0;
+    private inFlightCompareBufferPixels = 0;
+    private compareCancellables = new Set<Gio.Cancellable>();
     private disposed = false;
     private stageOutsideClickId = 0;
     private gcIdleId = 0;
@@ -445,6 +458,7 @@ export class PinManager {
 
     hideForLock(): void {
         this.invalidateRead();
+        this.cancelInFlightCompares(false);
         this.closeContextMenu();
         this.endDrag();
         this.unfocus(false);
@@ -462,6 +476,7 @@ export class PinManager {
 
     dispose(): void {
         this.disposed = true;
+        this.cancelInFlightCompares(true);
         this.toolbar.dispose();
         if (this.gcIdleId) {
             GLib.Source.remove(this.gcIdleId);
@@ -515,6 +530,7 @@ export class PinManager {
 
         const pin: PinItem = {
             id: this.nextId++,
+            revision: 1,
             mime: spec.mime,
             bytes: spec.bytes,
             size: spec.size,
@@ -568,6 +584,8 @@ export class PinManager {
         if (!this.preparePin(pin)) return;
         const result = transformPinImage(pin.bytes, pin.mime, op);
         if (!result) return;
+        this.invalidateCompare(pin, true);
+        pin.revision = (pin.revision ?? 1) + 1;
         pin.image.content = result.content;
         pin.bytes = result.bytes;
         pin.mime = 'image/png';
@@ -762,16 +780,75 @@ export class PinManager {
         this.syncVisibility();
     }
 
+    private compareBufferPixels(): number {
+        return this.pins.reduce(
+            (sum, p) =>
+                sum +
+                (p.compare
+                    ? p.compare.frameA.width * p.compare.frameA.height +
+                      p.compare.frameB.width * p.compare.frameB.height
+                    : 0),
+            0,
+        );
+    }
+
+    private invalidateCompare(pin: PinItem, clearCompareState: boolean): void {
+        pin.compareSeq = (pin.compareSeq ?? 0) + 1;
+        pin.comparePending = undefined;
+        pin.compareCancel?.cancel();
+        pin.compareCancel = undefined;
+        if (clearCompareState) pin.compare = undefined;
+    }
+
+    private cancelInFlightCompares(clearCompareState: boolean): void {
+        for (const c of this.compareCancellables) c.cancel();
+        this.compareCancellables.clear();
+        for (const pin of this.pins) this.invalidateCompare(pin, clearCompareState);
+    }
+
     async openCompareWipe(pin: PinItem): Promise<boolean> {
+        if (this.disposed || this.locked || this.inOverview) return false;
         const others = this.pins.filter(p => p !== pin && p.desiredVisible && !p.clickThrough);
         const peer = others[others.length - 1];
         if (!peer) return false;
-        const frameA = decodeRgbaForMosaic(peer.bytes, peer.mime);
-        const frameB = decodeRgbaForMosaic(pin.bytes, pin.mime);
-        if (!frameA || !frameB) return false;
-        const composed = composeWipeRgba(frameA, frameB, 0.5, false);
+
+        // Pre-check output and retained compare buffer budgets BEFORE decoding or allocating RGBA.
+        const preCheck = checkCompareBudget(
+            this.totalPixels,
+            this.pins.length,
+            peer.imageWidth,
+            peer.imageHeight,
+            pin.imageWidth,
+            pin.imageHeight,
+            this.inFlightComparePixels,
+            this.inFlightCompareCount,
+            this.compareBufferPixels(),
+            this.inFlightCompareBufferPixels,
+        );
+        if (!preCheck.ok) {
+            const tr = this.translate();
+            if (preCheck.reason === 'budget_exhausted') {
+                Main.notifyError('Snapin', tr('Pin memory limit reached. Close an existing pin and try again.'));
+            } else {
+                Main.notifyError('Snapin', tr('Image is too large to pin.'));
+            }
+            return false;
+        }
+
+        const outPixels = Math.max(peer.imageWidth, pin.imageWidth) * Math.max(peer.imageHeight, pin.imageHeight);
+        const bufPixels = peer.imageWidth * peer.imageHeight + pin.imageWidth * pin.imageHeight;
+        const cancel = new Gio.Cancellable();
+        this.compareCancellables.add(cancel);
+        this.inFlightCompareCount++;
+        this.inFlightComparePixels += outPixels;
+        this.inFlightCompareBufferPixels += bufPixels;
         try {
-            const png = await encodeRgbaPng(composed, new Gio.Cancellable());
+            const frameA = decodeRgbaForMosaic(peer.bytes, peer.mime);
+            const frameB = decodeRgbaForMosaic(pin.bytes, pin.mime);
+            if (!frameA || !frameB || cancel.is_cancelled() || this.disposed) return false;
+            const composed = composeWipeRgba(frameA, frameB, 0.5, false);
+            const png = await encodeRgbaPng(composed, cancel);
+            if (cancel.is_cancelled() || this.disposed || this.locked || this.inOverview) return false;
             if (!this.pinFromBytes(png, 'image/png')) return false;
             const created = this.pins[this.pins.length - 1];
             if (created) {
@@ -780,40 +857,101 @@ export class PinManager {
             return true;
         } catch {
             return false;
+        } finally {
+            this.compareCancellables.delete(cancel);
+            this.inFlightCompareCount = Math.max(0, this.inFlightCompareCount - 1);
+            this.inFlightComparePixels = Math.max(0, this.inFlightComparePixels - outPixels);
+            this.inFlightCompareBufferPixels = Math.max(0, this.inFlightCompareBufferPixels - bufPixels);
         }
     }
 
-    private async updateComparePin(pin: PinItem, split: number, showDiff: boolean): Promise<void> {
-        if (!pin.compare || this.disposed) return;
-        pin.compare.split = clamp(split, 0.05, 0.95);
+    private updateComparePin(pin: PinItem, split: number, showDiff: boolean): Promise<void> {
+        if (!pin.compare || this.disposed || !this.pins.includes(pin)) return Promise.resolve();
+        const nextSplit = clamp(split, 0.05, 0.95);
+        pin.compare.split = nextSplit;
         pin.compare.showDiff = showDiff;
-        const composed = composeWipeRgba(pin.compare.frameA, pin.compare.frameB, pin.compare.split, pin.compare.showDiff);
-        try {
-            const png = await encodeRgbaPng(composed, new Gio.Cancellable());
-            if (this.disposed || !this.pins.includes(pin)) return;
-            const decoded = decodeImage(png, 'image/png', () => ({ok: true}));
-            if (decoded.status !== 'ok') return;
-            pin.image.content = decoded.content;
-            pin.bytes = png;
-            pin.mime = 'image/png';
-            pin.size = png.get_size();
-        } catch {
-            // Ignore transient compare re-render errors.
-        }
+        pin.comparePending = {split: nextSplit, showDiff};
+        if (pin.compareRunning && pin.compareLoop) return pin.compareLoop;
+
+        pin.compareRunning = true;
+        let loop!: Promise<void>;
+        loop = (async () => {
+            try {
+                while (pin.comparePending) {
+                    const target = pin.comparePending;
+                    pin.comparePending = undefined;
+                    if (this.disposed || !this.pins.includes(pin) || !pin.compare) break;
+
+                    const seq = (pin.compareSeq ?? 0) + 1;
+                    pin.compareSeq = seq;
+                    const rev = pin.revision ?? 1;
+                    const {frameA, frameB} = pin.compare;
+                    const cancel = new Gio.Cancellable();
+                    pin.compareCancel = cancel;
+
+                    try {
+                        const composed = composeWipeRgba(frameA, frameB, target.split, target.showDiff);
+                        const png = await encodeRgbaPng(composed, cancel);
+                        if (pin.compareCancel === cancel) pin.compareCancel = undefined;
+                        if (
+                            this.disposed ||
+                            !this.pins.includes(pin) ||
+                            !pin.compare ||
+                            cancel.is_cancelled() ||
+                            (pin.compareSeq ?? 0) !== seq ||
+                            (pin.revision ?? 1) !== rev
+                        ) {
+                            break;
+                        }
+                        // If another target arrived while encoding, skip committing the superseded frame.
+                        if (pin.comparePending) continue;
+                        // Upload already-composed RGBA directly (skipping PNG decode roundtrip) atomically with png bytes.
+                        const previewContent = rgbaToImageContent(composed);
+                        if (previewContent) {
+                            pin.image.content = previewContent;
+                        } else {
+                            const decoded = decodeImage(png, 'image/png', () => ({ok: true}));
+                            if (decoded.status !== 'ok') continue;
+                            pin.image.content = decoded.content;
+                        }
+                        pin.bytes = png;
+                        pin.mime = 'image/png';
+                        pin.size = png.get_size();
+                    } catch {
+                        if (pin.compareCancel === cancel) pin.compareCancel = undefined;
+                        // Ignore transient compare re-render errors or cancellations.
+                    }
+                }
+            } finally {
+                pin.compareRunning = false;
+                if (pin.compareLoop === loop) pin.compareLoop = undefined;
+            }
+        })();
+        pin.compareLoop = loop;
+        return loop;
     }
 
     exportBoardJson(): string | null {
         if (this.pins.length === 0) return null;
         const records: BoardPinRecord[] = [];
         for (const pin of this.pins) {
-            const raw = pin.bytes.get_data();
-            if (!raw || raw.length === 0) continue;
+            // Normalize non-PNG pins (e.g. JPEG) to PNG so pngBase64 always holds valid PNG bytes.
+            let pngBytes = pin.bytes;
+            if (pin.mime !== 'image/png') {
+                const converted = transformPinImage(pin.bytes, pin.mime, 'none');
+                if (!converted || converted.width !== pin.imageWidth || converted.height !== pin.imageHeight) {
+                    return null;
+                }
+                pngBytes = converted.bytes;
+            }
+            const raw = pngBytes.get_data();
+            if (!raw || raw.length === 0) return null;
             const baseRaw = pin.layers?.baseBytes.get_data();
             records.push({
-                pngBase64: bytesToBase64(raw),
+                pngBase64: fastBase64Encode(raw),
                 ...(baseRaw && pin.layers
                     ? {
-                          basePngBase64: bytesToBase64(baseRaw),
+                          basePngBase64: fastBase64Encode(baseRaw),
                           vectorWidth: pin.layers.vectorWidth,
                           vectorHeight: pin.layers.vectorHeight,
                           annotations: pin.layers.annotations,
@@ -827,55 +965,105 @@ export class PinManager {
                 grayscale: pin.grayscale,
             });
         }
-        return records.length ? serializeBoardBundle(records) : null;
+        const checked = serializeBoardBundleChecked(records);
+        return checked.ok ? checked.json : null;
     }
 
     importBoardJson(raw: string): number {
         const parsed = parseBoardBundle(raw);
         if (!parsed.ok) return 0;
-        let loaded = 0;
-        const tr = this.translate();
+
+        // Phase 1: Atomically validate and decode every pin & optional vector base before mutating workspace.
+        let runningPixels = this.totalPixels;
+        let runningCount = this.pins.length;
+        const staged: Array<{
+            mime: 'image/png' | 'image/jpeg';
+            bytes: GLib.Bytes;
+            size: number;
+            width: number;
+            height: number;
+            content: St.ImageContent;
+            geom: PinGeometry;
+            layers?: PinLayerState;
+            group?: PinGroupId;
+            locked?: boolean;
+            grayscale?: boolean;
+        }> = [];
+
         for (const rec of parsed.bundle.pins) {
             const bytesArr = base64ToBytes(rec.pngBase64);
-            if (!bytesArr) continue;
+            if (!bytesArr) return 0;
+            const imgMime = detectImageMime(bytesArr);
+            if (!imgMime) return 0;
             const gbytes = GLib.Bytes.new(bytesArr);
-            const decoded = decodeImage(gbytes, 'image/png', (w, h) =>
-                checkPinBudget(this.totalPixels, this.pins.length, w, h, bytesArr.length),
-            );
-            if (decoded.status !== 'ok') continue;
+            const decoded = decodeImage(gbytes, imgMime, (w, h) => {
+                if (w !== rec.imageWidth || h !== rec.imageHeight) {
+                    return {ok: false, reason: 'too_large'};
+                }
+                return checkPinBudget(runningPixels, runningCount, w, h, bytesArr.length);
+            });
+            if (decoded.status !== 'ok') return 0;
+
             let layers: PinLayerState | undefined;
             if (rec.basePngBase64 && rec.annotations?.length) {
                 const baseArr = base64ToBytes(rec.basePngBase64);
-                if (baseArr) {
-                    layers = {
-                        baseBytes: GLib.Bytes.new(baseArr),
-                        baseWidth: decoded.width,
-                        baseHeight: decoded.height,
-                        vectorWidth: rec.vectorWidth || rec.geom.baseWidth,
-                        vectorHeight: rec.vectorHeight || rec.geom.baseHeight,
-                        annotations: rec.annotations,
-                    };
-                }
+                if (!baseArr) return 0;
+                const baseMime = detectImageMime(baseArr);
+                if (!baseMime) return 0;
+                const baseGbytes = GLib.Bytes.new(baseArr);
+                // Enforce exact dimension match between display image and editable base in size-prepared.
+                const baseDecoded = decodeImage(baseGbytes, baseMime, (w, h) =>
+                    w === decoded.width && h === decoded.height ? {ok: true} : {ok: false, reason: 'too_large'},
+                );
+                if (baseDecoded.status !== 'ok') return 0;
+                layers = {
+                    baseBytes: baseGbytes,
+                    baseWidth: decoded.width,
+                    baseHeight: decoded.height,
+                    vectorWidth: rec.vectorWidth || rec.geom.baseWidth,
+                    vectorHeight: rec.vectorHeight || rec.geom.baseHeight,
+                    annotations: rec.annotations,
+                };
             }
-            const pin = this.mountPin({
-                mime: 'image/png',
+
+            runningPixels += decoded.width * decoded.height;
+            runningCount++;
+            staged.push({
+                mime: imgMime,
                 bytes: gbytes,
                 size: bytesArr.length,
-                imageWidth: decoded.width,
-                imageHeight: decoded.height,
+                width: decoded.width,
+                height: decoded.height,
                 content: decoded.content,
                 geom: {...rec.geom},
+                layers,
+                group: rec.group,
+                locked: rec.locked,
+                grayscale: rec.grayscale,
+            });
+        }
+
+        // Phase 2: All pins passed validation; mount them.
+        const tr = this.translate();
+        for (const item of staged) {
+            const pin = this.mountPin({
+                mime: item.mime,
+                bytes: item.bytes,
+                size: item.size,
+                imageWidth: item.width,
+                imageHeight: item.height,
+                content: item.content,
+                geom: item.geom,
                 desiredVisible: true,
                 clickThrough: false,
-                layers,
+                layers: item.layers,
                 tr,
             });
-            if (rec.group) this.setPinGroup(pin, rec.group);
-            if (rec.locked) this.togglePinLock(pin);
-            if (rec.grayscale) this.togglePinGrayscale(pin);
-            loaded++;
+            if (item.group) this.setPinGroup(pin, item.group);
+            if (item.locked) this.togglePinLock(pin);
+            if (item.grayscale) this.togglePinGrayscale(pin);
         }
-        return loaded;
+        return staged.length;
     }
 
     private flattenPinLayers(pin: PinItem): void {
@@ -885,18 +1073,19 @@ export class PinManager {
     private editPin(pin: PinItem): void {
         const content = pin.image.content;
         if (!content || !this.preparePin(pin)) return;
+        // Invalidate any stale in-flight compare render while keeping compare state intact if edit is canceled.
+        this.invalidateCompare(pin, false);
         const original = pin.bytes;
+        const editRevision = pin.revision ?? 1;
         const activeLayers = pin.layers && pin.layers.annotations.length > 0 ? pin.layers : undefined;
         let editBytes = original;
         let editMime: 'image/png' | 'image/jpeg' = pin.mime;
         let editContent: Clutter.Content = content;
         if (activeLayers) {
-            const baseDecoded = decodeImage(activeLayers.baseBytes, 'image/png', () => ({ok: true}));
-            if (
-                baseDecoded.status === 'ok' &&
-                baseDecoded.width === pin.imageWidth &&
-                baseDecoded.height === pin.imageHeight
-            ) {
+            const baseDecoded = decodeImage(activeLayers.baseBytes, 'image/png', (w, h) =>
+                w === pin.imageWidth && h === pin.imageHeight ? {ok: true} : {ok: false, reason: 'too_large'},
+            );
+            if (baseDecoded.status === 'ok') {
                 editBytes = activeLayers.baseBytes;
                 editMime = 'image/png';
                 editContent = baseDecoded.content;
@@ -914,8 +1103,15 @@ export class PinManager {
                 ? {width: activeLayers.vectorWidth, height: activeLayers.vectorHeight}
                 : undefined,
             apply: (png, updatedLayers) => {
-                if (this.disposed || this.locked || !this.pins.includes(pin) || pin.bytes !== original)
+                if (
+                    this.disposed ||
+                    this.locked ||
+                    !this.pins.includes(pin) ||
+                    pin.bytes !== original ||
+                    (pin.revision ?? 1) !== editRevision
+                ) {
                     return false;
+                }
                 // Validate the replacement before changing the actor or its clipboard source.
                 const size = png.get_size();
                 const otherPixels = this.totalPixels - pin.imageWidth * pin.imageHeight;
@@ -923,6 +1119,9 @@ export class PinManager {
                     checkPinBudget(otherPixels, this.pins.length - 1, w, h, size));
                 if (decoded.status !== 'ok' || decoded.width !== pin.imageWidth ||
                     decoded.height !== pin.imageHeight) return false;
+                // Atomically convert compare pin into a normal pin and release A/B source frames.
+                this.invalidateCompare(pin, true);
+                pin.revision = editRevision + 1;
                 pin.image.content = decoded.content;
                 pin.bytes = png;
                 pin.mime = 'image/png';
@@ -1318,6 +1517,7 @@ export class PinManager {
     }
 
     private closePin(pin: PinItem, restoreWindow: boolean): void {
+        this.invalidateCompare(pin, true);
         this.closeContextMenu();
         this.closeCheatSheet();
         if (this.drag?.pin === pin) this.endDrag();

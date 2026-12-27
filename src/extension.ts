@@ -1,10 +1,19 @@
 import {ocrLanguage} from './ocr/model.js';
-import {isLocalAiEndpoint, configuredAiProfiles, profileDisplayName} from './ocr/ai.js';
-import {bytesToBase64} from './pin/board.js';
+import {
+    AI_MAX_VISION_BYTES,
+    aiEndpointHost,
+    configuredAiProfiles,
+    isAiProfileConfigured,
+    isAiVisionAuthorized,
+    isLocalAiEndpoint,
+    isVisionMode,
+    profileDisplayName,
+} from './ocr/ai.js';
+import {MAX_BOARD_BYTES} from './pin/board.js';
 import {readAiConfig, readAiSettings, runAiCleanup, saveAiProfiles} from './platform/ai.js';
 import {recognize} from './platform/ocr.js';
 import {scanCodes} from './platform/qr.js';
-import {openOcrPanel, type OcrAiContext} from './selection/ocr-panel.js';
+import {openOcrPanel, type OcrAiContext, type OcrAiTargetSnapshot} from './selection/ocr-panel.js';
 import {openQrPanel} from './selection/qr-panel.js';
 import {formatExportFilename, normalizeExportFormat} from './export/model.js';
 import {framedDimensions, type FramePresetId} from './export/frame.js';
@@ -15,7 +24,7 @@ import {
     scaleAnnotations,
     serializeRecentStyles,
 } from './annotation/model.js';
-import {iconButton, surfaceTheme} from './platform/controls.js';
+import {surfaceTheme} from './platform/controls.js';
 import {createPanel} from './platform/panel.js';
 import Shell from 'gi://Shell';
 import Clutter from 'gi://Clutter';
@@ -25,7 +34,6 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {
-    addPinChrome,
     bind,
     copy,
     copyText,
@@ -34,6 +42,7 @@ import {
     decodeThumbnail,
     encode,
     encodeRgbaPng,
+    fastBase64Encode,
     freeze,
     geometry,
     isSessionLocked,
@@ -43,9 +52,7 @@ import {
     nextFrame,
     pickColorFromSnapshot,
     present,
-    raisePinChrome,
     release,
-    removePinChrome,
     resumeOverlay,
     runOpenDialog,
     runRenderWorker,
@@ -60,7 +67,7 @@ import {
 import {translator} from './i18n/index.js';
 import {loadLocaleCatalog} from './platform/locale.js';
 import {migrateSettings} from './settings/migrate.js';
-import {isScreencastBusAvailable, probeShellCapabilities} from './platform/shell-bridge.js';
+import {isScreencastBusAvailable} from './platform/shell-bridge.js';
 import {ScreencastSession, type ScreencastFinish} from './screencast/session.js';
 import {
     clampScreencastDuration,
@@ -93,15 +100,18 @@ interface ClipEntry extends ClipMeta {
 }
 
 export default class Snapin extends Extension {
+    private enableEpoch = 0;
     private generation = 0;
     private state: 'idle' | 'capturing' | 'selecting' | 'dialog' | 'exporting' | 'pin-ocr' | 'clipboard' = 'idle';
     private cleanup: (() => void)[] = [];
+    private activeTasks = new Set<Gio.Cancellable>();
+    private clipStitchCancel?: Gio.Cancellable;
     private overlay?: St.Widget;
     private grab?: Clutter.Grab;
     private cancel?: Gio.Cancellable;
     private pins?: PinManager;
     private session?: SelectionSession;
-    private clipboardPanel?: ClipboardPanelHandle;
+    clipboardPanel?: ClipboardPanelHandle;
     private scroll?: ScrollSession;
     private screencast?: ScreencastSession;
     private screencastAvailable = false;
@@ -115,6 +125,90 @@ export default class Snapin extends Extension {
     private rollingBack = new Set<ShortcutSettingKey>();
     private indicator?: ReturnType<typeof createPanel>;
 
+    private registerTask(): {job: Gio.Cancellable; epoch: number; done: () => void} {
+        const job = new Gio.Cancellable();
+        const epoch = this.enableEpoch;
+        this.activeTasks.add(job);
+        return {
+            job,
+            epoch,
+            done: () => {
+                this.activeTasks.delete(job);
+            },
+        };
+    }
+
+    private cancelClipStitch(): void {
+        if (!this.clipStitchCancel) return;
+        const job = this.clipStitchCancel;
+        this.clipStitchCancel = undefined;
+        job.cancel();
+    }
+
+    private cancelAllTasks(): void {
+        this.cancelClipStitch();
+        for (const job of Array.from(this.activeTasks)) {
+            job.cancel();
+        }
+        this.activeTasks.clear();
+    }
+
+    private async readFileUtf8Bounded(
+        file: Gio.File,
+        maxBytes: number,
+        cancel: Gio.Cancellable,
+    ): Promise<string | null> {
+        const stream = await new Promise<Gio.FileInputStream>((resolve, reject) => {
+            file.read_async(GLib.PRIORITY_DEFAULT, cancel, (_, res) => {
+                try {
+                    resolve(file.read_finish(res));
+                } catch (e) {
+                    reject(e);
+                }
+            });
+        });
+        try {
+            const chunks: Uint8Array[] = [];
+            let total = 0;
+            while (!cancel.is_cancelled()) {
+                const chunk = await new Promise<GLib.Bytes>((resolve, reject) => {
+                    stream.read_bytes_async(65536, GLib.PRIORITY_DEFAULT, cancel, (_, res) => {
+                        try {
+                            resolve(stream.read_bytes_finish(res));
+                        } catch (e) {
+                            reject(e);
+                        }
+                    });
+                });
+                const size = chunk.get_size();
+                if (size === 0) break;
+                total += size;
+                if (total > maxBytes) return null;
+                const data = chunk.get_data();
+                if (data && data.length > 0) chunks.push(data.slice());
+            }
+            if (cancel.is_cancelled()) return null;
+            const out = new Uint8Array(total);
+            let offset = 0;
+            for (const c of chunks) {
+                out.set(c, offset);
+                offset += c.length;
+            }
+            return new TextDecoder().decode(out);
+        } finally {
+            await new Promise<void>(resolve => {
+                stream.close_async(GLib.PRIORITY_DEFAULT, null, (_, res) => {
+                    try {
+                        stream.close_finish(res);
+                    } catch {
+                        // Ignore close cleanup error.
+                    }
+                    resolve();
+                });
+            });
+        }
+    }
+
     private translate() {
         const lang = (this.settings ?? this.getSettings()).get_string('language');
         const table = loadLocaleCatalog(this.path, lang, this.localeCache);
@@ -124,35 +218,81 @@ export default class Snapin extends Extension {
     private buildAiContext(captureVisionPng?: (job: Gio.Cancellable) => Promise<GLib.Bytes | null>): OcrAiContext {
         const settings = this.settings;
         const tr = this.translate();
+        const describeTarget = (profileIndex: number): OcrAiTargetSnapshot => {
+            const fresh = readAiSettings(settings);
+            const idx = Math.max(0, Math.min(fresh.profiles.length - 1, profileIndex));
+            const profile = fresh.profiles[idx];
+            const baseUrl = profile?.baseUrl ?? '';
+            const model = profile?.model ?? '';
+            const isLocal = isLocalAiEndpoint(baseUrl);
+            const host = aiEndpointHost(baseUrl);
+            const kind = baseUrl.trim() ? (isLocal ? tr('Local') : tr('Remote')) : '';
+            const badge = kind && host ? `${kind} · ${host}` : kind;
+            return {
+                profileIndex: idx,
+                baseUrl,
+                model,
+                enabled: fresh.enabled,
+                visionEnabled: fresh.visionEnabled,
+                visionAuthorized: isAiVisionAuthorized({
+                    enabled: fresh.enabled,
+                    visionEnabled: fresh.visionEnabled,
+                    baseUrl,
+                    model,
+                }),
+                isLocal,
+                host,
+                badge,
+            };
+        };
+
         const aiState = readAiSettings(settings);
         const configured = configuredAiProfiles(aiState.profiles);
-        const activeProfile = aiState.profiles[aiState.activeIndex];
-        const hostBadge = activeProfile?.baseUrl
-            ? isLocalAiEndpoint(activeProfile.baseUrl)
-                ? tr('Local')
-                : tr('Remote')
-            : '';
+        const initialTarget = describeTarget(aiState.activeIndex);
         return {
-            run: (mode, text, job, options) =>
-                runAiCleanup(
+            run: async (mode, text, job, options) => {
+                const idx = options?.profileIndex ?? readAiSettings(settings).activeIndex;
+                const config = readAiConfig(settings, idx);
+                if (isVisionMode(mode)) {
+                    if (!config.enabled || !config.visionEnabled || !isAiProfileConfigured(config)) {
+                        return {status: 'unconfigured'};
+                    }
+                    const expected = options?.expectedTarget;
+                    if (
+                        expected &&
+                        (expected.profileIndex !== idx ||
+                            expected.baseUrl.trim() !== config.baseUrl.trim() ||
+                            expected.model.trim() !== config.model.trim())
+                    ) {
+                        return {status: 'unconfigured'};
+                    }
+                }
+                return await runAiCleanup(
                     this.path,
-                    readAiConfig(settings, options?.profileIndex),
+                    config,
                     mode,
-                    text,
+                    isVisionMode(mode) ? '' : text,
                     job,
                     {
                         customPrompt: options?.customPrompt,
                         imageBase64: options?.imageBase64,
                         onProgress: options?.onProgress,
                     },
-                ),
-            visionEnabled: aiState.visionEnabled && Boolean(captureVisionPng),
-            visionHostBadge: hostBadge,
+                );
+            },
+            visionEnabled: aiState.enabled && aiState.visionEnabled && Boolean(captureVisionPng),
+            visionHostBadge: initialTarget.badge,
+            describeTarget,
             captureVisionBase64: captureVisionPng
                 ? async job => {
+                      const fresh = readAiSettings(settings);
+                      if (!fresh.enabled || !fresh.visionEnabled) return null;
                       const bytes = await captureVisionPng(job);
-                      const raw = bytes?.get_data();
-                      return raw && raw.length > 0 ? bytesToBase64(raw) : null;
+                      if (!bytes || job.is_cancelled()) return null;
+                      const size = bytes.get_size();
+                      if (size <= 0 || size > AI_MAX_VISION_BYTES) return null;
+                      const raw = bytes.get_data();
+                      return raw && raw.length > 0 ? fastBase64Encode(raw) : null;
                   }
                 : undefined,
             profiles: configured.map(({index, profile}) => ({
@@ -209,12 +349,13 @@ export default class Snapin extends Extension {
     }
 
     enable() {
+        this.enableEpoch++;
         const settings = (this.settings = this.getSettings());
         migrateSettings(settings);
-        probeShellCapabilities();
         this.busCancel = new Gio.Cancellable();
+        const epoch = this.enableEpoch;
         void isScreencastBusAvailable(this.busCancel).then(ok => {
-            if (!this.busCancel?.is_cancelled()) this.screencastAvailable = ok;
+            if (epoch === this.enableEpoch && !this.busCancel?.is_cancelled()) this.screencastAvailable = ok;
         });
         const clips = this.clips;
         const pins = this.pins = new PinManager(
@@ -240,7 +381,9 @@ export default class Snapin extends Extension {
                         width: item.width,
                         height: item.height,
                         time: formatClipTime(item.timestampMs),
-                        thumbnail: item.thumbnail,
+                        get thumbnail() {
+                            return item.thumbnail;
+                        },
                     }));
                 },
                 openPanel: () => this.toggleClipboardPanel(),
@@ -250,12 +393,14 @@ export default class Snapin extends Extension {
                 },
                 pin: id => {
                     const entry = this.clips.get(id);
-                    if (entry) this.pins?.pinFromBytes(entry.bytes, 'image/png');
+                    if (entry) this.pins?.pinFromBytes(entry.bytes, 'image/png', entry.layers);
                 },
                 remove: id => {
+                    this.cancelClipStitch();
                     this.clips.remove(id);
                 },
                 clear: () => {
+                    this.cancelClipStitch();
                     this.clips.clear();
                 },
             },
@@ -293,6 +438,7 @@ export default class Snapin extends Extension {
         const mode = Main.sessionMode.connect('updated', () => {
             if (isSessionLocked()) {
                 this.lastSelection = null;
+                this.cancelClipStitch();
                 this.clips.clear();
             }
             this.stop();
@@ -310,6 +456,8 @@ export default class Snapin extends Extension {
     }
 
     disable() {
+        this.enableEpoch++;
+        this.cancelAllTasks();
         this.lastSelection = null;
         this.clips.clear();
         this.busCancel?.cancel();
@@ -365,6 +513,7 @@ export default class Snapin extends Extension {
 
     private recordClip(bytes: GLib.Bytes, width: number, height: number, layers?: PinLayerState) {
         const size = bytes.get_size() + (layers?.baseBytes.get_size() ?? 0);
+        let decodedThumb: St.ImageContent | null | undefined;
         const entry: ClipEntry = {
             id: this.nextClipId++,
             width,
@@ -372,11 +521,16 @@ export default class Snapin extends Extension {
             size,
             timestampMs: Date.now(),
             bytes,
-            thumbnail: null,
+            get thumbnail(): St.ImageContent | null {
+                if (decodedThumb === undefined) decodedThumb = decodeThumbnail(bytes);
+                return decodedThumb;
+            },
+            set thumbnail(value: St.ImageContent | null) {
+                decodedThumb = value;
+            },
             layers,
         };
         if (this.clips.add(entry)) {
-            entry.thumbnail = decodeThumbnail(bytes);
             this.indicator?.refresh();
         }
     }
@@ -386,6 +540,7 @@ export default class Snapin extends Extension {
         this.state = 'idle';
         this.cancel?.cancel();
         this.cancel = undefined;
+        this.cancelClipStitch();
         this.session = undefined;
         this.clipboardPanel = undefined;
         const activeScroll = this.scroll;
@@ -438,7 +593,12 @@ export default class Snapin extends Extension {
 
     private async exportPinBoard(): Promise<boolean> {
         const json = this.pins?.exportBoardJson();
-        if (!json) return false;
+        if (!json) {
+            if (this.pins && this.pins.count > 0) {
+                Main.notifyError('Snapin', this.translate()('Save failed. Choose another location and try again.'));
+            }
+            return false;
+        }
         const tr = this.translate();
         const settings = this.settings ?? this.getSettings();
         const configuredDir = settings.get_string('save-directory').trim();
@@ -448,7 +608,7 @@ export default class Snapin extends Extension {
             undefined;
         const dt = GLib.DateTime.new_now_local();
         const stamp = dt?.format('%Y%m%d-%H%M%S') ?? 'board';
-        const job = new Gio.Cancellable();
+        const {job, epoch, done} = this.registerTask();
         try {
             const outcome = await runSaveDialog(
                 this.path,
@@ -464,14 +624,19 @@ export default class Snapin extends Extension {
                 GLib.Bytes.new(new TextEncoder().encode(json)),
                 job,
             );
+            if (epoch !== this.enableEpoch || job.is_cancelled()) return false;
             if (outcome.status === 'ok') {
                 this.handleSaveOutcome(outcome.path);
                 return true;
             }
             return false;
         } catch {
-            Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
+            if (epoch === this.enableEpoch && !job.is_cancelled()) {
+                Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
+            }
             return false;
+        } finally {
+            done();
         }
     }
 
@@ -483,7 +648,7 @@ export default class Snapin extends Extension {
             configuredDir ||
             GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ||
             undefined;
-        const job = new Gio.Cancellable();
+        const {job, epoch, done} = this.registerTask();
         try {
             const outcome = await runOpenDialog(
                 this.path,
@@ -496,18 +661,26 @@ export default class Snapin extends Extension {
                 },
                 job,
             );
-            if (outcome.status !== 'ok') return 0;
+            if (epoch !== this.enableEpoch || job.is_cancelled() || outcome.status !== 'ok') return 0;
             const file = Gio.File.new_for_path(outcome.path);
-            const [ok, rawBytes] = file.load_contents(null);
-            if (!ok || !rawBytes) return 0;
-            const count = this.pins?.importBoardJson(new TextDecoder().decode(rawBytes)) ?? 0;
+            const text = await this.readFileUtf8Bounded(file, MAX_BOARD_BYTES, job);
+            if (epoch !== this.enableEpoch || job.is_cancelled()) return 0;
+            if (text === null) {
+                Main.notifyError('Snapin', tr('Could not import this pin board file.'));
+                return 0;
+            }
+            const count = this.pins?.importBoardJson(text) ?? 0;
             if (count === 0) {
                 Main.notifyError('Snapin', tr('Could not import this pin board file.'));
             }
             return count;
         } catch {
-            Main.notifyError('Snapin', tr('Could not import this pin board file.'));
+            if (epoch === this.enableEpoch && !job.is_cancelled()) {
+                Main.notifyError('Snapin', tr('Could not import this pin board file.'));
+            }
             return 0;
+        } finally {
+            done();
         }
     }
 
@@ -528,7 +701,7 @@ export default class Snapin extends Extension {
                 : result.format === 'mp4'
                   ? 'video/mp4'
                   : 'video/webm';
-        const job = new Gio.Cancellable();
+        const {job, epoch, done} = this.registerTask();
         try {
             const outcome = await runSaveDialog(
                 this.path,
@@ -545,10 +718,15 @@ export default class Snapin extends Extension {
                 GLib.Bytes.new(new Uint8Array(0)),
                 job,
             );
-            if (outcome.status === 'ok') this.handleSaveOutcome(outcome.path);
+            if (epoch === this.enableEpoch && !job.is_cancelled() && outcome.status === 'ok') {
+                this.handleSaveOutcome(outcome.path);
+            }
         } catch {
-            Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
+            if (epoch === this.enableEpoch && !job.is_cancelled()) {
+                Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
+            }
         } finally {
+            done();
             result.cleanup();
         }
     }
@@ -564,7 +742,7 @@ export default class Snapin extends Extension {
             undefined;
         const dt = GLib.DateTime.new_now_local();
         const stamp = dt?.format('%Y%m%d-%H%M%S') ?? 'text';
-        const job = new Gio.Cancellable();
+        const {job, epoch, done} = this.registerTask();
         try {
             const outcome = await runSaveDialog(
                 this.path,
@@ -578,18 +756,24 @@ export default class Snapin extends Extension {
                 GLib.Bytes.new(new TextEncoder().encode(text)),
                 job,
             );
+            if (epoch !== this.enableEpoch || job.is_cancelled()) return false;
             if (outcome.status === 'ok') {
                 this.handleSaveOutcome(outcome.path);
                 return true;
             }
             return false;
         } catch {
-            Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
+            if (epoch === this.enableEpoch && !job.is_cancelled()) {
+                Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
+            }
             return false;
+        } finally {
+            done();
         }
     }
 
     private async combineLatestClips(direction: StitchDirection): Promise<boolean> {
+        if (this.clipStitchCancel) return false;
         const list = this.clips.items;
         if (list.length < 2) return false;
         // Chronological order: older first, latest second
@@ -598,13 +782,21 @@ export default class Snapin extends Extension {
         if (!first || !second) return false;
         const stitched = stitchImagesRgba([first, second], direction);
         if (!stitched) return false;
+        const {job, epoch, done} = this.registerTask();
+        this.clipStitchCancel = job;
         try {
-            const png = await encodeRgbaPng(stitched, new Gio.Cancellable());
+            const png = await encodeRgbaPng(stitched, job);
+            if (epoch !== this.enableEpoch || job.is_cancelled() || this.clipStitchCancel !== job) {
+                return false;
+            }
             copy(png, 'image/png');
             this.recordClip(png, stitched.width, stitched.height);
             return true;
         } catch {
             return false;
+        } finally {
+            if (this.clipStitchCancel === job) this.clipStitchCancel = undefined;
+            done();
         }
     }
 
@@ -615,7 +807,7 @@ export default class Snapin extends Extension {
 
     private async saveImageBytes(bytes: GLib.Bytes, width = 0, height = 0): Promise<boolean> {
         const tr = this.translate();
-        const job = new Gio.Cancellable();
+        const {job, epoch, done} = this.registerTask();
         try {
             const outcome = await runSaveDialog(
                 this.path,
@@ -623,6 +815,7 @@ export default class Snapin extends Extension {
                 bytes,
                 job,
             );
+            if (epoch !== this.enableEpoch || job.is_cancelled()) return false;
             if (outcome.status === 'ok') {
                 this.handleSaveOutcome(outcome.path);
                 return true;
@@ -632,8 +825,12 @@ export default class Snapin extends Extension {
             }
             return false;
         } catch {
-            Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
+            if (epoch === this.enableEpoch && !job.is_cancelled()) {
+                Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
+            }
             return false;
+        } finally {
+            done();
         }
     }
 
@@ -732,10 +929,12 @@ export default class Snapin extends Extension {
                     if (entry) void this.saveImageBytes(entry.bytes, entry.width, entry.height);
                 },
                 remove: id => {
+                    this.cancelClipStitch();
                     this.clips.remove(id);
                     this.indicator?.refresh();
                 },
                 clear: () => {
+                    this.cancelClipStitch();
                     this.clips.clear();
                     this.indicator?.refresh();
                 },
@@ -823,6 +1022,352 @@ export default class Snapin extends Extension {
         }
     }
 
+    private renderPinAnnotations(
+        pin: PinEdit,
+        rect: Rect,
+        annotations: SelectionResult['annotations'],
+        cancel: Gio.Cancellable,
+        framePreset: FramePresetId = 'none',
+    ): Promise<GLib.Bytes> {
+        if (!annotations.length && pin.mime === 'image/png' && framePreset === 'none') {
+            return Promise.resolve(pin.bytes);
+        }
+        return runRenderWorker(
+            this.path,
+            {
+                inputMime: pin.mime,
+                annotations,
+                framePreset,
+                selectionWidth: rect.width,
+                selectionHeight: rect.height,
+                scaleX: pin.width / rect.width,
+                scaleY: pin.height / rect.height,
+            },
+            pin.bytes,
+            cancel,
+        );
+    }
+
+    private async runInlineTextDialog(
+        root: St.Widget,
+        id: number,
+        tr: ReturnType<Snapin['translate']>,
+        initialText: string,
+    ): Promise<string | null> {
+        if (this.state !== 'selecting' || id !== this.generation || !this.grab) return null;
+        this.state = 'dialog';
+        const activeGrab = this.grab;
+        this.grab = undefined;
+        suspendOverlay(root, activeGrab);
+        this.cancel = new Gio.Cancellable();
+        try {
+            const result = await runTextDialog(
+                this.path,
+                {
+                    title: tr('Add Text'),
+                    hint: tr('Ctrl+Enter to confirm · Enter for new line'),
+                    confirmLabel: tr('Confirm'),
+                    cancelLabel: tr('Cancel'),
+                    initialText,
+                },
+                this.cancel,
+            );
+            if (id !== this.generation) return null;
+            this.grab = resumeOverlay(root);
+            this.state = 'selecting';
+            return result;
+        } catch {
+            if (id === this.generation) {
+                this.grab = resumeOverlay(root);
+                this.state = 'selecting';
+                Main.notifyError('Snapin', tr('Text input failed.'));
+            }
+            return null;
+        } finally {
+            if (id === this.generation) this.cancel = undefined;
+        }
+    }
+
+    private launchScreencast(
+        targetRect: Rect,
+        settings: Gio.Settings,
+        tr: ReturnType<Snapin['translate']>,
+        remember: (rect: Rect) => void,
+    ): void {
+        this.stop();
+        this.screencast = new ScreencastSession(
+            this.path,
+            targetRect,
+            tr,
+            {
+                maxSeconds: clampScreencastDuration(settings.get_int('screencast-max-seconds')),
+                fps: clampScreencastFps(settings.get_int('screencast-fps')),
+                format: normalizeScreencastFormat(settings.get_string('screencast-format')),
+            },
+            {
+                onFinish: result => {
+                    this.screencast = undefined;
+                    remember(targetRect);
+                    void this.saveRecordedClip(result);
+                },
+                onCancel: () => {
+                    this.screencast = undefined;
+                },
+                onError: msg => {
+                    this.screencast = undefined;
+                    Main.notifyError('Snapin', msg);
+                },
+            },
+        );
+    }
+
+    private launchScrollCapture(
+        targetRect: Rect,
+        tr: ReturnType<Snapin['translate']>,
+        remember: (rect: Rect) => void,
+    ): void {
+        this.stop();
+        this.scroll = new ScrollSession(targetRect, tr, {
+            onFinish: (mode, png, width, height) => {
+                this.scroll = undefined;
+                this.recordClip(png, width, height);
+                remember(targetRect);
+                if (mode === 'copy') copy(png, 'image/png');
+                else if (mode === 'pin') this.pins?.pinFromBytes(png, 'image/png');
+                else if (mode === 'edit') this.openImageEditor(png, 'image/png');
+                else if (mode === 'save') void this.saveImageBytes(png, width, height);
+            },
+            onCancel: () => {
+                this.scroll = undefined;
+            },
+            onError: () => {
+                this.scroll = undefined;
+                Main.notifyError('Snapin', tr('Capture failed. Try again or use Print.'));
+            },
+        });
+    }
+
+    private async submitPinEdit(
+        pin: PinEdit,
+        {rect, annotations, framePreset, action}: SelectionResult,
+        root: St.Widget,
+        id: number,
+        tr: ReturnType<Snapin['translate']>,
+        cancel: Gio.Cancellable,
+    ): Promise<void> {
+        if (pin.apply && !this.session?.history.isModified) {
+            this.stop();
+            return;
+        }
+        const applyFrame: FramePresetId = pin.apply ? 'none' : framePreset;
+        const {privacy, vectors} = partitionAnnotationsForCommit(annotations);
+        const keepLayers = applyFrame === 'none' && action !== 'save' && vectors.length > 0;
+        const scaleX = pin.width / rect.width;
+        const scaleY = pin.height / rect.height;
+
+        let outBytes: GLib.Bytes;
+        let nextLayers: PinLayerState | null = null;
+        if (keepLayers) {
+            // Burn privacy masks into the base raster first, then render vectors exclusively onto it.
+            const sanitizedBase = await this.renderPinAnnotations(pin, rect, privacy, cancel, 'none');
+            if (id !== this.generation) return;
+            outBytes = await runRenderWorker(
+                this.path,
+                {
+                    inputMime: 'image/png',
+                    annotations: vectors,
+                    framePreset: 'none',
+                    selectionWidth: rect.width,
+                    selectionHeight: rect.height,
+                    scaleX,
+                    scaleY,
+                },
+                sanitizedBase,
+                cancel,
+            );
+            if (id !== this.generation) return;
+            nextLayers = {
+                baseBytes: sanitizedBase,
+                baseWidth: pin.width,
+                baseHeight: pin.height,
+                vectorWidth: rect.width,
+                vectorHeight: rect.height,
+                annotations: vectors,
+            };
+        } else {
+            outBytes = await this.renderPinAnnotations(pin, rect, annotations, cancel, applyFrame);
+            if (id !== this.generation) return;
+        }
+        const outDims = framedDimensions(pin.width, pin.height, applyFrame, Math.max(scaleX, scaleY));
+        if (pin.apply) {
+            if (!pin.apply(outBytes, nextLayers)) throw Error('Pin replacement rejected');
+            this.recordClip(outBytes, pin.width, pin.height, nextLayers ?? undefined);
+            this.stop();
+            return;
+        }
+        if (action === 'copy') {
+            copy(outBytes, 'image/png');
+            this.recordClip(outBytes, outDims.width, outDims.height, nextLayers ?? undefined);
+            this.stop();
+            return;
+        }
+        if (action === 'pin') {
+            this.stop();
+            if (this.pins?.pinFromBytes(outBytes, 'image/png', nextLayers ?? undefined))
+                this.recordClip(outBytes, outDims.width, outDims.height, nextLayers ?? undefined);
+            return;
+        }
+        if (action === 'save') {
+            if (!this.grab) return;
+            this.state = 'dialog';
+            const activeGrab = this.grab;
+            this.grab = undefined;
+            suspendOverlay(root, activeGrab);
+            const outcome = await runSaveDialog(
+                this.path,
+                this.makeSaveSpec(outDims.width, outDims.height),
+                outBytes,
+                cancel,
+            );
+            if (id !== this.generation) return;
+            if (outcome.status === 'ok') {
+                this.recordClip(outBytes, outDims.width, outDims.height);
+                this.handleSaveOutcome(outcome.path);
+                this.stop();
+            } else {
+                if (outcome.status === 'unsupported_format') {
+                    Main.notifyError('Snapin', tr('Selected image format is not supported on this system.'));
+                }
+                this.grab = resumeOverlay(root);
+                this.state = 'selecting';
+            }
+            return;
+        }
+        this.stop();
+    }
+
+    private async submitCaptureSelection(
+        snapshot: Awaited<ReturnType<typeof freeze>>,
+        frame: Frame,
+        region: NonNullable<ReturnType<typeof crop>>,
+        {rect, annotations, framePreset, action}: SelectionResult,
+        root: St.Widget,
+        id: number,
+        tr: ReturnType<Snapin['translate']>,
+        cancel: Gio.Cancellable,
+        remember: (r: Rect) => void,
+    ): Promise<void> {
+        const relVisible = region.visible.map(r => ({
+            ...r,
+            x: r.x - region.pixels.x,
+            y: r.y - region.pixels.y,
+        }));
+        const scaleX = region.pixels.width / rect.width;
+        const scaleY = region.pixels.height / rect.height;
+        const outDims = framedDimensions(
+            region.pixels.width,
+            region.pixels.height,
+            framePreset,
+            Math.max(scaleX, scaleY),
+        );
+
+        if (action === 'pin' || action === 'copy') {
+            const {privacy, vectors} = partitionAnnotationsForCommit(annotations);
+            const keepLayers = framePreset === 'none' && vectors.length > 0;
+            let bytes: GLib.Bytes | null;
+            let pinLayers: PinLayerState | undefined;
+            if (keepLayers) {
+                const rawCrop = await encode(snapshot, region.pixels, region.visible, cancel);
+                if (id !== this.generation || cancel.is_cancelled()) return;
+                const sanitizedBase =
+                    privacy.length > 0
+                        ? await runRenderWorker(
+                              this.path,
+                              {
+                                  annotations: privacy,
+                                  framePreset: 'none',
+                                  visible: relVisible,
+                                  selectionWidth: rect.width,
+                                  selectionHeight: rect.height,
+                                  scaleX,
+                                  scaleY,
+                              },
+                              rawCrop,
+                              cancel,
+                          )
+                        : rawCrop;
+                if (id !== this.generation || cancel.is_cancelled()) return;
+                bytes = await runRenderWorker(
+                    this.path,
+                    {
+                        annotations: vectors,
+                        framePreset: 'none',
+                        visible: relVisible,
+                        selectionWidth: rect.width,
+                        selectionHeight: rect.height,
+                        scaleX,
+                        scaleY,
+                    },
+                    sanitizedBase,
+                    cancel,
+                );
+                if (id !== this.generation || !bytes) return;
+                pinLayers = {
+                    baseBytes: sanitizedBase,
+                    baseWidth: region.pixels.width,
+                    baseHeight: region.pixels.height,
+                    vectorWidth: rect.width,
+                    vectorHeight: rect.height,
+                    annotations: vectors,
+                };
+            } else {
+                bytes = await this.encodeSelection(snapshot, frame, rect, annotations, cancel, framePreset);
+                if (id !== this.generation || !bytes) return;
+            }
+            if (action === 'copy') {
+                copy(bytes);
+                this.recordClip(bytes, outDims.width, outDims.height, pinLayers);
+                remember(rect);
+                this.stop();
+                return;
+            }
+            this.stop();
+            if (this.pins?.pinFromBytes(bytes, 'image/png', pinLayers)) {
+                this.recordClip(bytes, outDims.width, outDims.height, pinLayers);
+                remember(rect);
+            }
+            return;
+        }
+        const bytes = await this.encodeSelection(snapshot, frame, rect, annotations, cancel, framePreset);
+        if (id !== this.generation || !bytes) return;
+        if (action === 'save') {
+            if (!this.grab) return;
+            this.state = 'dialog';
+            const activeGrab = this.grab;
+            this.grab = undefined;
+            suspendOverlay(root, activeGrab);
+            const outcome = await runSaveDialog(
+                this.path,
+                this.makeSaveSpec(outDims.width, outDims.height),
+                bytes,
+                cancel,
+            );
+            if (id !== this.generation) return;
+            if (outcome.status === 'ok') {
+                this.recordClip(bytes, outDims.width, outDims.height);
+                this.handleSaveOutcome(outcome.path);
+                remember(rect);
+                this.stop();
+            } else {
+                if (outcome.status === 'unsupported_format') {
+                    Main.notifyError('Snapin', tr('Selected image format is not supported on this system.'));
+                }
+                this.grab = resumeOverlay(root);
+                this.state = 'selecting';
+            }
+        }
+    }
+
     private async start(pin?: PinEdit) {
         if (this.scroll) this.scroll.abort();
         if (this.screencast) this.screencast.abort();
@@ -886,283 +1431,34 @@ export default class Snapin extends Extension {
                 }));
             }
 
-            const editText = async (initialText: string): Promise<string | null> => {
-                if (this.state !== 'selecting' || id !== this.generation || !this.grab) return null;
-                this.state = 'dialog';
-                const activeGrab = this.grab;
-                this.grab = undefined;
-                suspendOverlay(root, activeGrab);
-                this.cancel = new Gio.Cancellable();
-                try {
-                    const result = await runTextDialog(
-                        this.path,
-                        {
-                            title: tr('Add Text'),
-                            hint: tr('Ctrl+Enter to confirm · Enter for new line'),
-                            confirmLabel: tr('Confirm'),
-                            cancelLabel: tr('Cancel'),
-                            initialText,
-                        },
-                        this.cancel,
-                    );
-                    if (id !== this.generation) return null;
-                    this.grab = resumeOverlay(root);
-                    this.state = 'selecting';
-                    return result;
-                } catch {
-                    if (id === this.generation) {
-                        this.grab = resumeOverlay(root);
-                        this.state = 'selecting';
-                        Main.notifyError('Snapin', tr('Text input failed.'));
-                    }
-                    return null;
-                } finally {
-                    if (id === this.generation) this.cancel = undefined;
-                }
-            };
-
-            const submit = async ({rect, annotations, framePreset, action}: SelectionResult) => {
+            const submit = async (result: SelectionResult) => {
                 if (this.state !== 'selecting' || id !== this.generation) return;
                 try {
-                    const region = crop(rect, frame);
+                    const region = crop(result.rect, frame);
                     if (!region) return;
                     this.state = 'exporting';
-                    this.cancel = new Gio.Cancellable();
+                    const cancel = (this.cancel = new Gio.Cancellable());
                     if (pin) {
-                        if (pin.apply && !this.session?.history.canUndo) {
-                            this.stop();
-                            return;
-                        }
-                        const applyFrame: FramePresetId = pin.apply ? 'none' : framePreset;
-                        const outBytes =
-                            annotations.length || pin.mime !== 'image/png' || applyFrame !== 'none'
-                                ? await runRenderWorker(
-                                      this.path,
-                                      {
-                                          inputMime: pin.mime,
-                                          annotations,
-                                          framePreset: applyFrame,
-                                          selectionWidth: rect.width,
-                                          selectionHeight: rect.height,
-                                          scaleX: pin.width / rect.width,
-                                          scaleY: pin.height / rect.height,
-                                      },
-                                      pin.bytes,
-                                      this.cancel,
-                                  )
-                                : pin.bytes;
-                        if (id !== this.generation) return;
-                        const outDims = framedDimensions(pin.width, pin.height, applyFrame, Math.max(pin.width / rect.width, pin.height / rect.height));
-                        const {privacy, vectors} = partitionAnnotationsForCommit(annotations);
-                        let nextLayers: PinLayerState | null = null;
-                        if (applyFrame === 'none' && action !== 'save' && vectors.length > 0) {
-                            // Burn any new privacy masks irreversibly into the base raster first.
-                            const sanitizedBase =
-                                privacy.length > 0 || pin.mime !== 'image/png'
-                                    ? await runRenderWorker(
-                                          this.path,
-                                          {
-                                              inputMime: pin.mime,
-                                              annotations: privacy,
-                                              framePreset: 'none',
-                                              selectionWidth: rect.width,
-                                              selectionHeight: rect.height,
-                                              scaleX: pin.width / rect.width,
-                                              scaleY: pin.height / rect.height,
-                                          },
-                                          pin.bytes,
-                                          this.cancel,
-                                      )
-                                    : pin.bytes;
-                            if (id !== this.generation) return;
-                            nextLayers = {
-                                baseBytes: sanitizedBase,
-                                baseWidth: pin.width,
-                                baseHeight: pin.height,
-                                vectorWidth: rect.width,
-                                vectorHeight: rect.height,
-                                annotations: vectors,
-                            };
-                        }
-                        if (pin.apply) {
-                            if (!pin.apply(outBytes, nextLayers)) throw Error('Pin replacement rejected');
-                            this.recordClip(outBytes, pin.width, pin.height, nextLayers ?? undefined);
-                            this.stop();
-                            return;
-                        }
-                        if (action === 'copy') {
-                            copy(outBytes, 'image/png');
-                            this.recordClip(outBytes, outDims.width, outDims.height, nextLayers ?? undefined);
-                            this.stop();
-                            return;
-                        }
-                        if (action === 'pin') {
-                            this.stop();
-                            if (this.pins?.pinFromBytes(outBytes, 'image/png', nextLayers ?? undefined))
-                                this.recordClip(outBytes, outDims.width, outDims.height, nextLayers ?? undefined);
-                            return;
-                        }
-                        if (action === 'save') {
-                            if (!this.grab) return;
-                            this.state = 'dialog';
-                            const activeGrab = this.grab;
-                            this.grab = undefined;
-                            suspendOverlay(root, activeGrab);
-                            const outcome = await runSaveDialog(
-                                this.path,
-                                this.makeSaveSpec(outDims.width, outDims.height),
-                                outBytes,
-                                this.cancel,
-                            );
-                            if (id !== this.generation) return;
-                            if (outcome.status === 'ok') {
-                                this.recordClip(outBytes, outDims.width, outDims.height);
-                                this.handleSaveOutcome(outcome.path);
-                                this.stop();
-                            } else {
-                                if (outcome.status === 'unsupported_format') {
-                                    Main.notifyError('Snapin', tr('Selected image format is not supported on this system.'));
-                                }
-                                this.grab = resumeOverlay(root);
-                                this.state = 'selecting';
-                            }
-                            return;
-                        }
-                        this.stop();
+                        await this.submitPinEdit(pin, result, root, id, tr, cancel);
                         return;
                     }
-                    if (action === 'record' && !pin) {
-                        const targetRect = {...rect};
-                        this.stop();
-                        this.screencast = new ScreencastSession(
-                            this.path,
-                            targetRect,
-                            tr,
-                            {
-                                maxSeconds: clampScreencastDuration(settings.get_int('screencast-max-seconds')),
-                                fps: clampScreencastFps(settings.get_int('screencast-fps')),
-                                format: normalizeScreencastFormat(settings.get_string('screencast-format')),
-                            },
-                            {
-                                onFinish: result => {
-                                    this.screencast = undefined;
-                                    remember(targetRect);
-                                    void this.saveRecordedClip(result);
-                                },
-                                onCancel: () => {
-                                    this.screencast = undefined;
-                                },
-                                onError: msg => {
-                                    this.screencast = undefined;
-                                    Main.notifyError('Snapin', msg);
-                                },
-                            },
-                        );
+                    if (result.action === 'record') {
+                        this.launchScreencast({...result.rect}, settings, tr, remember);
                         return;
                     }
-                    if (action === 'scroll' && !pin) {
-                        const targetRect = {...rect};
-                        this.stop();
-                        this.scroll = new ScrollSession(targetRect, tr, {
-                            onFinish: (mode, png, width, height) => {
-                                this.scroll = undefined;
-                                this.recordClip(png, width, height);
-                                remember(targetRect);
-                                if (mode === 'copy') copy(png, 'image/png');
-                                else if (mode === 'pin') this.pins?.pinFromBytes(png, 'image/png');
-                                else if (mode === 'edit') this.openImageEditor(png, 'image/png');
-                                else if (mode === 'save') void this.saveImageBytes(png, width, height);
-                            },
-                            onCancel: () => {
-                                this.scroll = undefined;
-                            },
-                            onError: () => {
-                                this.scroll = undefined;
-                                Main.notifyError('Snapin', tr('Capture failed. Try again or use Print.'));
-                            },
-                        });
+                    if (result.action === 'scroll') {
+                        this.launchScrollCapture({...result.rect}, tr, remember);
                         return;
                     }
                     if (!snapshot) throw Error('Missing capture');
-                    const bytes = await this.encodeSelection(snapshot, frame, rect, annotations, this.cancel, framePreset);
-                    if (id !== this.generation || !bytes) return;
-                    const outDims = framedDimensions(
-                        region.pixels.width,
-                        region.pixels.height,
-                        framePreset,
-                        Math.max(region.pixels.width / rect.width, region.pixels.height / rect.height),
-                    );
-
-                    if (action === 'pin' || action === 'copy') {
-                        const {privacy, vectors} = partitionAnnotationsForCommit(annotations);
-                        let pinLayers: PinLayerState | undefined;
-                        if (framePreset === 'none' && vectors.length > 0) {
-                            const sanitizedBase = await this.encodeSelection(
-                                snapshot,
-                                frame,
-                                rect,
-                                privacy,
-                                this.cancel,
-                                'none',
-                            );
-                            if (id !== this.generation) return;
-                            if (sanitizedBase) {
-                                pinLayers = {
-                                    baseBytes: sanitizedBase,
-                                    baseWidth: region.pixels.width,
-                                    baseHeight: region.pixels.height,
-                                    vectorWidth: rect.width,
-                                    vectorHeight: rect.height,
-                                    annotations: vectors,
-                                };
-                            }
-                        }
-                        if (action === 'copy') {
-                            copy(bytes);
-                            this.recordClip(bytes, outDims.width, outDims.height, pinLayers);
-                            remember(rect);
-                            this.stop();
-                            return;
-                        }
-                        this.stop();
-                        if (this.pins?.pinFromBytes(bytes, 'image/png', pinLayers)) {
-                            this.recordClip(bytes, outDims.width, outDims.height, pinLayers);
-                            remember(rect);
-                        }
-                        return;
-                    }
-                    if (action === 'save') {
-                        if (!this.grab) return;
-                        this.state = 'dialog';
-                        const activeGrab = this.grab;
-                        this.grab = undefined;
-                        suspendOverlay(root, activeGrab);
-                        const outcome = await runSaveDialog(
-                            this.path,
-                            this.makeSaveSpec(outDims.width, outDims.height),
-                            bytes,
-                            this.cancel,
-                        );
-                        if (id !== this.generation) return;
-                        if (outcome.status === 'ok') {
-                            this.recordClip(bytes, outDims.width, outDims.height);
-                            this.handleSaveOutcome(outcome.path);
-                            remember(rect);
-                            this.stop();
-                        } else {
-                            if (outcome.status === 'unsupported_format') {
-                                Main.notifyError('Snapin', tr('Selected image format is not supported on this system.'));
-                            }
-                            this.grab = resumeOverlay(root);
-                            this.state = 'selecting';
-                        }
-                    }
+                    await this.submitCaptureSelection(snapshot, frame, region, result, root, id, tr, cancel, remember);
                 } catch {
                     if (id !== this.generation) return;
+                    const currentState: string = this.state;
                     if (pin) {
                         this.state = 'selecting';
                         this.session?.showError(tr('Could not edit this pin. The original is unchanged.'));
-                    } else if (action === 'save' && this.state === 'dialog') {
+                    } else if (result.action === 'save' && currentState === 'dialog') {
                         this.grab = resumeOverlay(root);
                         this.state = 'selecting';
                         Main.notifyError('Snapin', tr('Save failed. Choose another location and try again.'));
@@ -1212,26 +1508,7 @@ export default class Snapin extends Extension {
                         if (id !== this.generation) return {status: 'failed'};
                         if (pin) {
                             if (pin.width * pin.height > 16_000_000) return {status: 'large'};
-                            return recognize(
-                                async () =>
-                                    annotations.length || pin.mime !== 'image/png'
-                                        ? await runRenderWorker(
-                                              this.path,
-                                              {
-                                                  inputMime: pin.mime,
-                                                  annotations,
-                                                  selectionWidth: rect.width,
-                                                  selectionHeight: rect.height,
-                                                  scaleX: pin.width / rect.width,
-                                                  scaleY: pin.height / rect.height,
-                                              },
-                                              pin.bytes,
-                                              job,
-                                          )
-                                        : pin.bytes,
-                                language,
-                                job,
-                            );
+                            return recognize(() => this.renderPinAnnotations(pin, rect, annotations, job), language, job);
                         }
                         const region = crop(rect, frame);
                         if (!snapshot || !region) return {status: 'failed'};
@@ -1242,26 +1519,7 @@ export default class Snapin extends Extension {
                     scanQr: async (rect, annotations, job) => {
                         if (id !== this.generation) return {status: 'failed'};
                         if (pin) {
-                            return scanCodes(
-                                this.path,
-                                async () =>
-                                    annotations.length || pin.mime !== 'image/png'
-                                        ? await runRenderWorker(
-                                              this.path,
-                                              {
-                                                  inputMime: pin.mime,
-                                                  annotations,
-                                                  selectionWidth: rect.width,
-                                                  selectionHeight: rect.height,
-                                                  scaleX: pin.width / rect.width,
-                                                  scaleY: pin.height / rect.height,
-                                              },
-                                              pin.bytes,
-                                              job,
-                                          )
-                                        : pin.bytes,
-                                job,
-                            );
+                            return scanCodes(this.path, () => this.renderPinAnnotations(pin, rect, annotations, job), job);
                         }
                         const region = crop(rect, frame);
                         if (!snapshot || !region) return {status: 'failed'};
@@ -1276,30 +1534,14 @@ export default class Snapin extends Extension {
                         const activeRect = this.session?.rect;
                         const activeAnns = this.session?.history.items ?? [];
                         if (!activeRect || activeRect.width <= 0 || activeRect.height <= 0) return null;
-                        if (pin) {
-                            return activeAnns.length || pin.mime !== 'image/png'
-                                ? await runRenderWorker(
-                                      this.path,
-                                      {
-                                          inputMime: pin.mime,
-                                          annotations: activeAnns,
-                                          selectionWidth: activeRect.width,
-                                          selectionHeight: activeRect.height,
-                                          scaleX: pin.width / activeRect.width,
-                                          scaleY: pin.height / activeRect.height,
-                                      },
-                                      pin.bytes,
-                                      job,
-                                  )
-                                : pin.bytes;
-                        }
+                        if (pin) return await this.renderPinAnnotations(pin, activeRect, activeAnns, job);
                         if (!snapshot) return null;
                         return await this.encodeSelection(snapshot, frame, activeRect, activeAnns, job);
                     }),
                     onRecentStylesChange: styles => {
                         settings.set_string('recent-styles', serializeRecentStyles(styles));
                     },
-                    editText,
+                    editText: initialText => this.runInlineTextDialog(root, id, tr, initialText),
                     pickColor: async (px, py) => snapshot ? pickColorFromSnapshot(snapshot, frame, px, py) : null,
                     sampleMosaic: async (rect, ann) => {
                         if (id !== this.generation) return [];

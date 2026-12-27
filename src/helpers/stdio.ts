@@ -40,12 +40,15 @@ export async function readStdinText(): Promise<string> {
     return raw.length > 0 ? new TextDecoder().decode(raw) : '';
 }
 
-export async function writeStdoutText(text: string): Promise<void> {
+export async function writeStdoutBytes(bytes: Uint8Array): Promise<void> {
     const {Output} = await unixStreams();
     const stdout = new Output({fd: 1, close_fd: false}) as Gio.OutputStream;
-    const encoded = new TextEncoder().encode(text);
-    if (encoded.length > 0) stdout.write_all(encoded, null);
+    if (bytes.length > 0) stdout.write_all(bytes, null);
     stdout.flush(null);
+}
+
+export async function writeStdoutText(text: string): Promise<void> {
+    await writeStdoutBytes(new TextEncoder().encode(text));
 }
 
 export async function createStdoutWriter(): Promise<(line: string) => void> {

@@ -49,7 +49,7 @@ export async function probe(ext){
     await delay(1800);
     Main.overview.hide();
     await delay(500);
-    const seat=global.stage.context.get_backend().get_default_seat();
+    const seat=(global.stage.context?.get_backend?.() ?? Clutter.get_default_backend()).get_default_seat();
     const keyboard=seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
     const mouse=seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
     const key=k=>{
@@ -128,7 +128,7 @@ export async function probe(ext){
     }
 
     async function checkPreferences() {
-        const proc=Gio.Subprocess.new(['env','GI_TYPELIB_PATH=/usr/lib/gnome-shell/girepository-1.0','LD_LIBRARY_PATH=/usr/lib/gnome-shell','gjs','-m',GLib.getenv('SNAPIN_PREFS_CHECK'),ext.path],0);
+        const proc=Gio.Subprocess.new(['env','GI_TYPELIB_PATH=/usr/lib/gnome-shell/girepository-1.0:/usr/lib64/gnome-shell/girepository-1.0','LD_LIBRARY_PATH=/usr/lib/gnome-shell:/usr/lib64/gnome-shell','gjs','-m',GLib.getenv('SNAPIN_PREFS_CHECK'),ext.path],0);
         await new Promise((resolve,reject)=>proc.wait_check_async(null,(_,res)=>{
             try{resolve(proc.wait_check_finish(res));}catch(e){reject(e);}
         }));
@@ -178,8 +178,12 @@ export async function probe(ext){
             }
         }
         s.addAnnotation({type:'redact',x:60,y:150,width:80,height:50,color:'#000000'});
+        s.addAnnotation({type:'loupe',x:100,y:175,radius:22,zoom:2,color:'#ffffff',strokeWidth:2});
         await close(Clutter.KEY_F3);
         const pins = ext.pins, pin = pins.pins[0];
+        const black = bytes => samplePixel(decodePngBytes(bytes),150,260).join() === '0,0,0,255';
+        assert(black(pin.bytes),'redact under loupe stays black in display PNG');
+        assert(black(pin.layers.baseBytes),'opaque redaction burned into base');
         board.hide();
         const focus = async p => {
             await delay(480);
@@ -198,14 +202,13 @@ export async function probe(ext){
         key(Clutter.KEY_e);
         await until(() => ext.session?.toolbar.mapped,'E editor');
         const items = ext.session.history.items;
-        assert(items.map(a=>a.type).join() === 'rect,arrow','only vectors restored');
-        const black = bytes => samplePixel(decodePngBytes(bytes),150,260).join() === '0,0,0,255';
+        assert(items.map(a=>a.type).join() === 'rect,arrow,loupe','only vectors restored');
         assert(black(pin.layers.baseBytes),'opaque redaction burned into base');
         ext.session.selectAnnotation(items[1].id);
         key(Clutter.KEY_Delete);
-        await until(() => ext.session.history.items.length === 1,'remove existing arrow');
+        await until(() => ext.session.history.items.length === 2,'remove existing arrow');
         await close(Clutter.KEY_Return);
-        assert(pin.layers.annotations.length === 1 && pin.layers.annotations[0].type === 'rect' &&
+        assert(pin.layers.annotations.length === 2 && pin.layers.annotations[0].type === 'rect' &&
             black(pin.bytes) && black(pin.layers.baseBytes),'apply keeps sanitized pixels');
         console.log('SNAPIN_V20_PRIVACY_OK');
         await focus(pin);
@@ -224,6 +227,21 @@ export async function probe(ext){
         key(Clutter.KEY_x);
         await until(() => wipe.compare.showDiff && wipe.bytes !== before,'X diff');
         assert(samplePixel(decodePngBytes(wipe.bytes),5,5).join() === '255,46,136,255','diff heatmap');
+        // P0-2: D -> E -> redact -> apply converts compare pin to normal pin, preserves clipboard, and Left/X never revert.
+        clipboard.set_text(type,'compare-sentinel');
+        key(Clutter.KEY_e);
+        await until(() => ext.session?.toolbar.mapped,'E on compare pin');
+        ext.session.addAnnotation({type:'redact',x:0,y:0,width:60,height:60,color:'#000000'});
+        await close(Clutter.KEY_Return);
+        assert(!wipe.compare,'compare pin converted to normal pin on edit apply');
+        assert(samplePixel(decodePngBytes(wipe.bytes),5,5).join() === '0,0,0,255','compare edit redaction applied');
+        await focus(wipe);
+        key(Clutter.KEY_Left);
+        key(Clutter.KEY_x);
+        await delay(120);
+        assert(samplePixel(decodePngBytes(wipe.bytes),5,5).join() === '0,0,0,255','Left/X after compare edit never revert redaction');
+        const clipAfterCompareEdit = await new Promise(resolve => clipboard.get_text(type, (_, t) => resolve(t)));
+        assert(clipAfterCompareEdit === 'compare-sentinel','compare edit apply did not touch clipboard');
         const json = pins.exportBoardJson();
         pins.closeAllPins();
         assert(!pins.count && pins.importBoardJson(json) === 3,'restore board');
@@ -897,9 +915,9 @@ export async function probe(ext){
     board.hide();
     await delay(150);
     const indicator=ext.indicator;
-    const [ix,iy]=indicator.button.get_transformed_position();
     for (const language of ['zh_CN','en']) {
         ext.getSettings().set_string('language',language);
+        const [ix,iy]=indicator.button.get_transformed_position();
         await click(ix+indicator.button.width/2,iy+indicator.button.height/2);
         await until(()=>indicator.menu.isOpen,'open panel by click');
         await delay(150);

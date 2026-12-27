@@ -81,6 +81,48 @@ export function checkPinBudget(
     return {ok: true};
 }
 
+// Pre-decode budget check for A/B compare pins before allocating RGBA frames or output buffers.
+export function checkCompareBudget(
+    existingPixels: number,
+    existingCount: number,
+    widthA: number,
+    heightA: number,
+    widthB: number,
+    heightB: number,
+    inFlightPixels = 0,
+    inFlightCount = 0,
+    existingCompareBufferPixels = 0,
+    inFlightCompareBufferPixels = 0,
+): BudgetResult {
+    const dimA = checkImageDimensions(widthA, heightA);
+    if (!dimA.ok) return dimA;
+    const dimB = checkImageDimensions(widthB, heightB);
+    if (!dimB.ok) return dimB;
+    const outW = Math.max(widthA, widthB);
+    const outH = Math.max(heightA, heightB);
+    const outDim = checkImageDimensions(outW, outH);
+    if (!outDim.ok) return outDim;
+    const outPixels = outW * outH;
+    if (existingCount + inFlightCount >= PIN_LIMITS.maxPins) {
+        return {ok: false, reason: 'budget_exhausted'};
+    }
+    if (existingPixels + inFlightPixels + outPixels > PIN_LIMITS.maxTotalPixels) {
+        return {ok: false, reason: 'budget_exhausted'};
+    }
+    const totalRetainedPixels =
+        existingPixels +
+        inFlightPixels +
+        outPixels +
+        existingCompareBufferPixels +
+        inFlightCompareBufferPixels +
+        widthA * heightA +
+        widthB * heightB;
+    if (totalRetainedPixels > PIN_LIMITS.maxTotalPixels * 2) {
+        return {ok: false, reason: 'budget_exhausted'};
+    }
+    return {ok: true};
+}
+
 // Reserve a caption above and room for both toolbar rows below the image.
 export function pinEditorRect(width: number, height: number, monitor: Rect): Rect {
     const availableHeight = Math.max(1, monitor.height - 240);

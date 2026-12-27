@@ -1,6 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {communicateSubprocess} from './process.js';
+import {communicateSubprocessBounded} from './process.js';
 import {
     type OcrLanguage,
     type OcrResult,
@@ -20,12 +20,13 @@ export async function probeOcr(job: Gio.Cancellable): Promise<OcrEngine> {
         (GLib.file_test(local, GLib.FileTest.IS_EXECUTABLE) ? local : null);
     if (!engine) return {status: 'missing'};
     try {
-        const available = await communicateSubprocess(
+        const available = await communicateSubprocessBounded(
             [engine, '--list-langs'],
             GLib.Bytes.new(new Uint8Array()),
+            64 * 1024,
             job,
         );
-        if (available.exitCode !== 0 || !available.stdout) return {status: 'failed'};
+        if (available.truncated || available.exitCode !== 0 || !available.stdout) return {status: 'failed'};
         const packs = languages(new TextDecoder().decode(available.stdout.get_data() ?? new Uint8Array()));
         return {status: 'ready', engine, packs};
     } catch {
@@ -56,14 +57,15 @@ export async function recognize(
         if (!tesseractLang) return {status: 'languages', packs};
         const png = await image();
         if (!png || job.is_cancelled()) return {status: expired ? 'timeout' : 'failed'};
-        const result = await communicateSubprocess(
+        const result = await communicateSubprocessBounded(
             [engine, 'stdin', 'stdout', '-l', tesseractLang, '--psm', '6'],
             png,
+            1024 * 1024,
             job,
         );
+        if (result.truncated) return {status: 'large'};
         if (result.exitCode !== 0) return {status: 'failed'};
         if (!result.stdout?.get_size()) return {status: 'empty'};
-        if (result.stdout.get_size() > 1024 * 1024) return {status: 'large'};
         const decoded = decodeResult(result.stdout.get_data() ?? new Uint8Array());
         return decoded.status === 'ok' ? {...decoded, packs} : decoded;
     } catch {

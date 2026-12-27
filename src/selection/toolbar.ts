@@ -92,6 +92,11 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
     const styles = surface('snapin-properties');
     const primary = new St.BoxLayout({style_class: 'snapin-toolbar-row'});
     bar.add_child(primary);
+    bar.connect('notify::width', () => {
+        if (!bar.visible || !state || bar.width <= 0) return;
+        const p = placeToolbar(state.rect, {width: bar.width, height: Math.max(1, bar.height)}, monitors, 14);
+        if (Math.round(bar.x) !== p.x || Math.round(bar.y) !== p.y) bar.set_position(p.x, p.y);
+    });
     const tooltip = new St.Label({style_class: 'snapin-caption', visible: false, reactive: false});
     root.add_child(tooltip);
     const tools = new Map<ToolKind, St.Button>();
@@ -460,6 +465,10 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
             });
         }
     }
+    function ensureStyles(actor: Clutter.Actor) {
+        if (actor instanceof St.Widget) actor.ensure_style();
+        for (const child of actor.get_children()) ensureStyles(child);
+    }
     function refresh(next: State) {
         state = next;
         if (!bar.visible) {
@@ -494,6 +503,7 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
             !state.editing &&
             !['select', 'picker', 'mosaic', 'blur', 'spotlight'].includes(target);
         if (styles.visible) updateStyles();
+        ensureStyles(bar);
         const [, width] = bar.get_preferred_width(-1);
         const [, height] = bar.get_preferred_height(width);
         const p = placeToolbar(state.rect, {width, height}, monitors, 14);
@@ -501,6 +511,7 @@ export function createToolbar(root: St.Widget, monitors: Rect[], tr: Translator,
         if (!styles.visible && !popup.visible) return;
         const box = popup.visible ? popup : styles;
         const screen = selectionMonitor(state.rect, monitors);
+        ensureStyles(box);
         const [, w] = box.get_preferred_width(-1);
         const [, h] = box.get_preferred_height(w);
         const top = p.y - h - 8,

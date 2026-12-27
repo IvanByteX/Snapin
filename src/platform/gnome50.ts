@@ -672,6 +672,35 @@ export function decodeThumbnail(bytes: GLib.Bytes, maxW = 196, maxH = 112): St.I
     }
 }
 
+export function rgbaToImageContent(rgba: {
+    width: number;
+    height: number;
+    data: Uint8Array;
+    rowstride?: number;
+}): St.ImageContent | null {
+    if (rgba.width <= 0 || rgba.height <= 0 || rgba.data.length === 0) return null;
+    const rowstride = rgba.rowstride ?? rgba.width * 4;
+    try {
+        const content = St.ImageContent.new_with_preferred_size(rgba.width, rgba.height) as St.ImageContent;
+        const ok = setImageContentBytes(
+            content as unknown as {set_bytes: (...args: unknown[]) => boolean},
+            global.stage as unknown as {context?: {get_backend?: () => {get_cogl_context?: () => unknown}}},
+            GLib.Bytes.new(rgba.data),
+            Cogl.PixelFormat.RGBA_8888,
+            rgba.width,
+            rgba.height,
+            rowstride,
+        );
+        return ok ? content : null;
+    } catch {
+        return null;
+    }
+}
+
+export function fastBase64Encode(raw: Uint8Array): string {
+    return raw.length > 0 ? GLib.base64_encode(raw) : '';
+}
+
 export type PinTransformOp = 'none' | 'rotate90' | 'flipH' | 'flipV';
 
 export function transformPinImage(

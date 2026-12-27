@@ -175,11 +175,17 @@ export function createPanel(
         history.menu.addMenuItem(clear);
     }
 
-    function refresh() {
+    function refresh(forceHistory = false) {
         const tr = translate();
         shot.update(tr('Capture'));
         pin.update(tr('Pin to Screen'));
-        refreshHistory(tr);
+        const list = clips.items;
+        history.label.text = list.length
+            ? tr('Screenshot Clipboard (%1)').replace('%1', String(list.length))
+            : tr('Screenshot Clipboard');
+        historyHint.text = formatAcceleratorLabel(shortcut('shortcut-clipboard'));
+        // Defer submenu row & thumbnail construction until the menu is actually open.
+        if (menu.isOpen || forceHistory) refreshHistory(tr);
         toggle.update(pins.anyShown ? tr('Hide All Pins') : tr('Show All Pins'));
         toggle.row.setSensitive(pins.count > 0);
         arrange.update(tr('Arrange Side-by-Side'));
@@ -198,11 +204,11 @@ export function createPanel(
             menu.close(0);
             return;
         }
-        refresh();
+        refresh(true);
         menu.open(0);
         history.menu.open(0);
     }
-    menu.connect('open-state-changed', (_, open) => { if (open) refresh(); });
+    menu.connect('open-state-changed', (_, open) => { if (open) refresh(true); });
     Main.panel.addToStatusArea('snapin', button, 0, 'right');
     refresh();
     return {button, menu, shot, pin, history, toggle, restore, prefs, refresh, toggleClipboard, destroy: () => button.destroy()};

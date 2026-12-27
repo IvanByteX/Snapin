@@ -8,11 +8,16 @@ import {placeToolbar} from '../annotation/model.js';
 import type {Translator} from '../i18n/index.js';
 import {iconButton, surfaceTheme} from '../platform/controls.js';
 import {addPinChrome, monitorsInfo, raisePinChrome, removePinChrome} from '../platform/gnome50.js';
-import {communicateSubprocess} from '../platform/process.js';
+import {runCancellableSubprocess} from '../platform/process.js';
 import {
     SCREENCAST_LIMITS,
+    buildFfmpegGifArgs,
+    buildFfmpegMp4Args,
+    buildFfmpegWebmArgs,
+    buildTranscodeOutputPath,
     clampScreencastDuration,
     clampScreencastFps,
+    detectRecordedFormat,
     formatRecordingClock,
     isSafeRuntimeBufferPath,
     type ScreencastFormat,
@@ -29,6 +34,9 @@ export interface ScreencastCallbacks {
     onCancel: () => void;
     onError: (message: string) => void;
 }
+
+type ScreencastPhase = 'starting' | 'recording' | 'stopping' | 'transcoding' | 'done';
+type PendingIntent = 'none' | 'finish' | 'abort' | 'dispose';
 
 function callScreencast(
     method: string,
@@ -79,16 +87,22 @@ export class ScreencastSession {
     private stopBtn: St.Button;
     private cancelBtn: St.Button;
     private tickId = 0;
-    private elapsedSec = 0;
-    private recording = false;
-    private stopping = false;
-    private disposed = false;
+    private startMonotonicUs = 0;
+    private lastShownSec = -1;
+    private lastSizeCheckUs = 0;
+    private phase: ScreencastPhase = 'starting';
+    private pendingAction: PendingIntent = 'none';
+    private terminalSent = false;
+    private uiDestroyed = false;
+    private uiCleanupIdleId = 0;
     private recordedPath = '';
     private transcodedPath = '';
     private cancel = new Gio.Cancellable();
+    private startPromise?: Promise<void>;
+    private finishPromise?: Promise<void>;
 
     constructor(
-        private readonly extPath: string,
+        _extPath: string,
         private readonly rect: Rect,
         private readonly tr: Translator,
         options: {maxSeconds: number; fps: number; format: ScreencastFormat},
@@ -140,11 +154,82 @@ export class ScreencastSession {
         raisePinChrome(this.hud);
         this.positionHud();
 
-        void this.startRecording();
+        this.startPromise = this.startRecording();
+    }
+
+    private clearTick(): void {
+        if (this.tickId) {
+            GLib.Source.remove(this.tickId);
+            this.tickId = 0;
+        }
+    }
+
+    private destroyUi(immediate = false): void {
+        this.clearTick();
+        if (this.uiDestroyed) {
+            if (immediate && this.uiCleanupIdleId) {
+                GLib.Source.remove(this.uiCleanupIdleId);
+                this.uiCleanupIdleId = 0;
+                removePinChrome(this.hud);
+                this.hud.destroy();
+                this.border.destroy();
+            }
+            return;
+        }
+        this.uiDestroyed = true;
+        this.hud.hide();
+        this.hud.reactive = false;
+        this.border.hide();
+        if (immediate) {
+            removePinChrome(this.hud);
+            this.hud.destroy();
+            this.border.destroy();
+            return;
+        }
+        // Defer detaching a newly added HUD until after the current Clutter layout pass
+        // to avoid St-CRITICAL when abort() is called on the same frame as construction.
+        const hud = this.hud;
+        const border = this.border;
+        this.uiCleanupIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this.uiCleanupIdleId = 0;
+            removePinChrome(hud);
+            hud.destroy();
+            border.destroy();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    private isAbortedOrDisposed(): boolean {
+        return this.pendingAction === 'abort' || this.pendingAction === 'dispose';
+    }
+
+    private isAborted(): boolean {
+        return this.pendingAction === 'abort';
+    }
+
+    private emitCancel(): void {
+        if (this.terminalSent) return;
+        this.terminalSent = true;
+        this.callbacks.onCancel();
+    }
+
+    private emitError(message: string): void {
+        if (this.terminalSent) return;
+        this.terminalSent = true;
+        this.callbacks.onError(message);
+    }
+
+    private emitFinish(result: ScreencastFinish): void {
+        if (this.terminalSent) {
+            result.cleanup();
+            return;
+        }
+        this.terminalSent = true;
+        this.callbacks.onFinish(result);
     }
 
     private positionHud(): void {
-        if (this.disposed || !this.hud.get_stage()) return;
+        if (this.uiDestroyed || !this.hud.get_stage()) return;
         const [, width] = this.hud.get_preferred_width(-1);
         const [, height] = this.hud.get_preferred_height(width);
         const pos = placeToolbar(this.rect, {width: Math.ceil(width), height: Math.ceil(height)}, monitorsInfo(), 14);
@@ -156,11 +241,12 @@ export class ScreencastSession {
             const recDir = GLib.build_filenamev([this.runtimeDir, 'snapin-rec']);
             GLib.mkdir_with_parents(recDir, 0o700);
             const nonce = `${GLib.get_monotonic_time()}-${Math.floor(Math.random() * 1e6)}`;
-            const templatePath = GLib.build_filenamev([recDir, `clip-${nonce}.webm`]);
+            const templatePath = GLib.build_filenamev([recDir, `clip-${nonce}`]);
             const opts = {
                 framerate: GLib.Variant.new_int32(this.fps),
                 'draw-cursor': GLib.Variant.new_boolean(true),
             };
+            // Do not cancel the Start call locally so we always know if Shell started a recording we own.
             const res = await callScreencast(
                 'ScreencastArea',
                 GLib.Variant.new('(iiiisa{sv})', [
@@ -171,113 +257,169 @@ export class ScreencastSession {
                     templatePath,
                     opts,
                 ]),
-                this.cancel,
             );
             const [ok, filename] = res.deep_unpack() as [boolean, string];
-            if (this.disposed) {
-                unlinkSafe(filename, this.runtimeDir);
-                return;
-            }
-            if (!ok || !filename) {
-                this.dispose(true);
-                this.callbacks.onError(this.tr('Screen recording could not start on this system.'));
-                return;
-            }
-            this.recordedPath = filename;
-            this.recording = true;
-            this.tickId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
-                if (this.disposed || this.stopping) return GLib.SOURCE_REMOVE;
-                this.elapsedSec++;
-                this.status.text = formatRecordingClock(this.elapsedSec, this.maxSeconds);
-                this.positionHud();
-                // Enforce 48 MiB tmpfs safety ceiling while recording
-                try {
-                    const info = Gio.File.new_for_path(this.recordedPath).query_info(
-                        'standard::size',
-                        Gio.FileQueryInfoFlags.NONE,
-                        null,
-                    );
-                    if (info.get_size() >= SCREENCAST_LIMITS.maxBytes) {
-                        void this.finish();
-                        return GLib.SOURCE_REMOVE;
+
+            if (this.isAbortedOrDisposed()) {
+                this.phase = 'done';
+                if (ok && filename) {
+                    this.recordedPath = filename;
+                    try {
+                        await callScreencast('StopScreencast', null);
+                    } catch {
+                        // Best-effort remote stop before unlinking buffer.
                     }
-                } catch {
-                    // File size probe is best-effort while encoding.
+                    unlinkSafe(filename, this.runtimeDir);
                 }
-                if (this.elapsedSec >= this.maxSeconds) {
+                this.destroyUi();
+                if (this.isAborted()) this.emitCancel();
+                return;
+            }
+
+            if (!ok || !filename) {
+                this.phase = 'done';
+                this.destroyUi();
+                this.emitError(this.tr('Screen recording could not start on this system.'));
+                return;
+            }
+
+            this.recordedPath = filename;
+            this.phase = 'recording';
+            this.startMonotonicUs = GLib.get_monotonic_time();
+            this.lastSizeCheckUs = this.startMonotonicUs;
+            this.lastShownSec = 0;
+
+            if (this.pendingAction === 'finish') {
+                await this.stopAndFinalize();
+                return;
+            }
+
+            this.tickId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
+                if (this.phase !== 'recording' || this.uiDestroyed) return GLib.SOURCE_REMOVE;
+                const nowUs = GLib.get_monotonic_time();
+                const elapsedSec = Math.max(0, Math.floor((nowUs - this.startMonotonicUs) / 1_000_000));
+                if (elapsedSec !== this.lastShownSec) {
+                    this.lastShownSec = elapsedSec;
+                    this.status.text = formatRecordingClock(elapsedSec, this.maxSeconds);
+                    this.positionHud();
+                }
+                if (nowUs - this.lastSizeCheckUs >= 1_000_000) {
+                    this.lastSizeCheckUs = nowUs;
+                    // Enforce 48 MiB tmpfs soft safety ceiling while recording.
+                    try {
+                        const info = Gio.File.new_for_path(this.recordedPath).query_info(
+                            'standard::size',
+                            Gio.FileQueryInfoFlags.NONE,
+                            null,
+                        );
+                        if (info.get_size() >= SCREENCAST_LIMITS.maxBytes) {
+                            void this.finish();
+                            return GLib.SOURCE_REMOVE;
+                        }
+                    } catch {
+                        // File size probe is best-effort while encoding.
+                    }
+                }
+                if (elapsedSec >= this.maxSeconds) {
                     void this.finish();
                     return GLib.SOURCE_REMOVE;
                 }
                 return GLib.SOURCE_CONTINUE;
             });
         } catch {
-            if (!this.disposed) {
-                this.dispose(true);
-                this.callbacks.onError(this.tr('Screen recording could not start on this system.'));
+            this.phase = 'done';
+            this.destroyUi();
+            if (this.pendingAction === 'abort') this.emitCancel();
+            else if (this.pendingAction !== 'dispose') {
+                this.emitError(this.tr('Screen recording could not start on this system.'));
             }
         }
     }
 
-    async finish(): Promise<void> {
-        if (this.disposed || this.stopping) return;
-        this.stopping = true;
-        if (this.tickId) {
-            GLib.Source.remove(this.tickId);
-            this.tickId = 0;
+    private async stopAndFinalize(): Promise<void> {
+        if (this.phase !== 'recording') return;
+        this.phase = 'stopping';
+        this.clearTick();
+        if (!this.uiDestroyed) {
+            this.stopBtn.reactive = false;
+            this.status.text = this.tr('Finalizing clip…');
+            this.positionHud();
         }
-        this.stopBtn.reactive = false;
-        this.status.text = this.tr('Finalizing clip…');
-        this.positionHud();
 
         try {
-            if (this.recording) {
-                this.recording = false;
-                await callScreencast('StopScreencast', null, this.cancel);
-            }
-            if (this.disposed || !this.recordedPath) {
-                this.dispose(true);
+            await callScreencast('StopScreencast', null);
+            if (this.isAbortedOrDisposed() || !this.recordedPath) {
+                this.phase = 'done';
+                unlinkSafe(this.recordedPath, this.runtimeDir);
+                this.destroyUi();
+                if (this.isAborted()) this.emitCancel();
                 return;
             }
+
+            const recordedFormat = detectRecordedFormat(this.recordedPath);
             let finalPath = this.recordedPath;
-            let finalFormat: ScreencastFormat = 'webm';
-            if (this.preferredFormat === 'gif' || this.preferredFormat === 'mp4') {
-                this.status.text = this.tr('Converting clip…');
-                this.positionHud();
-                const outPath = this.recordedPath.replace(/\.webm$/i, `.${this.preferredFormat}`);
-                const payload = GLib.Bytes.new(
-                    new TextEncoder().encode(
-                        JSON.stringify({
-                            action: 'transcode',
-                            format: this.preferredFormat,
-                            inputPath: this.recordedPath,
-                            outputPath: outPath,
-                            fps: this.fps,
-                        }),
-                    ),
-                );
-                const {exitCode, stdout} = await communicateSubprocess(
-                    ['gjs', '-m', `${this.extPath}/helpers/screencast-worker.js`],
-                    payload,
-                    this.cancel,
-                );
-                if (this.disposed) return;
-                if (exitCode === 0 && stdout) {
-                    const parsed = JSON.parse(new TextDecoder().decode(stdout.get_data() ?? new Uint8Array())) as {
-                        status?: string;
-                        outputPath?: string;
-                    };
-                    if (parsed.status === 'ok' && parsed.outputPath) {
-                        this.transcodedPath = parsed.outputPath;
-                        finalPath = parsed.outputPath;
-                        finalFormat = this.preferredFormat;
+            let finalFormat: ScreencastFormat = recordedFormat;
+            if (
+                this.preferredFormat !== recordedFormat &&
+                GLib.find_program_in_path('ffmpeg')
+            ) {
+                const outPath = buildTranscodeOutputPath(this.recordedPath, this.preferredFormat);
+                if (
+                    outPath !== this.recordedPath &&
+                    isSafeRuntimeBufferPath(this.recordedPath, this.runtimeDir) &&
+                    isSafeRuntimeBufferPath(outPath, this.runtimeDir)
+                ) {
+                    this.phase = 'transcoding';
+                    if (!this.uiDestroyed) {
+                        this.status.text = this.tr('Converting clip…');
+                        this.positionHud();
+                    }
+                    // Register temporary output path BEFORE launching ffmpeg so cancel/failure always cleans it.
+                    this.transcodedPath = outPath;
+                    const argv =
+                        this.preferredFormat === 'mp4'
+                            ? buildFfmpegMp4Args(this.recordedPath, outPath, this.fps)
+                            : this.preferredFormat === 'webm'
+                              ? buildFfmpegWebmArgs(this.recordedPath, outPath, this.fps)
+                              : buildFfmpegGifArgs(this.recordedPath, outPath, this.fps);
+                    try {
+                        const {exitCode} = await runCancellableSubprocess(argv, this.cancel);
+                        if (this.isAbortedOrDisposed() || this.cancel.is_cancelled()) {
+                            this.phase = 'done';
+                            unlinkSafe(this.recordedPath, this.runtimeDir);
+                            unlinkSafe(this.transcodedPath, this.runtimeDir);
+                            this.destroyUi();
+                            if (this.isAborted()) this.emitCancel();
+                            return;
+                        }
+                        if (exitCode === 0) {
+                            finalPath = outPath;
+                            finalFormat = this.preferredFormat;
+                        } else {
+                            unlinkSafe(outPath, this.runtimeDir);
+                            this.transcodedPath = '';
+                        }
+                    } catch {
+                        if (this.isAbortedOrDisposed() || this.cancel.is_cancelled()) {
+                            this.phase = 'done';
+                            unlinkSafe(this.recordedPath, this.runtimeDir);
+                            unlinkSafe(this.transcodedPath, this.runtimeDir);
+                            this.destroyUi();
+                            if (this.isAborted()) this.emitCancel();
+                            return;
+                        }
+                        unlinkSafe(outPath, this.runtimeDir);
+                        this.transcodedPath = '';
                     }
                 }
             }
+
             const recordedCopy = this.recordedPath;
             const transcodedCopy = this.transcodedPath;
             const rtDir = this.runtimeDir;
-            this.dispose(false);
-            this.callbacks.onFinish({
+            this.phase = 'done';
+            this.destroyUi();
+            this.emitFinish({
                 filePath: finalPath,
                 format: finalFormat,
                 cleanup: () => {
@@ -286,37 +428,85 @@ export class ScreencastSession {
                 },
             });
         } catch {
-            if (!this.disposed) {
-                this.dispose(true);
-                this.callbacks.onError(this.tr('Screen recording could not be saved.'));
+            this.phase = 'done';
+            unlinkSafe(this.recordedPath, this.runtimeDir);
+            unlinkSafe(this.transcodedPath, this.runtimeDir);
+            this.destroyUi();
+            if (this.pendingAction === 'abort') this.emitCancel();
+            else if (this.pendingAction !== 'dispose') {
+                this.emitError(this.tr('Screen recording could not be saved.'));
             }
         }
     }
 
+    async finish(): Promise<void> {
+        if (this.phase === 'done' || this.pendingAction === 'abort' || this.pendingAction === 'dispose') {
+            return;
+        }
+        if (this.phase === 'starting') {
+            this.pendingAction = 'finish';
+            if (!this.uiDestroyed) {
+                this.stopBtn.reactive = false;
+                this.status.text = this.tr('Finalizing clip…');
+                this.positionHud();
+            }
+            if (this.startPromise) await this.startPromise;
+            return;
+        }
+        if (this.phase === 'recording') {
+            this.finishPromise = this.stopAndFinalize();
+            await this.finishPromise;
+            return;
+        }
+        if (this.finishPromise) await this.finishPromise;
+    }
+
     abort(): void {
-        if (this.disposed) return;
-        this.dispose(true);
-        this.callbacks.onCancel();
+        if (this.phase === 'done' || this.pendingAction === 'abort' || this.pendingAction === 'dispose') {
+            return;
+        }
+        this.pendingAction = 'abort';
+        this.destroyUi();
+        this.cancel.cancel();
+        if (this.phase === 'recording') {
+            this.phase = 'done';
+            const rec = this.recordedPath;
+            const trans = this.transcodedPath;
+            const rtDir = this.runtimeDir;
+            void callScreencast('StopScreencast', null)
+                .catch(() => {})
+                .finally(() => {
+                    unlinkSafe(rec, rtDir);
+                    unlinkSafe(trans, rtDir);
+                });
+        }
+        this.emitCancel();
     }
 
     dispose(cleanupBuffers = true): void {
-        if (this.disposed) return;
-        this.disposed = true;
-        if (this.tickId) {
-            GLib.Source.remove(this.tickId);
-            this.tickId = 0;
+        if (this.phase === 'done' && this.uiDestroyed) {
+            this.destroyUi(true);
+            return;
         }
+        this.pendingAction = 'dispose';
+        this.destroyUi(true);
         this.cancel.cancel();
-        if (this.recording) {
-            this.recording = false;
-            void callScreencast('StopScreencast', null).catch(() => {});
-        }
-        if (cleanupBuffers) {
+        if (this.phase === 'recording') {
+            this.phase = 'done';
+            const rec = this.recordedPath;
+            const trans = this.transcodedPath;
+            const rtDir = this.runtimeDir;
+            void callScreencast('StopScreencast', null)
+                .catch(() => {})
+                .finally(() => {
+                    if (cleanupBuffers) {
+                        unlinkSafe(rec, rtDir);
+                        unlinkSafe(trans, rtDir);
+                    }
+                });
+        } else if (this.phase === 'done' && cleanupBuffers) {
             unlinkSafe(this.recordedPath, this.runtimeDir);
             unlinkSafe(this.transcodedPath, this.runtimeDir);
         }
-        removePinChrome(this.hud);
-        this.hud.destroy();
-        this.border.destroy();
     }
 }

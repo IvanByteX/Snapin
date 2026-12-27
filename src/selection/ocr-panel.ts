@@ -20,6 +20,18 @@ import {countOcrTextStats, formatMarkdown, formatParagraphs, formatSingleLine} f
 import {parseAlignedTextTable} from '../ocr/table.js';
 import type {AiBuiltinMode, AiCustomPreset, AiMode, AiResult} from '../ocr/ai.js';
 
+export interface OcrAiTargetSnapshot {
+    profileIndex: number;
+    baseUrl: string;
+    model: string;
+    enabled: boolean;
+    visionEnabled: boolean;
+    visionAuthorized: boolean;
+    isLocal: boolean;
+    host: string;
+    badge: string;
+}
+
 export interface OcrAiContext {
     run: (
         mode: AiMode,
@@ -29,11 +41,13 @@ export interface OcrAiContext {
             customPrompt?: string;
             imageBase64?: string;
             profileIndex?: number;
+            expectedTarget?: OcrAiTargetSnapshot;
             onProgress?: (preview: string, totalChars: number, thinking: boolean) => void;
         },
     ) => Promise<AiResult>;
     visionEnabled?: boolean;
     visionHostBadge?: string;
+    describeTarget?: (profileIndex: number) => OcrAiTargetSnapshot;
     captureVisionBase64?: (job: Gio.Cancellable) => Promise<string | null>;
     profiles?: Array<{index: number; label: string}>;
     activeProfileIndex?: number;
@@ -242,6 +256,8 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         const current = entry.get_text();
         const isVision = mode === 'vision_latex' || mode === 'vision_table';
         if (!isVision && !current.trim()) return;
+        const clickedProfileIndex = activeProfileIndex;
+        const clickedTarget = actions.ai.describeTarget?.(clickedProfileIndex);
         const currentJob = (aiJob = new Gio.Cancellable());
         preAiText = current;
         entry.reactive = input.reactive = false;
@@ -253,14 +269,19 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         void (async () => {
             let imageBase64: string | undefined;
             if (isVision) {
+                if (clickedTarget && (!clickedTarget.enabled || !clickedTarget.visionEnabled || !clickedTarget.visionAuthorized)) {
+                    return {status: 'unconfigured'} satisfies AiResult;
+                }
                 const encoded = await actions.ai?.captureVisionBase64?.(currentJob);
                 if (!encoded) return {status: 'failed'} satisfies AiResult;
                 imageBase64 = encoded;
             }
-            return await actions.ai!.run(mode, current, currentJob, {
+            // Vision modes send only the minimal mode prompt + sanitized PNG (never silent editor text).
+            return await actions.ai!.run(mode, isVision ? '' : current, currentJob, {
                 customPrompt,
                 imageBase64,
-                profileIndex: activeProfileIndex,
+                profileIndex: clickedProfileIndex,
+                expectedTarget: clickedTarget,
                 onProgress: (preview, totalChars, thinking) => {
                     if (disposed || aiJob !== currentJob) return;
                     if (preview) {
@@ -305,9 +326,11 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
     const singleLineBtn = button(tr('Single Line'), () => applyFormat(formatSingleLine));
     const mdBtn = button(tr('Markdown'), () => applyFormat(formatMarkdown));
     const tableTsvBtn = button(tr('Table TSV'), () => {
+        if (job || aiJob || pending || hasPreedit(input)) return;
         const parsed = parseAlignedTextTable(entry.get_text());
         if (parsed.isTable) {
             actions.copy(parsed.tsv);
+            if (disposed) return;
             info.text = tr('Copied table TSV');
             layout();
         }
@@ -323,12 +346,15 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
         b.add_style_class_name('snapin-ocr-tool');
         localRow.add_child(b);
     }
+    let aiLatexBtn: St.Button | undefined;
+    const visionLabelFor = (profileIdx: number): string => {
+        const snap = actions.ai?.describeTarget?.(profileIdx);
+        const badge = snap ? snap.badge : (actions.ai?.visionHostBadge ?? '');
+        return tr('AI LaTeX') + (badge ? ` [${badge}]` : '');
+    };
     if (actions.ai?.visionEnabled && actions.ai.captureVisionBase64) {
-        const hostTag = actions.ai.visionHostBadge ? ` [${actions.ai.visionHostBadge}]` : '';
-        const aiLatexBtn = button(
-            tr('AI LaTeX') + hostTag,
-            () => runAi('vision_latex', tr('AI LaTeX')),
-        );
+        const lbl = visionLabelFor(activeProfileIndex);
+        aiLatexBtn = button(lbl, () => runAi('vision_latex', tr('AI LaTeX')));
         aiLatexBtn.name = 'snapin-ocr-ai-vision-latex';
         aiButtons.push(aiLatexBtn);
     }
@@ -350,6 +376,11 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
             actions.ai?.onSelectProfile?.(activeProfileIndex);
             profileSwitchBtn!.label = tr('Profile · %1').replace('%1', next.label);
             profileSwitchBtn!.accessible_name = profileSwitchBtn!.label;
+            if (aiLatexBtn) {
+                const nextVisionLbl = visionLabelFor(activeProfileIndex);
+                aiLatexBtn.label = nextVisionLbl;
+                aiLatexBtn.accessible_name = nextVisionLbl;
+            }
             layout();
         });
         profileSwitchBtn.name = 'snapin-ocr-ai-profile';
@@ -374,7 +405,7 @@ export function openOcrPanel(root: St.Widget, r: Rect, monitors: Rect[], tr: Tra
 
     const updateTools = () => {
         const busy = Boolean(job || aiJob);
-        for (const b of [cleanBtn, singleLineBtn, mdBtn, ...aiButtons]) {
+        for (const b of [cleanBtn, singleLineBtn, mdBtn, tableTsvBtn, ...aiButtons]) {
             b.reactive = !busy;
             b.opacity = b.reactive ? 255 : 110;
         }

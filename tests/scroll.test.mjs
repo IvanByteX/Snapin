@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ScrollStitcher, findScrollOverlap, nextSampleIntervalMs} from '../build/scroll/model.js';
+import {
+    HorizontalScrollStitcher,
+    ScrollStitcher,
+    findScrollOverlap,
+    nextSampleIntervalMs,
+    transposeRgba,
+} from '../build/scroll/model.js';
 
 function makeSyntheticDocument(width, height) {
     const data = new Uint8Array(width * height * 4);
@@ -179,4 +185,159 @@ test('scroll stitcher supports undoLast restoring sticky bands and adaptive poll
     assert.equal(nextSampleIntervalMs('unchanged', 4), 520);
     assert.equal(nextSampleIntervalMs('no_match', 0), 260);
     assert.equal(nextSampleIntervalMs('limit_reached', 0), 0);
+});
+
+test('P1-1: even-offset 100px 1080p text-like frame matches exactly without false jump', () => {
+    const w = 1920, h = 1080, shift = 100;
+    const raw = new Uint8Array(w * (h + shift) * 4);
+    let s = 0x12345678;
+    const rnd = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0);
+    for (let y = 0; y < h + shift; y++) {
+        const lineIdx = Math.floor(y / 22);
+        const inGlyph = (y % 22) >= 4 && (y % 22) <= 17;
+        const lineSeed = (lineIdx * 2654435761) >>> 0;
+        const rowOff = y * w * 4;
+        for (let x = 0; x < w; x++) {
+            const p = rowOff + x * 4;
+            let v = 245;
+            if (inGlyph && x >= 80 && x < w - 120) {
+                const word = ((lineSeed ^ Math.imul(Math.floor(x / 10), 1597334677)) >>> 0) & 31;
+                if (word < 12 && ((x + (y % 5)) % 3 !== 0)) v = 28 + ((rnd() >>> 28) & 15);
+            }
+            raw[p] = raw[p + 1] = raw[p + 2] = v;
+            raw[p + 3] = 255;
+        }
+    }
+    const prev = {width: w, height: h, data: raw.subarray(0, w * h * 4)};
+    const next = {width: w, height: h, data: raw.subarray(shift * w * 4, (shift + h) * w * 4)};
+    const res = findScrollOverlap(prev, next);
+    assert.equal(res.status, 'match');
+    assert.equal(res.delta, shift);
+});
+
+test('P1-1: 192 known-displacement cases across 1/8/24px solid bands achieve 192/192 exact matches', () => {
+    const w = 128, h = 540, maxShift = 64;
+    for (const block of [1, 8, 24]) {
+        let z = 0x417;
+        const data = new Uint8Array(w * (h + maxShift) * 4);
+        let v = 0;
+        for (let y = 0; y < h + maxShift; y++) {
+            if (y % block === 0) {
+                z = (Math.imul(z, 1664525) + 1013904223) >>> 0;
+                v = z >>> 24;
+            }
+            for (let x = 0; x < w; x++) {
+                const i = (y * w + x) * 4;
+                data[i] = data[i + 1] = data[i + 2] = v;
+                data[i + 3] = 255;
+            }
+        }
+        const f0 = {width: w, height: h, data: data.subarray(0, w * h * 4)};
+        for (let d = 1; d <= maxShift; d++) {
+            const fd = {width: w, height: h, data: data.subarray(4 * w * d, 4 * w * (d + h))};
+            const r = findScrollOverlap(f0, fd);
+            assert.equal(r.status, 'match', `block=${block} d=${d} got ${r.status}`);
+            assert.equal(r.delta, d, `block=${block} d=${d} got ${r.delta}`);
+        }
+    }
+});
+
+test('P1-1: 256 seeded varied frames match exhaustive reference and direct horizontal stitch matches transpose', () => {
+    // Reference exhaustive matcher using identical tile-trimmed rowMad and post-filters.
+    function refRowMad(a, aStride, ay, b, bStride, by, x0, x1, stepX) {
+        const ao = ay * aStride, bo = by * bStride, span = x1 - x0;
+        if (span >= 80 && stepX > 0) {
+            const scores = [0, 0, 0, 0, 0], counts = [0, 0, 0, 0, 0];
+            for (let x = x0; x < x1; x += stepX) {
+                const t = Math.min(4, Math.floor(((x - x0) * 5) / span));
+                const ai = ao + x * 4, bi = bo + x * 4;
+                scores[t] += Math.abs(a[ai] - b[bi]) + Math.abs(a[ai + 1] - b[bi + 1]) + Math.abs(a[ai + 2] - b[bi + 2]);
+                counts[t] += 3;
+            }
+            const avgs = [];
+            for (let t = 0; t < 5; t++) if (counts[t] > 0) avgs.push(scores[t] / counts[t]);
+            avgs.sort((u, v) => u - v);
+            let s = 0;
+            for (let t = 0; t < avgs.length - 1; t++) s += avgs[t];
+            return s / (avgs.length - 1);
+        }
+        let s = 0, c = 0;
+        for (let x = x0; x < x1; x += stepX) {
+            const ai = ao + x * 4, bi = bo + x * 4;
+            s += Math.abs(a[ai] - b[bi]) + Math.abs(a[ai + 1] - b[bi + 1]) + Math.abs(a[ai + 2] - b[bi + 2]);
+            c += 3;
+        }
+        return c > 0 ? s / c : 0;
+    }
+
+    let seed = 0x5817;
+    const next = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0);
+    let matched = 0, ambiguous = 0, noMatch = 0;
+    for (let i = 0; i < 256; i++) {
+        const width = [47, 79, 80, 100, 120, 128, 192, 271][i % 8];
+        const height = 72 + (next() % 120);
+        const delta = 1 + (next() % 32);
+        const rowstride = width * 4 + 4 * (i % 3);
+        const raw = new Uint8Array((height + delta) * rowstride);
+        const mode = Math.floor(i / 8) % 4;
+        for (let p = 0; p < raw.length; p++) raw[p] = next() >>> (mode === 1 ? 28 : 24);
+        if (mode === 2) {
+            for (let y = 16; y < height + delta; y++) {
+                raw.copyWithin(y * rowstride, (y - 16) * rowstride, (y - 15) * rowstride);
+            }
+        }
+        const a = {width, height, rowstride, data: raw.subarray(0, height * rowstride)};
+        const b = {width, height, rowstride, data: raw.slice(delta * rowstride)};
+        if (mode === 3) for (let p = 0; p < b.data.length; p++) b.data[p] = next() >>> 24;
+
+        const got = findScrollOverlap(a, b);
+        if (got.status === 'match') matched++;
+        else if (got.status === 'ambiguous') ambiguous++;
+        else if (got.status === 'no_match') noMatch++;
+
+        // Verify any returned match matches exhaustive best delta.
+        if (got.status === 'match') {
+            const margin = width >= 120 ? Math.min(24, Math.floor(width * 0.06)) : 0;
+            const x0 = margin, x1 = Math.max(x0 + 1, width - margin);
+            const stepX = Math.max(1, Math.floor((x1 - x0) / 96));
+            const viewTop = got.topSticky, viewH = height - got.topSticky - got.bottomSticky;
+            const minOverlap = Math.min(96, Math.max(24, Math.floor(viewH * 0.2)));
+            const maxDelta = viewH - minOverlap;
+            let bestD = -1, bestMad = Infinity;
+            for (let d = 1; d <= maxDelta; d++) {
+                let sum = 0;
+                for (let y = 0; y < viewH - d; y++) {
+                    sum += refRowMad(a.data, rowstride, viewTop + d + y, b.data, rowstride, viewTop + y, x0, x1, stepX);
+                }
+                const m = sum / (viewH - d);
+                if (m < bestMad) { bestMad = m; bestD = d; }
+            }
+            assert.equal(got.delta, bestD, `exhaustive mismatch on case ${i}`);
+            assert.ok(Math.abs(got.mad - bestMad) < 1e-6, `mad mismatch on case ${i}`);
+        }
+    }
+    assert.ok(matched > 100 && ambiguous > 30 && noMatch > 40, `unexpected distribution ${matched}/${ambiguous}/${noMatch}`);
+
+    // Direct zero-transpose HorizontalScrollStitcher parity with sticky left/right bands and undo.
+    const doc = makeSyntheticDocument(220, 520);
+    const vf1 = viewportFrame(doc, 0, 200, {headerH: 20, footerH: 16});
+    const vf2 = viewportFrame(doc, 54, 200, {headerH: 20, footerH: 16});
+    const vf3 = viewportFrame(doc, 108, 200, {headerH: 20, footerH: 16});
+    const vStitch = new ScrollStitcher();
+    vStitch.addFrame(vf1);
+    vStitch.addFrame(vf2);
+    vStitch.addFrame(vf3);
+
+    const hStitch = new HorizontalScrollStitcher();
+    assert.equal(hStitch.addFrame(transposeRgba(vf1)).status, 'init');
+    assert.equal(hStitch.addFrame(transposeRgba(vf1)).status, 'unchanged');
+    const step2 = hStitch.addFrame(transposeRgba(vf2));
+    assert.equal(step2.status, 'appended');
+    assert.equal(step2.delta, 54);
+    const step3 = hStitch.addFrame(transposeRgba(vf3));
+    assert.equal(step3.status, 'appended');
+    assert.equal(step3.delta, 54);
+    assert.deepEqual(hStitch.finalize(), transposeRgba(vStitch.finalize()));
+    assert.deepEqual(hStitch.undoLast(), {undone: true, frameCount: 2, totalWidth: 254});
+    assert.equal(hStitch.finalize().width, 254);
 });

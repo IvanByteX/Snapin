@@ -122,7 +122,10 @@ export function setImageContentBytes(
     height: number,
     rowstride: number,
 ): boolean {
-    const coglContext = stage?.context?.get_backend?.()?.get_cogl_context?.();
+    const coglContext =
+        content.set_bytes.length === 5
+            ? null
+            : stage?.context?.get_backend?.()?.get_cogl_context?.();
     if (coglContext != null) {
         try {
             return Boolean(content.set_bytes(coglContext, pixels, format, width, height, rowstride));

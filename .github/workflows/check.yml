@@ -37,14 +37,15 @@ jobs:
           ! grep -rnE "console\.(log|info|warn|error).*(bytes|pixels|text|clipboard)" src/
           pnpm run audit:ego
       - run: pnpm run package
+      - run: pnpm run package:ego
       - name: Verify package, EGO archive rules and translation catalog
         run: |
           git diff --exit-code -- po
-          pnpm run audit:ego
+          node scripts/ego-audit.mjs --require-archives
           version=$(node -p "require('./metadata.json')['version-name']")
           cd "dist/v$version"
           sha256sum -c SHA256SUMS
-          unzip -t *.zip
+          for z in *.zip; do unzip -tq "$z"; done
       - uses: actions/upload-artifact@v4
         with:
           name: snapin-extension
@@ -70,4 +71,5 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm run package
-      - run: pnpm run audit:ego
+      - run: pnpm run package:ego
+      - run: node scripts/ego-audit.mjs --require-archives
