@@ -27,6 +27,18 @@ pnpm test
 pnpm run package
 ```
 
+To reproduce the store check, install Shexli 0.2.1 in a Python 3.12+ virtual environment and run the following from the repository root.
+
+```bash
+python3 -m venv .work/shexli
+source .work/shexli/bin/activate
+python -m pip install shexli==0.2.1
+pnpm run package:ego
+pnpm run audit:shexli
+```
+
+The check fails on warnings, errors or unexpected review items. It prints the expected `EGO-A-005` manual review for clipboard access.
+
 Edit `po/zh_CN.po` when adding user-facing strings. Check in regenerated `po/POTFILES.in` and `po/snapin.pot`. Leave generated TypeScript, local sessions and build output out of commits. Packaging writes the current version to `dist/v<version>/` with a SHA-256 manifest. Keep a separate copy of any package you need to preserve before rebuilding the same version.
 
 ## GNOME tests

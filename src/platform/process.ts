@@ -29,16 +29,19 @@ export async function runCancellableSubprocess(
     }
 }
 
+// Keep the GJS entry point visible at each call site. Launch only after the
+// cancellation check so a cancelled request never creates a child process.
+type LaunchHelper = (flags: Gio.SubprocessFlags) => Gio.Subprocess;
+const HELPER_FLAGS =
+    Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE;
+
 export async function communicateSubprocess(
-    argv: string[],
+    launch: LaunchHelper,
     stdinBytes: GLib.Bytes,
     cancel?: Gio.Cancellable,
 ): Promise<{exitCode: number; stdout: GLib.Bytes | null}> {
     if (cancel?.is_cancelled()) throw Error('Canceled');
-    const proc = Gio.Subprocess.new(
-        argv,
-        Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE,
-    );
+    const proc = launch(HELPER_FLAGS);
     // Cancelling pipe I/O alone leaves GTK dialogs and their screenshot data alive.
     const signal = cancel?.connect(() => proc.force_exit());
     try {
@@ -173,16 +176,13 @@ export async function communicateSubprocessBounded(
 }
 
 export async function streamSubprocessLines(
-    argv: string[],
+    launch: LaunchHelper,
     stdinBytes: GLib.Bytes,
     onLine: (line: string) => void,
     cancel?: Gio.Cancellable,
 ): Promise<{exitCode: number}> {
     if (cancel?.is_cancelled()) throw Error('Canceled');
-    const proc = Gio.Subprocess.new(
-        argv,
-        Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE,
-    );
+    const proc = launch(HELPER_FLAGS);
     const signal = cancel?.connect(() => proc.force_exit());
     try {
         const stdin = proc.get_stdin_pipe();

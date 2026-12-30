@@ -2,6 +2,12 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [2.0.4] - 2026-12-31
+
+- Make all five GJS subprocess entry points visible to Shexli. Keep GTK setup inside each dialog's main function and check cancellation before starting a helper.
+- Release overlay input, destroy the actor once and clear references on shutdown, including when a destroy handler requests another close.
+- Check the store ZIP with Shexli in CI and report the clipboard review separately.
+
 ## [2.0.3] - 2026-12-30
 
 - Leave both desktop clipboard shortcuts unassigned by default in all packages. Existing custom bindings remain available. Reset either shortcut individually in Preferences. F3 still pins a selection directly.

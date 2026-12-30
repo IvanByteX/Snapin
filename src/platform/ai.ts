@@ -150,7 +150,7 @@ export async function runAiCleanup(
         if (useStream) {
             let finalResult: AiResult | undefined;
             const {exitCode} = await streamSubprocessLines(
-                ['gjs', '-m', `${extPath}/helpers/ai-worker.js`],
+                flags => Gio.Subprocess.new(['gjs', '-m', `${extPath}/helpers/ai-worker.js`], flags),
                 payload,
                 line => {
                     if (!line.trim() || job.is_cancelled()) return;
@@ -172,7 +172,7 @@ export async function runAiCleanup(
             return exitCode === 0 ? {status: 'empty'} : {status: 'failed'};
         }
         const {exitCode, stdout} = await communicateSubprocess(
-            ['gjs', '-m', `${extPath}/helpers/ai-worker.js`],
+            flags => Gio.Subprocess.new(['gjs', '-m', `${extPath}/helpers/ai-worker.js`], flags),
             payload,
             job,
         );

@@ -106,7 +106,8 @@ export default class Snapin extends Extension {
     private cleanup: (() => void)[] = [];
     private activeTasks = new Set<Gio.Cancellable>();
     private clipStitchCancel?: Gio.Cancellable;
-    private overlay?: St.Widget;
+    private overlay: St.Widget | null = null;
+    private closingOverlay = false;
     private overlayCleanup?: () => void;
     private grab?: Clutter.Grab;
     private cancel?: Gio.Cancellable;
@@ -120,7 +121,7 @@ export default class Snapin extends Extension {
     private lastSelection: SavedSelection | null = null;
     private clips = new ClipHistory<ClipEntry>();
     private nextClipId = 1;
-    private settings?: Gio.Settings;
+    private settings: Gio.Settings | null = null;
     private localeJob?: Gio.Cancellable;
     private localeTable?: Record<string, string>;
     private bindings = new Map<ShortcutSettingKey, BoundShortcut>();
@@ -230,7 +231,7 @@ export default class Snapin extends Extension {
     }
 
     private buildAiContext(captureVisionPng?: (job: Gio.Cancellable) => Promise<GLib.Bytes | null>): OcrAiContext {
-        const settings = this.settings;
+        const settings = this.settings ?? undefined;
         const tr = this.translate();
         const describeTarget = (profileIndex: number): OcrAiTargetSnapshot => {
             const fresh = readAiSettings(settings);
@@ -491,7 +492,7 @@ export default class Snapin extends Extension {
         this.localeJob = undefined;
         this.localeTable = undefined;
         for (const f of this.cleanup.splice(0)) f();
-        this.settings = undefined;
+        this.settings = null;
     }
 
     private applyShortcut(
@@ -555,6 +556,8 @@ export default class Snapin extends Extension {
     }
 
     private stop() {
+        // Releasing a modal grab or destroying an actor can synchronously emit signals.
+        if (this.closingOverlay) return;
         this.generation++;
         this.state = 'idle';
         this.cancel?.cancel();
@@ -568,16 +571,28 @@ export default class Snapin extends Extension {
         const activeRec = this.screencast;
         this.screencast = undefined;
         activeRec?.dispose(true);
-        const {grab, overlay, overlayCleanup} = this;
+        this.closingOverlay = true;
+        try {
+            this.releaseOverlayInput();
+        } finally {
+            try {
+                this.overlay?.destroy();
+            } finally {
+                this.overlay = null;
+                this.closingOverlay = false;
+                this.pins?.restoreAfterCapture();
+            }
+        }
+    }
+
+    private releaseOverlayInput() {
+        const {grab, overlayCleanup} = this;
         this.overlayCleanup = undefined;
         this.grab = undefined;
-        this.overlay = undefined;
         try {
             overlayCleanup?.();
-            if (grab) release(grab);
         } finally {
-            overlay?.destroy();
-            this.pins?.restoreAfterCapture();
+            if (grab) release(grab);
         }
     }
 

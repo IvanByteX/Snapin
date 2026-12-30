@@ -64,6 +64,8 @@ sudo apt install tesseract-ocr tesseract-ocr-chi-sim tesseract-ocr-eng
 
 ## 灵活导出与保存
 
+取消「另存为」可返回编辑。停用 Snapin 会关闭截图浮层及其打开的辅助对话框，请在停用前保存需要的内容。
+
 在 **首选项 → 截图 → 导出与保存** 中可设置默认保存格式（**PNG** / **JPEG** / **WebP**）、自定义默认文件命名模板（支持 `{YYYY}`、`{MM}`、`{DD}`、`{HH}`、`{mm}`、`{ss}`、`{date}`、`{time}`、`{w}`、`{h}` 并实时预览）、默认保存目录，以及可选的「保存后复制文件路径」与「保存后显示『打开文件夹』通知」。文件依然只在您手动确认「另存为」后才会写入磁盘。
 
 ![标注工具栏](../testing/v1.1.0-alpha.2/toolbar-dark.png)

@@ -1,8 +1,15 @@
-# Snapin 2.0.3 本地交接
+# Snapin 2.0.4 本地交接
 
-2026-12-30 · main · 扩展版本 33 · `snapin@ivanbytex.github.io` · 2.0.3 发布记录见 [GitHub Release](https://github.com/IvanByteX/Snapin/releases/tag/v2.0.3)，审核状态以 GNOME 网站为准。
+2026-12-31 · main · 扩展版本 34 · `snapin@ivanbytex.github.io` · [2.0.4 发布页](https://github.com/IvanByteX/Snapin/releases/tag/v2.0.4) · [GNOME 版本和审核状态](https://extensions.gnome.org/extension/12517/snapin/)。
 
 [计划](PLAN.md) · [维护与复现](MAINTENANCE.md) · [验收报告](testing/report.md) · [脱敏日志及哈希](testing/v2.0.0/verification.log) · [使用手册](guides/zh-CN.md) · [历史交接](roadmap/v2.0/HANDOFF-CODEX.md)
+
+## 2.0.4 Shexli 检查
+
+- GJS 启动回调显式列出 5 个入口，继续在启动前检查取消状态。GTK 对话框在各自的 main 函数初始化。退出选区时释放输入、销毁浮层、清除引用，防止同步信号重复关闭。停用时清空 settings。
+- 本地 Shexli 0.2.1 实测商店 ZIP 为 0 错误、0 警告。仅保留 EGO-A-005 剪贴板人工复核。新增 `pnpm run audit:shexli` 和 GitHub CI 检查，旧包 2.0.3 的 EGO-P-007、EGO-L-002、EGO-L-005 触发失败，新包通过。复现见 [CONTRIBUTING.md](../CONTRIBUTING.md)。
+- Node 24.19.0、pnpm 12.31.0 下类型检查、89/89 单测、双包审计和 SHA256 校验通过。GNOME 50.1 隔离会话通过商店包停用与重复关闭、V13、常规双屏、GTK 画板读写、本地模拟视觉服务和录屏端到端测试。录屏测试出现 PipeWire 格式警告，断言通过。
+- 以上为隔离验证。未复测 GNOME 46–49。安装后需在用户下次登录时核对 Shell 实际加载的版本。
 
 ## 2.0.3 审核准备
 

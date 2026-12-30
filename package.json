@@ -1,6 +1,6 @@
 {
   "name": "snapin",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "Capture, annotate and pin selections on GNOME Shell.",
   "license": "GPL-3.0-or-later",
   "repository": {
@@ -28,6 +28,7 @@
     "test:ocr": "pnpm run package && SNAPIN_OCR=1 bash tests/session.sh",
     "test:e2e": "pnpm run package && bash tests/e2e-real.sh",
     "bench:ocr": "node scripts/ocr-benchmark.mjs",
+    "audit:shexli": "node scripts/check-shexli.mjs",
     "audit:ego": "node scripts/ego-audit.mjs"
   },
   "devDependencies": {

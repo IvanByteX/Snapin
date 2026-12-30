@@ -64,6 +64,8 @@ Choose a drawing or text tool to see its color, stroke/font controls, and your *
 
 ## Flexible export and saving
 
+Cancel **Save As** to return to your edits. Disabling Snapin closes the capture overlay and its open helper dialogs. Save your work before disabling the extension.
+
 In **Preferences → Capture → Export and Saving**, choose a default export format (**PNG**, **JPEG**, or **WebP**), customize the filename template (`{YYYY}`, `{MM}`, `{DD}`, `{HH}`, `{mm}`, `{ss}`, `{date}`, `{time}`, `{w}`, `{h}` with live preview), set a default directory, and optionally enable **Copy File Path After Saving** or the **Open Folder** notification button. Files are still only written when you explicitly confirm Save As.
 
 ![Annotation toolbar](../testing/v1.1.0-alpha.2/toolbar-dark.png)

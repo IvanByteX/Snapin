@@ -159,11 +159,16 @@ export async function probe(ext){
         await until(() => ext.bindings.size === 5, 'user opt-in');
         await start();
         const overlay = ext.overlay;
-        let destroyed = false;
-        overlay.connect('destroy', () => { destroyed = true; });
+        const generation = ext.generation;
+        let destroys = 0;
+        overlay.connect('destroy', () => {
+            destroys++;
+            ext.stop(); // Simulate a synchronous close from a destroy handler.
+        });
         settings.set_string('language', 'de');
         ext.disable();
-        assert(destroyed && !ext.overlayCleanup && !ext.grab, 'disable releases active selection');
+        assert(destroys === 1 && ext.generation === generation + 1, 'no reentrant stop');
+        assert(!ext.closingOverlay && !ext.overlayCleanup && !ext.grab, 'disable releases active selection');
         assert(!ext.settings && !ext.overlay && !ext.localeJob && !ext.localeTable, 'disable clears state');
         ext.enable();
         await until(() => ext.bindings.size === 5 && ext.localeTable, 'settings survive re-enable');

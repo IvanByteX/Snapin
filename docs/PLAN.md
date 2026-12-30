@@ -4,6 +4,11 @@
 
 以下是跨版本保留的任务编号与当前状态。每次接手先核对分支、磁盘和运行版本，优先修复实机暴露的回归问题。
 
+## 2.0.4（34）审核警告修复
+
+- 已修复 2.0.3 的三个 Shexli 警告，并在 GitHub 的 Check and package 工作流加入商店包检查。保留剪贴板访问人工复核。详见[验证记录](STATUS.md)。
+- 后续跟进 [GNOME 商店](https://extensions.gnome.org/extension/12517/snapin/) 人工审核及重新登录后的实机验证。
+
 ## 2.0.3（33）商店审核准备
 
 - 已完成 [80621](https://extensions.gnome.org/review/80621) 相关代码调整。两个发行包都默认关闭桌面剪贴板贴图与截图剪贴板快捷键。框选后按 F3 直接贴图。详见[验证记录](STATUS.md)及[审核说明](release/ego-reviewer-notes.md)。

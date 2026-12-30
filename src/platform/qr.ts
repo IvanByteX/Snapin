@@ -20,7 +20,7 @@ export async function scanCodes(
         if (!png || job.is_cancelled()) return {status: expired ? 'timeout' : 'failed'};
         if (png.get_size() > 32 * 1024 * 1024) return {status: 'large'};
         const {exitCode, stdout} = await communicateSubprocess(
-            ['gjs', '-m', `${extPath}/helpers/qr-worker.js`],
+            flags => Gio.Subprocess.new(['gjs', '-m', `${extPath}/helpers/qr-worker.js`], flags),
             png,
             job,
         );

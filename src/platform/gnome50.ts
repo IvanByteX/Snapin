@@ -145,7 +145,7 @@ export async function runRenderWorker(
     if (!raw || raw.length === 0) throw Error('Empty base image');
     const payload = frameWorkerPayload(spec, raw);
     const {exitCode, stdout} = await communicateSubprocess(
-        ['gjs', '-m', `${extPath}/helpers/render-worker.js`],
+        flags => Gio.Subprocess.new(['gjs', '-m', `${extPath}/helpers/render-worker.js`], flags),
         GLib.Bytes.new(payload),
         cancel,
     );
@@ -169,7 +169,7 @@ export async function runTextDialog(
 ): Promise<string | null> {
     const payload = new TextEncoder().encode(JSON.stringify(config));
     const {exitCode, stdout} = await communicateSubprocess(
-        ['gjs', '-m', `${extPath}/helpers/text-dialog.js`],
+        flags => Gio.Subprocess.new(['gjs', '-m', `${extPath}/helpers/text-dialog.js`], flags),
         GLib.Bytes.new(payload),
         cancel,
     );
@@ -206,7 +206,7 @@ export async function runSaveDialog(
     if (!spec.sourceFilePath && raw.length === 0) throw Error('Empty payload to save');
     const payload = frameBinaryJson(spec, raw);
     const {exitCode, stdout} = await communicateSubprocess(
-        ['gjs', '-m', `${extPath}/helpers/save-dialog.js`],
+        flags => Gio.Subprocess.new(['gjs', '-m', `${extPath}/helpers/save-dialog.js`], flags),
         GLib.Bytes.new(payload),
         cancel,
     );
@@ -230,7 +230,7 @@ export async function runOpenDialog(
 ): Promise<{status: 'ok'; path: string} | {status: 'canceled'}> {
     const payload = frameBinaryJson({...spec, defaultName: '', openMode: true}, new Uint8Array(0));
     const {exitCode, stdout} = await communicateSubprocess(
-        ['gjs', '-m', `${extPath}/helpers/save-dialog.js`],
+        flags => Gio.Subprocess.new(['gjs', '-m', `${extPath}/helpers/save-dialog.js`], flags),
         GLib.Bytes.new(payload),
         cancel,
     );

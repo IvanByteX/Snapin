@@ -1,4 +1,4 @@
-# Snapin 2.0.3 reviewer notes
+# Snapin 2.0.4 reviewer notes
 
 The [TypeScript source](https://github.com/IvanByteX/Snapin) compiles to readable ES2022 modules. Use Node 24 and the pnpm version pinned in `package.json`.
 
@@ -16,7 +16,7 @@ pnpm run audit:ego
 
 ## Independent GJS processes
 
-The five standalone scripts start with `#!@GJS@ -m`. The extension launches them on demand via `Gio.Subprocess` and `gjs -m`. Import-only reachability checks may miss these entry points and their dependencies.
+The five standalone scripts start with `#!@GJS@ -m`. The extension launches them on demand via `Gio.Subprocess` and `gjs -m`. Each launcher passes a callback to the shared I/O code, which checks cancellation before starting the process. Both GTK dialogs initialize their windows inside their own main functions.
 
 | Launcher | Scripts and purpose |
 | --- | --- |
@@ -29,5 +29,5 @@ All five import `helpers/stdio.js` for process communication. The recording sess
 ## File reads and lifecycle
 
 - Board imports use bounded asynchronous reads. Manual language selection loads the installed gettext catalog asynchronously. Switching languages or disabling cancels pending Shell catalog reads.
-- In `extension.js`, `disable()` calls `stop()`, which detaches the overlay reference, runs its cleanup, releases the grab and destroys the actor. Cleanup disconnects the OCR or QR key handler or releases the selection pixel cache. The extension disconnects settings signals and clears its settings reference on disable.
+- In `extension.js`, `disable()` calls `stop()`, which runs the overlay cleanup, releases the grab, destroys the actor and clears its reference. A guard prevents a synchronous destroy signal from closing the same overlay twice. Cleanup disconnects the OCR or QR key handler or releases the selection pixel cache. The extension disconnects settings signals and clears its settings reference on disable.
 - `pnpm test:ego` exercises the store archive in an isolated GNOME Shell session, including disabling during a selection, changing languages, binding and resetting shortcuts, and preserving clipboard contents.

@@ -1073,3 +1073,26 @@ print('B64_PARITY_OK');
         rmSync(tmp, {recursive: true, force: true});
     }
 });
+
+test('Cancelled helper requests never launch a GJS process', () => {
+    const module = new URL('../build/platform/process.js', import.meta.url);
+    const result = runGjsModule(`
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import {communicateSubprocess, streamSubprocessLines} from '${module.href}';
+const cancel = new Gio.Cancellable();
+cancel.cancel();
+const payload = GLib.Bytes.new(new Uint8Array([1]));
+let launches = 0;
+function launch() {
+    launches++;
+    throw Error('Unexpected launch');
+}
+const results = await Promise.allSettled([
+    communicateSubprocess(launch, payload, cancel),
+    streamSubprocessLines(launch, payload, () => {}, cancel),
+]);
+print(JSON.stringify([launches, ...results.map(r => r.reason?.message)]));
+`);
+    assert.deepEqual(JSON.parse(result), [0, 'Canceled', 'Canceled']);
+});

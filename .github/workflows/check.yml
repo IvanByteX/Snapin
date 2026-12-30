@@ -46,6 +46,13 @@ jobs:
           cd "dist/v$version"
           sha256sum -c SHA256SUMS
           for z in *.zip; do unzip -tq "$z"; done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check store ZIP with Shexli
+        run: |
+          python -m pip install shexli==0.2.1
+          pnpm run audit:shexli
       - uses: actions/upload-artifact@v4
         with:
           name: snapin-extension
