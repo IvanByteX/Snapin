@@ -55,7 +55,7 @@ export default class SnapinPreferences extends ExtensionPreferences {
     async fillPreferencesWindow(window: Adw.PreferencesWindow): Promise<void> {
         const settings = this.getSettings();
         const lang = settings.get_string('language');
-        const tr = translator(lang, s => this.gettext(s), loadLocaleCatalog(this.path, lang));
+        const tr = translator(lang, s => this.gettext(s), await loadLocaleCatalog(this.path, lang));
         window.set_default_size(640, 560);
         window.set_search_enabled(true);
         const settingsSignals: number[] = [];
@@ -161,7 +161,7 @@ export default class SnapinPreferences extends ExtensionPreferences {
                 css_classes: ['dim-label'],
             });
             const syncBadge = () => {
-                badge.label = formatAcceleratorLabel(settings.get_string(key));
+                badge.label = formatAcceleratorLabel(settings.get_string(key)) || tr('None');
             };
             syncBadge();
             onSetting(`changed::${key}`, syncBadge);
@@ -176,6 +176,11 @@ export default class SnapinPreferences extends ExtensionPreferences {
                 });
             });
             row.add_suffix(badge);
+            if (key === 'shortcut-pin' || key === 'shortcut-clipboard') {
+                const reset = new Gtk.Button({label: tr('Reset'), valign: Gtk.Align.CENTER});
+                reset.connect('clicked', () => settings.reset(key));
+                row.add_suffix(reset);
+            }
             row.add_suffix(changeBtn);
             shortcutsGroup.add(row);
         }
@@ -527,9 +532,9 @@ export default class SnapinPreferences extends ExtensionPreferences {
         const aiVisionRow = new Adw.SwitchRow({
             name: 'snapin-ai-vision-enabled',
             use_markup: false,
-            title: tr('AI Vision Mode (LaTeX & Complex Tables)'),
             subtitle: tr('Off by default. When explicitly clicked in OCR, sends the privacy-redacted crop to your configured model (local Ollama recommended).'),
         });
+        aiVisionRow.title = tr('AI Vision Mode (LaTeX & Complex Tables)');
         settings.bind('ai-vision-enabled', aiVisionRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         aiGroup.add(aiVisionRow);
         aiGroup.add(aiTestRow);

@@ -1,7 +1,7 @@
 {
   "uuid": "snapin@ivanbytex.github.io",
   "name": "Snapin",
-  "description": "Capture, annotate, pin, scan QR/barcodes, record short clips and extract text offline on GNOME Shell. Optional: tesseract for OCR, ffmpeg for GIF export.",
+  "description": "Capture, annotate, pin, scan QR/barcodes, record short clips and extract text offline on GNOME Shell. Optional tools include tesseract for OCR and ffmpeg for GIF export.\n\nSnapin reads clipboard images when you pin them and writes images, text, colors or file paths when you copy or enable copy on save. It does not monitor the clipboard.\n\nOptional AI actions send text or, with separate permission, images to a server you configure. AI is off by default.",
   "shell-version": [
     "46",
     "47",
@@ -9,8 +9,8 @@
     "49",
     "50"
   ],
-  "version": 32,
-  "version-name": "2.0.2",
+  "version": 33,
+  "version-name": "2.0.3",
   "settings-schema": "org.gnome.shell.extensions.snapin",
   "gettext-domain": "snapin",
   "url": "https://github.com/IvanByteX/Snapin"

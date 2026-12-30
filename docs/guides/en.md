@@ -86,21 +86,23 @@ If your input method cannot display candidates in GNOME Shell, press Ctrl+E whil
 
 Click the Snapin viewfinder at the top right to capture, pin from the clipboard, open the **Screenshot Clipboard**, show or hide pins, restore click-through pins or open preferences. The number counts click-through pins. If the icon is missing on first install, save your work and sign out and back in.
 
-The **Screenshot Clipboard** keeps up to 8 recent screenshots (24 MiB max) exported by Snapin during the current session strictly in memory—no background system-clipboard monitoring and no disk storage, cleared on screen lock or disable. Press **Alt+F3** (configurable in **Preferences → Shortcuts**) to open the centered floating card-grid panel, then use `1–8` for instant copy, arrow keys to navigate, `Enter` to copy, `F3` to pin, `E` to annotate, `O` to extract text, `Q` to scan QR/barcodes, `S` to save, `Del` to delete, **Clear All**, or **Combine ↕ / Combine ↔** to stitch the latest two screenshots into a comparison sheet.
+The **Screenshot Clipboard** keeps up to 8 recent screenshots (24 MiB max) exported by Snapin during the current session strictly in memory—no background system-clipboard monitoring and no disk storage, cleared on screen lock or disable. Choose **Screenshot Clipboard → Open Panel** from the top bar to open the centered floating card-grid panel, then use `1–8` for instant copy, arrow keys to navigate, `Enter` to copy, `F3` to pin, `E` to annotate, `O` to extract text, `Q` to scan QR/barcodes, `S` to save, `Del` to delete, **Clear All**, or **Combine ↕ / Combine ↔** to stitch the latest two screenshots into a comparison sheet.
 
 ![Snapin menu](../testing/v1.0.4/panel-en.png)
 
 Run `pnpm desktop` to show a test chart on each screen. Press F1, select the orange rectangle, then press F3. Focus the chart and press Esc to exit. Use `pnpm desktop --check` to check window placement alone.
+
+From 2.0.3, **Pin to Screen** and **Screenshot Clipboard** have no default desktop shortcuts in either package. Assign them in **Preferences → Shortcuts** or use **Reset** on either row to remove its binding. Upgrades keep manually saved shortcuts. During capture, **F3** still pins the selection without reading or writing the clipboard.
 
 ## Default Shortcuts
 
 | Context | Shortcut | Action |
 |---|---|---|
 | Desktop | `F1` | Freeze desktop & capture (configurable) |
-| Desktop | `F3` | Pin current clipboard image (configurable) |
+| Desktop | Unassigned | Pin current clipboard image (configurable) |
 | Desktop | `Shift+F3` | Hide / restore all floating pins (configurable) |
 | Desktop | `Ctrl+Shift+F3` | Restore all click-through pins (configurable) |
-| Desktop | `Alt+F3` | Open session screenshot clipboard (configurable) |
+| Desktop | Unassigned | Open session screenshot clipboard (configurable) |
 | Capture / Edit | `R` | Repeat last exported selection (before adding annotations) |
 | Capture / Edit | `Enter` / `Ctrl+C` | Copy flattened PNG to clipboard |
 | Capture / Edit | `Ctrl+S` | Save As PNG / JPEG / WebP using filename template (cancel preserves edits) |

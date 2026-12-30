@@ -2,6 +2,13 @@
 
 All notable changes to Snapin are documented in this file.
 
+## [2.0.3] - 2026-12-30
+
+- Leave both desktop clipboard shortcuts unassigned by default in all packages. Existing custom bindings remain available. Reset either shortcut individually in Preferences. F3 still pins a selection directly.
+- Declare clipboard access and optional AI data transfers in the extension description.
+- Load manual language overrides asynchronously, release overlay handlers on close, and fix the English AI Vision title in Preferences.
+- Mark standalone GJS entry points and remove the obsolete screencast worker.
+
 ## [2.0.2] - 2026-12-27
 
 ### Fixed

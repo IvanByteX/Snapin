@@ -35,6 +35,7 @@ Use a GNOME Shell 50 system with a session bus, GJS and GTK 4. Run these suites 
 
 | Command | Coverage |
 | --- | --- |
+| `pnpm test:ego` | Unpack the store ZIP, compile schemas and check clipboard opt-in, reset, language switching and disable in isolated GNOME Shell |
 | `pnpm integration` | Two isolated Wayland dual-monitor layouts |
 | `pnpm test:edit` | Secondary annotation on existing pins (cancel, in-place replace, redaction retention, JPEG scaling, clipboard preservation) |
 | `pnpm test:repeat` | Repeat last selection (`R` key, button, layout/disable clearing) and multi-language GTK preferences |

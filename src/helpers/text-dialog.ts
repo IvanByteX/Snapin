@@ -1,3 +1,4 @@
+#!@GJS@ -m
 import Gdk from 'gi://Gdk?version=4.0';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';

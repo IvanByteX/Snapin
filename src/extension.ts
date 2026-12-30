@@ -107,6 +107,7 @@ export default class Snapin extends Extension {
     private activeTasks = new Set<Gio.Cancellable>();
     private clipStitchCancel?: Gio.Cancellable;
     private overlay?: St.Widget;
+    private overlayCleanup?: () => void;
     private grab?: Clutter.Grab;
     private cancel?: Gio.Cancellable;
     private pins?: PinManager;
@@ -120,7 +121,8 @@ export default class Snapin extends Extension {
     private clips = new ClipHistory<ClipEntry>();
     private nextClipId = 1;
     private settings?: Gio.Settings;
-    private localeCache = new Map<string, Record<string, string>>();
+    private localeJob?: Gio.Cancellable;
+    private localeTable?: Record<string, string>;
     private bindings = new Map<ShortcutSettingKey, BoundShortcut>();
     private rollingBack = new Set<ShortcutSettingKey>();
     private indicator?: ReturnType<typeof createPanel>;
@@ -209,10 +211,22 @@ export default class Snapin extends Extension {
         }
     }
 
+    private updateLanguage(settings: Gio.Settings) {
+        this.localeJob?.cancel();
+        this.localeTable = undefined;
+        const lang = settings.get_string('language');
+        const job = this.localeJob = new Gio.Cancellable();
+        void loadLocaleCatalog(this.path, lang, job).then(table => {
+            if (this.localeJob !== job) return;
+            this.localeJob = undefined;
+            this.localeTable = table;
+            this.indicator?.refresh();
+        });
+    }
+
     private translate() {
         const lang = (this.settings ?? this.getSettings()).get_string('language');
-        const table = loadLocaleCatalog(this.path, lang, this.localeCache);
-        return translator(lang, s => this.gettext(s), table);
+        return translator(lang, s => this.gettext(s), this.localeTable);
     }
 
     private buildAiContext(captureVisionPng?: (job: Gio.Cancellable) => Promise<GLib.Bytes | null>): OcrAiContext {
@@ -352,6 +366,8 @@ export default class Snapin extends Extension {
         this.enableEpoch++;
         const settings = (this.settings = this.getSettings());
         migrateSettings(settings);
+        const languageSignal = settings.connect('changed::language', () => this.updateLanguage(settings));
+        this.updateLanguage(settings);
         this.busCancel = new Gio.Cancellable();
         const epoch = this.enableEpoch;
         void isScreencastBusAvailable(this.busCancel).then(ok => {
@@ -420,7 +436,7 @@ export default class Snapin extends Extension {
             'shortcut-record': () => void this.start(),
         };
 
-        const cleanups: (() => void)[] = [];
+        const cleanups = [() => settings.disconnect(languageSignal)];
         for (const key of Object.keys(handlers) as ShortcutSettingKey[]) {
             const accel = settings.get_string(key);
             this.applyShortcut(key, accel, handlers[key], false);
@@ -471,7 +487,9 @@ export default class Snapin extends Extension {
         for (const entry of this.bindings.values()) entry.unbind();
         this.bindings.clear();
         this.rollingBack.clear();
-        this.localeCache.clear();
+        this.localeJob?.cancel();
+        this.localeJob = undefined;
+        this.localeTable = undefined;
         for (const f of this.cleanup.splice(0)) f();
         this.settings = undefined;
     }
@@ -484,7 +502,7 @@ export default class Snapin extends Extension {
     ): boolean {
         const prev = this.bindings.get(key);
         const trimmed = accel.trim();
-        if (!trimmed && key === 'shortcut-record') {
+        if (!trimmed && (key === 'shortcut-record' || key === 'shortcut-pin' || key === 'shortcut-clipboard')) {
             prev?.unbind();
             this.bindings.delete(key);
             return true;
@@ -496,10 +514,11 @@ export default class Snapin extends Extension {
         if (!unbind) {
             const label = formatAcceleratorLabel(trimmed || key);
             Main.notifyError('Snapin', tr('Shortcut already in use (%1)').replace('%1', label));
-            if (rollbackOnFailure && prev && this.settings) {
+            if (rollbackOnFailure && this.settings) {
                 this.rollingBack.add(key);
                 try {
-                    this.settings.set_string(key, prev.accel);
+                    if (prev) this.settings.set_string(key, prev.accel);
+                    else this.settings.reset(key);
                 } finally {
                     this.rollingBack.delete(key);
                 }
@@ -549,10 +568,12 @@ export default class Snapin extends Extension {
         const activeRec = this.screencast;
         this.screencast = undefined;
         activeRec?.dispose(true);
-        const {grab, overlay} = this;
+        const {grab, overlay, overlayCleanup} = this;
+        this.overlayCleanup = undefined;
         this.grab = undefined;
         this.overlay = undefined;
         try {
+            overlayCleanup?.();
             if (grab) release(grab);
         } finally {
             overlay?.destroy();
@@ -980,10 +1001,11 @@ export default class Snapin extends Extension {
                 close,
                 pin: close,
             });
-            root.connect('key-press-event', (_, e) => {
+            const keySignal = root.connect('key-press-event', (_, e) => {
                 if (root.has_key_focus()) review.key(e);
                 return Clutter.EVENT_STOP;
             });
+            this.overlayCleanup = () => root.disconnect(keySignal);
         } catch {
             this.stop();
             Main.notifyError('Snapin', tr('Could not read this image. Retry or change the selection.'));
@@ -1012,10 +1034,11 @@ export default class Snapin extends Extension {
                 },
                 close,
             });
-            root.connect('key-press-event', (_, e) => {
+            const keySignal = root.connect('key-press-event', (_, e) => {
                 panel.key(e);
                 return Clutter.EVENT_STOP;
             });
+            this.overlayCleanup = () => root.disconnect(keySignal);
         } catch {
             this.stop();
             Main.notifyError('Snapin', tr('Could not scan this image.'));
@@ -1471,9 +1494,9 @@ export default class Snapin extends Extension {
             };
 
             let pinRgbaCache: ReturnType<typeof decodeRgbaForMosaic> | undefined;
-            root.connect('destroy', () => {
+            this.overlayCleanup = () => {
                 pinRgbaCache = null;
-            });
+            };
             this.grab = present(root);
             this.session = select(
                 root,

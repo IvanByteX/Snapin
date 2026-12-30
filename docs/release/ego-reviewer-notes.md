@@ -1,25 +1,33 @@
-# Reviewer Notes for extensions.gnome.org (Snapin 2.0)
+# Snapin 2.0.3 reviewer notes
 
-Thank you for reviewing **Snapin** (`snapin@ivanbytex.github.io`).
+The [TypeScript source](https://github.com/IvanByteX/Snapin) compiles to readable ES2022 modules. Use Node 24 and the pnpm version pinned in `package.json`.
 
-## 1. Reproducible Build from TypeScript Source
-- Source repository: `https://github.com/IvanByteX/Snapin`
-- Runtime JS is compiled 1-to-1 from TypeScript (`target: ES2022`, `module: NodeNext`) with **zero bundlers, zero minification, and zero TypeScript runtime helper polyfills**.
-- To reproduce the uploaded archive from source:
-  ```bash
-  pnpm install --frozen-lockfile
-  pnpm run package:ego
-  ```
-- Automated compliance audit: `pnpm run audit:ego` verifies lifecycle rules, CSS `.snapin-*` scoping, zero `Gio._promisify`, zero `eval`, zero `console.log`, and zero background clipboard listeners.
+```bash
+pnpm install --frozen-lockfile
+pnpm run package:ego
+pnpm run audit:ego
+```
 
-## 2. Why `helpers/*.js` Subprocesses Exist
-All child processes are spawned on-demand via `Gio.Subprocess` without `pkexec`/`sudo`, tied to an extension-owned `Gio.Cancellable` that calls `proc.force_exit()` synchronously in `disable()`:
-- `helpers/text-dialog.js` & `helpers/save-dialog.js`: Out-of-process GTK4 dialogs (`Gtk.TextView` for native Wayland Fcitx 5/IBus IME preedit and `Gtk.FileDialog` for explicit user-confirmed Save As / Import). GTK4 is never imported inside the GNOME Shell process.
-- `helpers/render-worker.js` & `helpers/qr-worker.js`: Offload Cairo image compositing and pure-JS offline QR/barcode decoding off the compositor main thread.
-- `helpers/screencast-worker.js`: Optional `ffmpeg` transcoding of short user-initiated recordings from `$XDG_RUNTIME_DIR` tmpfs to GIF/MP4 (gracefully falls back to native WebM if `ffmpeg` is absent; temp buffers are unlinked on cancel, lock, or `disable()`).
-- `helpers/ai-worker.js`: **Only file importing `gi://Soup`.** Completely disabled by default (`ai-enabled = false`, `ai-vision-enabled = false`). Zero hardcoded URLs or telemetry. Runs only when the user manually configures an endpoint (e.g. local Ollama `127.0.0.1`) and explicitly clicks an AI action in the OCR review panel.
+## Clipboard and optional network access
 
-## 3. Clipboard, Screenshot & Lifecycle Safety
-- Zero `owner-changed` clipboard monitoring: clipboard access follows explicit user actions such as pinning the clipboard image or copying a selection, text or color. F3 inside a selection pins without writing the clipboard.
-- `disable()` unconditionally destroys all actors, signals, timers, child processes, and image buffers with zero module-scope state retention.
-- Optional external commands: `tesseract` (offline OCR), `ffmpeg` (optional GIF/MP4 conversion). Core capture, annotation, pinning, scrolling capture, and QR scanning work with zero external dependencies.
+- The description declares clipboard reads and writes. Both desktop actions, **Pin to Screen** and **Screenshot Clipboard**, ship with empty shortcuts. Users can choose them from the top bar or assign shortcuts in Preferences. Reset removes the binding.
+- Pinning from the desktop reads a clipboard image on request. During selection, F3 pins the selected pixels directly without reading or writing the clipboard. Copy commands write images, text or colors. Copying a saved path requires enabling that preference. There is no clipboard monitoring. The in-memory history contains only Snapin captures and clears on lock or disable.
+- AI and image submission each default to off. Only the AI helper imports Soup. The user configures an endpoint and explicitly requests an action or a connection test. Vision actions require separate opt-in and send the redacted crop.
+
+## Independent GJS processes
+
+The five standalone scripts start with `#!@GJS@ -m`. The extension launches them on demand via `Gio.Subprocess` and `gjs -m`. Import-only reachability checks may miss these entry points and their dependencies.
+
+| Launcher | Scripts and purpose |
+| --- | --- |
+| `platform/gnome50.js` | `helpers/text-dialog.js` and `helpers/save-dialog.js` keep GTK dialogs outside Shell. `helpers/render-worker.js` composites images off the main thread. |
+| `platform/qr.js` | `helpers/qr-worker.js` uses `qr/decoder.js` and `qr/model.js` for offline scanning. |
+| `platform/ai.js` | `helpers/ai-worker.js` handles the requested AI operation. |
+
+All five import `helpers/stdio.js` for process communication. The recording session manages the optional ffmpeg process directly. The previous screencast worker has been removed. Tesseract is optional for OCR.
+
+## File reads and lifecycle
+
+- Board imports use bounded asynchronous reads. Manual language selection loads the installed gettext catalog asynchronously. Switching languages or disabling cancels pending Shell catalog reads.
+- In `extension.js`, `disable()` calls `stop()`, which detaches the overlay reference, runs its cleanup, releases the grab and destroys the actor. Cleanup disconnects the OCR or QR key handler or releases the selection pixel cache. The extension disconnects settings signals and clears its settings reference on disable.
+- `pnpm test:ego` exercises the store archive in an isolated GNOME Shell session, including disabling during a selection, changing languages, binding and resetting shortcuts, and preserving clipboard contents.

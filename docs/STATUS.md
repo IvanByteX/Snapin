@@ -1,10 +1,18 @@
-# Snapin 2.0.2 本地交接
+# Snapin 2.0.3 本地交接
 
-2026-12-27 · main · 扩展版本 32 · `snapin@ivanbytex.github.io` · 已发布 GitHub Release `v2.0.2`，未提交 EGO 审核。
+2026-12-30 · main · 扩展版本 33 · `snapin@ivanbytex.github.io` · 2.0.3 发布记录见 [GitHub Release](https://github.com/IvanByteX/Snapin/releases/tag/v2.0.3)，审核状态以 GNOME 网站为准。
 
 [计划](PLAN.md) · [维护与复现](MAINTENANCE.md) · [验收报告](testing/report.md) · [脱敏日志及哈希](testing/v2.0.0/verification.log) · [使用手册](guides/zh-CN.md) · [历史交接](roadmap/v2.0/HANDOFF-CODEX.md)
 
-## 代码审视与发布前修复（阶段 0–5）
+## 2.0.3 审核准备
+
+- 针对 [EGO 80621（2.0.0）](https://extensions.gnome.org/review/80621) 补充剪贴板与可选 AI 说明。GitHub 和 EGO 两包共用空的 `shortcut-pin`、`shortcut-clipboard` 默认值，保留显式设置，支持逐项重置。顶栏入口与选区 F3 保留。
+- 语言包异步读取，切换与停用取消旧任务。关闭浮层时清理按键信号与像素缓存。移除已停用的录屏脚本，标明 5 个独立 GJS 入口。详见[审核说明](release/ego-reviewer-notes.md)。
+- `pnpm typecheck`、`pnpm test` 88/88、双包构建、本地强制双包审计、SHA256 校验通过。产物见 `dist/v2.0.3/`，商店包 256.9 KiB。双包审计会检查两项默认绑定均为空。
+- GNOME Shell 50.1 Wayland 隔离验证通过。新增 `pnpm test:ego` 实测商店包无预设剪贴板绑定、手动设置、冲突回退、重置、停用再启用、选区 F3 保留剪贴板、语言切换和五种语言的首选项。GitHub 包通过双屏正反布局、V13（QR 与导出）、V14（贴图与截图剪贴板）、V20、OCR 缺失与本地 Tesseract、安装与回退到 2.0.2、卸载验证。
+- 未对本次构建复测物理桌面和 GNOME 46–49。检查时本机安装及 Shell 报告均为 2.0.2（32），状态 INACTIVE，未改动。后续跟进线上 Shexli 与人工审核。
+
+## 2.0.1–2.0.2 代码审视与发布前修复（阶段 0–5）
 
 [评审、复现与重构顺序](reviews/2026-12-27/REVIEW.md) · 已在 `main` 升级至 `2.0.1 (31)` 完成**全部阶段 0–5 修复、性能重构与结构拆分**（P0-1 至 P0-4、P1-1 至 P1-3、P2 与 GNOME 46–49 跨版本兼容修复），新增 [tests/review-regressions.test.mjs](../tests/review-regressions.test.mjs) 12 组回归测试、[tests/scroll.test.mjs](../tests/scroll.test.mjs) P1-1 穷举/位移测试并补强隔离 `SNAPIN_V20` 探针：
 

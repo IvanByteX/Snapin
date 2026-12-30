@@ -21,8 +21,15 @@ cp "tests/monitors${SNAPIN_REVERSED:+-reversed}.xml" "$XDG_CONFIG_HOME/monitors.
 export SNAPIN_UUID="${SNAPIN_UUID:-$(node -p "require('./metadata.json').uuid")}"
 dbus-run-session -- bash -eu <<'INNER'
 uuid="$SNAPIN_UUID"
-gnome-extensions install "dist/$uuid.shell-extension.zip"
 target="$XDG_DATA_HOME/gnome-shell/extensions/$uuid"
+if [[ ${SNAPIN_EGO:-0} == 1 ]]; then
+    version=$(node -p "require('./metadata.json')['version-name']")
+    mkdir -p "$target"
+    unzip -q "dist/v$version/$uuid.ego.zip" -d "$target"
+    glib-compile-schemas --strict "$target/schemas"
+else
+    gnome-extensions install "dist/$uuid.shell-extension.zip"
+fi
 options=(--no-x11)
 if [[ ${SNAPIN_FCITX:-0} == 1 ]]; then
     options=()

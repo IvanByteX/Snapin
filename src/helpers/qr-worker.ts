@@ -1,3 +1,4 @@
+#!@GJS@ -m
 import GdkPixbuf from 'gi://GdkPixbuf';
 import {decodeCodesFromRgba} from '../qr/decoder.js';
 import type {QrScanResult} from '../qr/model.js';

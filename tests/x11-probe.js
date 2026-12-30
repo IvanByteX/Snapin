@@ -37,6 +37,8 @@ function samplePixel(pb, x, y) {
 }
 
 export async function probe(ext) {
+    ext.getSettings().set_string('shortcut-pin', 'F3');
+    ext.getSettings().set_string('shortcut-clipboard', '<Alt>F3');
     await delay(1600);
     Main.overview.hide();
     await delay(300);

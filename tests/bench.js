@@ -64,6 +64,7 @@ function make1080pPng() {
 }
 
 export async function probe(ext) {
+    ext.getSettings().set_string('shortcut-pin', 'F3');
     await delay(1800);
     Main.overview.hide();
     await delay(400);

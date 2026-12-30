@@ -342,6 +342,8 @@ test('shortcut validation, formatting, and Snapin-only reset',()=>{
 
     assert.equal(formatAcceleratorLabel('<Control><Shift>F3'),'Ctrl+Shift+F3');
     assert.equal(DEFAULT_SHORTCUTS['shortcut-capture'],'F1');
+    assert.equal(DEFAULT_SHORTCUTS['shortcut-pin'], '');
+    assert.equal(DEFAULT_SHORTCUTS['shortcut-clipboard'], '');
 
     const resetLog=[];
     const res=resetOnlySnapinKeys([...SNAPIN_SETTING_KEYS,'unrelated-gnome-key'],k=>resetLog.push(k));
@@ -459,7 +461,6 @@ test('screenshot clipboard enforces count and byte budgets and removes/clears cl
     assert.equal(h.count, 0);
     assert.equal(h.totalBytes, 0);
     assert.deepEqual(thumbSize(1920, 1080, 56, 36), {width: 56, height: 32});
-    assert.equal(DEFAULT_SHORTCUTS['shortcut-clipboard'], '<Alt>F3');
     assert.equal(gridColumns(1), 1);
     assert.equal(gridColumns(3), 3);
     assert.equal(gridColumns(8), 4);

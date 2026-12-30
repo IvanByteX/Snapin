@@ -1,3 +1,4 @@
+#!@GJS@ -m
 import Cairo from 'cairo';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';

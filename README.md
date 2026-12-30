@@ -43,7 +43,7 @@ Snapin is built directly for GNOME Shell on Wayland with mixed-DPI multi-monitor
 - **Offline OCR & Optional AI Text Cleanup (`O`)**
   - Extract text from selections or existing pins locally with Tesseract 5: defaults to **Auto** (automatically combines installed packs) and shows only installed languages in Preferences, with inline review before copying (`Ctrl+Enter`).
   - Built-in offline **Clean Paragraphs**, **Markdown**, and **Undo Format** (`Ctrl+Z`), plus optional **AI Tidy** / **AI Markdown** connecting to local Ollama or any OpenAI-compatible API (off by default, isolated `Soup 3.0` worker, zero background traffic).
-- **Floating Screenshot Clipboard (`Alt+F3`)**
+- **Floating Screenshot Clipboard**
   - Centered card-grid panel keeping up to 8 recent Snapin captures (24 MiB max) strictly in memory. Press `1–8` for instant copy, or `Enter` copy / `F3` pin / `E` annotate / `O` OCR / `S` save / `Del` delete.
 - **Scrolling Long-Screenshot Capture**
   - Wayland-native manual scroll capture (**More → Scroll Capture**) with an exterior click-through guide frame, sticky header/footer detection, adaptive sampling, manual **Add Frame** (`+`) & **Undo Frame**, and direct export to Copy, Pin, Save As, or Annotate Image.
@@ -112,8 +112,8 @@ Sign out and back in, then run `gnome-extensions enable snapin@ivanbytex.github.
 
 | Context | Shortcut | Action |
 | --- | --- | --- |
-| **Desktop** | `F1` / `F3` | Capture region · Pin clipboard image |
-| **Desktop** | `Alt+F3` | Open floating Screenshot Clipboard panel |
+| **Desktop** | `F1` | Capture region |
+| **Desktop** | Unassigned | Pin clipboard image or open Screenshot Clipboard. Set each in Preferences → Shortcuts. |
 | **Desktop** | `Shift+F3` / `Ctrl+Shift+F3` | Hide/show all pins · Restore click-through pins |
 | **Capture** | `Enter` / `F3` / `Ctrl+S` | Copy PNG · Direct pin (preserves clipboard) · Save As |
 | **Capture** | `O` / `R` / `C` (`Tab`) | Extract text · Repeat last selection · Pick color (`HEX`/`RGB`/`HSL` / `OKLCH`) |
@@ -124,7 +124,7 @@ All desktop shortcuts can be customized in `gnome-extensions prefs snapin@ivanby
 ## Privacy & Security
 
 - **Local-first by default**: zero telemetry, zero analytics, and zero background network requests.
-- **No clipboard spying**: Snapin never subscribes to clipboard `owner-changed` events; clipboard images are read only when you explicitly press `F3` on the desktop.
+- **No clipboard spying**: Snapin reads clipboard images only when you choose **Pin to Screen** from the top bar or use a shortcut you assigned. It never monitors the clipboard.
 - **Storage**. Save images and boards explicitly. Recording temporarily uses `$XDG_RUNTIME_DIR/snapin-rec/`.
 - **Session-scoped memory**: floating pins, repeated selection coordinates, and Screenshot Clipboard entries stay strictly in memory and clear on screen lock or disable.
 - **Isolated workers**: annotation flattening, GTK4 dialogs, OCR, and opt-in AI text cleanup execute in dedicated short-lived subprocesses outside GNOME Shell.

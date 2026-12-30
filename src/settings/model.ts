@@ -45,10 +45,10 @@ export type ShortcutSettingKey =
 
 export const DEFAULT_SHORTCUTS: Record<ShortcutSettingKey, string> = {
     'shortcut-capture': 'F1',
-    'shortcut-pin': 'F3',
+    'shortcut-pin': '',
     'shortcut-toggle-pins': '<Shift>F3',
     'shortcut-restore-clickthrough': '<Control><Shift>F3',
-    'shortcut-clipboard': '<Alt>F3',
+    'shortcut-clipboard': '',
     'shortcut-record': '',
 };
 

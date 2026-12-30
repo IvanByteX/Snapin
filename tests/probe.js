@@ -135,6 +135,59 @@ export async function probe(ext){
         console.log('SNAPIN_V04_PREFS_OK');
     }
 
+    function checkUnbound() {
+        for (const k of ['shortcut-pin', 'shortcut-clipboard'])
+            assert(ext.settings.get_string(k) === '' && !ext.bindings.has(k), k + ' unbound');
+    }
+    checkUnbound();
+    if (GLib.getenv('SNAPIN_EGO') === '1') {
+        const settings = ext.getSettings();
+        settings.set_string('language', 'ja');
+        settings.set_string('language', 'zh_CN');
+        await until(() => ext.indicator.pin.row.label.text === '贴图置顶', 'latest catalog wins');
+        await start();
+        await drag(100,100,700,460);
+        await close(Clutter.KEY_F3);
+        await until(() => ext.pins.count === 1, 'selection F3 without desktop shortcut');
+        const value = await new Promise(resolve => clipboard.get_text(type,(_,text)=>resolve(text)));
+        assert(value === 'sentinel', 'direct pin preserves clipboard');
+        ext.pins.closeAllPins();
+        settings.set_string('shortcut-pin', 'F1');
+        await until(() => !settings.get_string('shortcut-pin'), 'conflict rolls back to unbound');
+        settings.set_string('shortcut-pin', 'F3');
+        settings.set_string('shortcut-clipboard', '<Alt>F3');
+        await until(() => ext.bindings.size === 5, 'user opt-in');
+        await start();
+        const overlay = ext.overlay;
+        let destroyed = false;
+        overlay.connect('destroy', () => { destroyed = true; });
+        settings.set_string('language', 'de');
+        ext.disable();
+        assert(destroyed && !ext.overlayCleanup && !ext.grab, 'disable releases active selection');
+        assert(!ext.settings && !ext.overlay && !ext.localeJob && !ext.localeTable, 'disable clears state');
+        ext.enable();
+        await until(() => ext.bindings.size === 5 && ext.localeTable, 'settings survive re-enable');
+        clipboard.set_content(type, 'image/png', makeEncodedImage(100,100,0xff8800ff,'png'));
+        key(Clutter.KEY_F3);
+        await until(() => ext.pins.count === 1, 'opted-in desktop pin');
+        keyCombo(Clutter.KEY_Alt_L,Clutter.KEY_F3);
+        await until(() => ext.state === 'clipboard', 'opted-in panel');
+        await close(Clutter.KEY_Escape);
+        settings.reset('shortcut-pin');
+        settings.reset('shortcut-clipboard');
+        await until(() => ext.bindings.size === 3, 'reset releases global shortcuts');
+        checkUnbound();
+        await checkPreferences();
+        console.log('SNAPIN_EGO_PASS');
+        console.log('SNAPIN_PASS');
+        return;
+    }
+
+    // Exercise the optional desktop bindings in suites that use them.
+    ext.settings.set_string('shortcut-pin', 'F3');
+    ext.settings.set_string('shortcut-clipboard', '<Alt>F3');
+    await until(() => ext.bindings.size === 5, 'custom clipboard bindings');
+
     if (GLib.getenv('SNAPIN_V20') === '1') {
         const settings = ext.getSettings();
         settings.set_string('language', 'en');
@@ -1771,7 +1824,8 @@ export async function probe(ext){
         ext.disable();
         ext.enable();
     }
-    assert(ext.bindings.size===5,'5 shortcuts bound after 10 enable/disable cycles');
+    checkUnbound();
+    assert(ext.bindings.size===3,'3 default shortcuts bound after 10 enable/disable cycles');
     await start();
     await close(Clutter.KEY_Escape);
     assert(!Main.uiGroup.get_children().some(a => a.name === 'snapin-pin-actions'), 'no detached pin controls after disable');

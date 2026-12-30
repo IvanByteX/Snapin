@@ -1,6 +1,6 @@
 {
   "name": "snapin",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "Capture, annotate and pin selections on GNOME Shell.",
   "license": "GPL-3.0-or-later",
   "repository": {
@@ -17,6 +17,7 @@
     "package": "pnpm run build && node scripts/package.mjs",
     "package:github": "pnpm run build && node scripts/package.mjs",
     "package:ego": "pnpm run build && node scripts/package.mjs --ego",
+    "test:ego": "pnpm run package:ego && SNAPIN_EGO=1 bash tests/session.sh",
     "test:fuzz": "pnpm run build && node --test tests/fuzz.test.mjs",
     "desktop": "gjs -m tests/desktop.js",
     "integration": "pnpm run package && bash tests/session.sh && SNAPIN_REVERSED=1 bash tests/session.sh",

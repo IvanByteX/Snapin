@@ -32,6 +32,10 @@ if (!String(meta.url ?? '').startsWith('https://')) {
     fail('metadata.json url must be an https:// repository URL');
 }
 
+if (!/clipboard/i.test(meta.description) || !/AI/.test(meta.description)) {
+    fail('metadata.json must disclose clipboard access and optional AI use');
+}
+
 // 2. Source code EGO compliance checks
 const srcFiles = readdirSync('src', { recursive: true })
     .filter((f) => f.endsWith('.ts'))
@@ -43,6 +47,9 @@ const GTK_IMPORTS = /\bfrom\s+['"]gi:\/\/(?:Gtk|Adw|Gdk)(?:\?[^'"]*)?['"]/;
 
 for (const file of srcFiles) {
     const content = readFileSync(file, 'utf8');
+    if (/\.load_contents\s*\(|\bGLib\.file_get_contents\s*\(/.test(content)) {
+        fail(`${file}: use asynchronous file reads`);
+    }
     // Rule: No legacy GJS imports.* syntax
     if (/\bimports\.[A-Za-z_]/.test(content)) {
         fail(`${file}: uses legacy GJS imports.* syntax instead of ESM`);
@@ -192,7 +199,20 @@ function auditArchive(zipPath, isEgo) {
     for (const r of required) {
         if (!listing.includes(r)) fail(`${zipPath} missing required entry: ${r}`);
     }
+    const readEntry = (entry) => execFileSync('unzip', ['-p', zipPath, entry], {encoding: 'utf8'});
+    const schema = readEntry('schemas/org.gnome.shell.extensions.snapin.gschema.xml');
+    for (const key of ['shortcut-pin', 'shortcut-clipboard']) {
+        const value = schema.split(`<key name="${key}"`)[1]?.split('</key>')[0];
+        if (!value?.includes("<default>''</default>"))
+            fail(`${zipPath}: unexpected default for ${key}`);
+    }
     if (isEgo) {
+        const helpers = listing.filter(entry => /^helpers\/.*-(worker|dialog)\.js$/.test(entry));
+        const launchers = listing.filter(entry => /^platform\/.*\.js$/.test(entry)).map(readEntry).join('\n');
+        for (const entry of helpers) {
+            if (!readEntry(entry).startsWith('#!@GJS@ -m\n') || !launchers.includes('/' + entry))
+                fail(`${zipPath}: missing GJS header or launcher for ${entry}`);
+        }
         if (listing.includes('schemas/gschemas.compiled')) {
             fail(`${zipPath} must not bundle precompiled schemas/gschemas.compiled for EGO`);
         }

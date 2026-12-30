@@ -49,7 +49,7 @@
       <summary>Capture shortcut</summary>
     </key>
     <key name="shortcut-pin" type="s">
-      <default>'F3'</default>
+      <default>''</default>
       <summary>Pin clipboard image shortcut</summary>
     </key>
     <key name="shortcut-toggle-pins" type="s">
@@ -61,7 +61,7 @@
       <summary>Restore click-through pins shortcut</summary>
     </key>
     <key name="shortcut-clipboard" type="s">
-      <default>'&lt;Alt&gt;F3'</default>
+      <default>''</default>
       <summary>Open screenshot clipboard shortcut</summary>
     </key>
     <key name="show-magnifier" type="b">
